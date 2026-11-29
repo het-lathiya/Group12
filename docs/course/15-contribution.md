@@ -4,7 +4,9 @@ Group 12 · IT314 Software Engineering · Autumn 2026-27
 
 **Group leader: Nidhi Chauhan. Unsigned draft — team confirmation required.**
 
-Snapshot: `origin/main` at `57b620901ff610900ce46c004a27bcae68cc695e`. Captured 2026-11-28T14:39:32.097626+05:30. This report records repository evidence, not assessed marks or self-reported effort.
+**As of 29 Nov 2026; final refresh on 3 Dec 2026. RUN-114B · 0 points until gate closure.**
+
+Snapshot: `origin/main` at `7f43f4c4c7f24eabe4dab89cc11897329793245c`. Captured 2026-11-29T16:20:10.272515+00:00. This report records repository evidence, not assessed marks or self-reported effort.
 
 ## Evidence and accounting method
 
@@ -12,29 +14,32 @@ Snapshot: `origin/main` at `57b620901ff610900ce46c004a27bcae68cc695e`. Captured 
 - Plan: Amendment A1 §10.5 supersedes the older Appendix C totals. Cut extensions remain listed as cut, not delivered; A2/course documentation work has no added points.
 - Merged points: sum the allocations on merged rows of the Sprint 1–7 ledgers, plus the separately recorded IMP-399/IMP-499 gate allocations. This measures merged allocations, **not acceptance credit or grades**. Draft Sprint 8 completion is not awarded points here.
 - The Sprint 1 ledger expressly withholds credit for account/interview/seed-plan outcomes and marks hosted deployment credit provisional. Those distinctions remain open; a merge does not close human/staging acceptance.
-- Commits: exact `git shortlog -sne origin/main`. PR lists below mean PRs containing owned ledger work; the GitHub PR author is often the operator account and does not establish who implemented a part.
-- Reviews: `gh pr list --state merged --limit 1000 --json number,author,reviews,url`. Only recorded submitted reviews count; requests, comments and offline review are not inferred.
-- Course ownership: protected course index, course-file owner lines and the PR #302 part records. RUN-102 additions are current drafts and are excluded from commits on main.
+- Commits: exact `git shortlog -sne 7f43f4c`. PR lists below mean PRs containing owned ledger work; the GitHub PR author is often the operator account and does not establish who implemented a part.
+- PR counts: 113 frozen merged PRs from `gh pr list --state merged --limit 1000 --json number,title,author,reviews,url,mergedAt,headRefName`; a paginated read-only GitHub query supplies commit author names/SHAs per PR. The frozen JSON stores every mapping. A PR can contain several members' commits, so member-presence counts overlap. PRs opened is an operator-account statistic, not implementation credit.
+- Reviews: only submitted reviews in that same merged-PR query count; requests, comments and offline review are not inferred.
+- Course ownership: course owner lines and linked part records through RUN-113, plus the explicitly labelled RUN-114B draft refresh. Current branch commits are excluded from the frozen main shortlog and merged-PR counts.
 
 Sources: [task register](../spec/TASK_REGISTER.md), [A1 points](../spec/AMENDMENT_A1_AWS_RAG.md#105-points-supersedes-the-totals-of-the-team-contribution-plan-v2-and-imd-56-imd-65), [sprint ledgers](../progress/), [gates](../progress/gates.md), [frozen evidence](15-contribution-evidence.json).
 
 ## Summary
 
-| Member | Plan | Merged allocated points | Commits on main | Recorded submitted reviews |
-| --- | --- | --- | --- | --- |
-| Nidhi (group leader) | 40 | 38 | 69 | 0 |
-| Kirtan | 41 | 32 | 81 | 1 |
-| Manal | 40 | 40 | 37 | 0 |
-| Het | 40 | 40 | 60 | 0 |
-| Junaid | 41 | 32 | 36 | 0 |
-| Malhar | 41 | 39 | 49 | 0 |
-| Jeel | 40 | 38 | 42 | 0 |
-| Manya | 40 | 37 | 34 | 0 |
-| Manasvi | 41 | 38 | 47 | 0 |
-| Krrish | 39 | 34 | 57 | 0 |
-| Total | 403 | 368 | 512 | 1 |
+All PR columns below count merged PRs; member-presence counts overlap.
 
-The query returned 98 merged PRs and 1 submitted review record(s). The recorded approval is Kirtan (`kirtan-S111`) on [PR #2](https://github.com/het-lathiya/Group12/pull/2). Other members have no submitted review in this queried dataset; this does not establish absence of offline review.
+| Member | Planned points | Allocated points | Main commits | PRs with member commits | PRs opened | Review count |
+| --- | --- | --- | --- | --- | --- | --- |
+| Nidhi (group leader) | 40 | 38 | 79 | 41 | 13 | 0 |
+| Kirtan | 41 | 32 | 86 | 34 | 0 | 1 |
+| Manal | 40 | 40 | 39 | 17 | 0 | 0 |
+| Het | 40 | 40 | 63 | 30 | 100 | 0 |
+| Junaid | 41 | 32 | 37 | 24 | 0 | 0 |
+| Malhar | 41 | 39 | 51 | 22 | 0 | 0 |
+| Jeel | 40 | 38 | 46 | 23 | 0 | 0 |
+| Manya | 40 | 37 | 42 | 29 | 0 | 0 |
+| Manasvi | 41 | 38 | 48 | 24 | 0 | 0 |
+| Krrish | 39 | 34 | 57 | 26 | 0 | 0 |
+| Total / unique PRs | 403 | 368 | 548 | 113 unique | 113 | 1 |
+
+The query returned 113 merged PRs and 1 submitted review record(s). The recorded approval is Kirtan (`kirtan-S111`) on [PR #2](https://github.com/het-lathiya/Group12/pull/2). Other members have no submitted review in this queried dataset; this does not establish absence of offline review.
 
 Sprint 1 credited values (including the ledger's provisional hosted-deployment credit): Nidhi 5; Kirtan 9; Manal 2; Het 3; Junaid 0; Malhar 4; Jeel 4; Manya 2; Manasvi 5; Krrish 4. See the original ledger before interpreting them as accepted points.
 
@@ -42,7 +47,9 @@ Sprint 1 credited values (including the ledger's provisional hosted-deployment c
 
 **Role:** AI Engineer (Provider Layer and Generation Pipeline). Course group leader under RUN-102.
 
-**Plan / merged allocations:** 40 / 38. **Commits on main:** 69 (`Nidhi Chauhan <202401128@dau.ac.in>`).
+**Plan / merged allocations:** 40 / 38. **Commits on main:** 79 (`Nidhi Chauhan <202401128@dau.ac.in>`).
+
+**Merged PR counts:** 41 containing this member's authored commits; 13 opened by this member's account. The frozen mapping is in [15-contribution-evidence.json](15-contribution-evidence.json).
 
 **Cards and parts owned (task register; ownership does not by itself mean completed):**
 
@@ -61,8 +68,8 @@ Sprint 1 credited values (including the ledger's provisional hosted-deployment c
 | IMP-514 | First Gemini baseline report | [ledger](../progress/sprint-5.md) |
 | IMP-607 | Regenerate one day around locks (request scope, pipeline) | [ledger](../progress/sprint-6.md) |
 | IMP-705 | whole task | [ledger](../progress/sprint-7.md) |
-| IMP-801 | Demo script and backup video | [record](../progress/parts/IMP-801-demo-script-draft.md), [record](../progress/parts/IMP-801-release-notes-draft.md) |
-| IMP-802 | AI pipeline defect fixes | No merged ledger row/part record located; human completion remains unverified |
+| IMP-801 | Demo script and backup video | [record](../progress/parts/IMP-801-demo-script-draft.md), [record](../progress/parts/IMP-801-deploy-prep.md), [record](../progress/parts/IMP-801-release-notes-draft.md) |
+| IMP-802 | AI pipeline defect fixes | No merged ledger row/part record located; pending staging window |
 
 Cut assignments (not built): IMP-613, IMP-708, IMP-709.
 
@@ -70,13 +77,15 @@ Cut assignments (not built): IMP-613, IMP-708, IMP-709.
 
 **Review activity:** 0 submitted review record(s) in the merged-PR query. Requests/offline activity are not counted.
 
-**Course documents / submission work:** 01-requirements.md (main); 15-contribution.md/PDF (RUN-102 draft).
+**Course documents / submission work:** 01-requirements.md; 15-contribution.md/PDF and 12-not-implemented.md (RUN-114B draft refresh); RUN-113 demo script/video plan.
 
 ## Kirtan — chaudhari kirtan sandipbhai
 
 **Role:** DevOps Engineer and Integration Lead.
 
-**Plan / merged allocations:** 41 / 32. **Commits on main:** 81 (`chaudhari kirtan sandipbhai <chaudharikirtan03@gmail.com>`).
+**Plan / merged allocations:** 41 / 32. **Commits on main:** 86 (`chaudhari kirtan sandipbhai <chaudharikirtan03@gmail.com>`).
+
+**Merged PR counts:** 34 containing this member's authored commits; 0 opened by this member's account. The frozen mapping is in [15-contribution-evidence.json](15-contribution-evidence.json).
 
 **Cards and parts owned (task register; ownership does not by itself mean completed):**
 
@@ -91,19 +100,19 @@ Cut assignments (not built): IMP-613, IMP-708, IMP-709.
 | IMP-214 | whole task | [ledger](../progress/sprint-2.md) |
 | IMP-216 | whole task | [ledger](../progress/sprint-2.md) |
 | IMP-217 | whole task | [ledger](../progress/sprint-2.md) |
-| IMP-299 | whole task | No merged ledger row/part record located; human completion remains unverified |
+| IMP-299 | whole task | No merged ledger row/part record located; pending staging window |
 | IMP-302 | whole task | [ledger](../progress/sprint-3.md) |
 | IMP-499 | whole task | [ledger](../progress/sprint-4.md) |
 | IMP-511 | whole task | [ledger](../progress/sprint-5.md) |
-| IMP-599 | whole task | No merged ledger row/part record located; human completion remains unverified |
-| IMP-603 | Load destination 2 into staging and production; run the quality report | No merged ledger row/part record located; human completion remains unverified |
-| IMP-699 | whole task | No merged ledger row/part record located; human completion remains unverified |
+| IMP-599 | whole task | No merged ledger row/part record located; pending staging window |
+| IMP-603 | Load destination 2 into staging and production; run the quality report | No merged ledger row/part record located; pending staging window |
+| IMP-699 | whole task | No merged ledger row/part record located; pending staging window |
 | IMP-702 | Security headers and secret-scan review | [ledger](../progress/sprint-7.md) |
 | IMP-707 | Deployment guide | [ledger](../progress/sprint-7.md) |
 | IMP-799 | whole task | [record](../progress/parts/IMP-799-whole-task.md) |
-| IMP-801 | Production deployment, smoke tests, RC tag | [record](../progress/parts/IMP-801-demo-script-draft.md), [record](../progress/parts/IMP-801-release-notes-draft.md) |
-| IMP-802 | Deployment and configuration fixes | No merged ledger row/part record located; human completion remains unverified |
-| IMP-899 | whole task | No merged ledger row/part record located; human completion remains unverified |
+| IMP-801 | Production deployment, smoke tests, RC tag | [record](../progress/parts/IMP-801-demo-script-draft.md), [record](../progress/parts/IMP-801-deploy-prep.md), [record](../progress/parts/IMP-801-release-notes-draft.md) |
+| IMP-802 | Deployment and configuration fixes | No merged ledger row/part record located; pending staging window |
+| IMP-899 | whole task | No merged ledger row/part record located; pending staging window |
 
 Cut assignments (not built): IMP-613, IMP-713.
 
@@ -111,13 +120,15 @@ Cut assignments (not built): IMP-613, IMP-713.
 
 **Review activity:** 1 submitted review record(s) in the merged-PR query. Approved PR #2; no additional review inferred.
 
-**Course documents / submission work:** Coverage workflow (PR #302); submission ZIP builder (RUN-102); no authored numbered course prose at the snapshot.
+**Course documents / submission work:** Coverage workflow (PR #302); submission ZIP builder (RUN-102); SG-7 pre-close record (RUN-114B draft).
 
 ## Manal — Manal Patel
 
 **Role:** Backend Engineer (Core API and Budget).
 
-**Plan / merged allocations:** 40 / 40. **Commits on main:** 37 (`Manal Patel <manalvg2557@gmail.com>`).
+**Plan / merged allocations:** 40 / 40. **Commits on main:** 39 (`Manal Patel <manalvg2557@gmail.com>`).
+
+**Merged PR counts:** 17 containing this member's authored commits; 0 opened by this member's account. The frozen mapping is in [15-contribution-evidence.json](15-contribution-evidence.json).
 
 **Cards and parts owned (task register; ownership does not by itself mean completed):**
 
@@ -150,7 +161,9 @@ Cut assignments (not built): IMP-708, IMP-710.
 
 **Role:** Backend Engineer (Auth, Generation Jobs and Itinerary Editing).
 
-**Plan / merged allocations:** 40 / 40. **Commits on main:** 60 (`Het Lathiya <lathiyahet3942@gmail.com>`).
+**Plan / merged allocations:** 40 / 40. **Commits on main:** 63 (`Het Lathiya <lathiyahet3942@gmail.com>`).
+
+**Merged PR counts:** 30 containing this member's authored commits; 100 opened by this member's account. The frozen mapping is in [15-contribution-evidence.json](15-contribution-evidence.json).
 
 **Cards and parts owned (task register; ownership does not by itself mean completed):**
 
@@ -188,14 +201,16 @@ Cut assignments (not built): IMP-612, IMP-709, IMP-711.
 
 **Role:** Backend and QA Engineer (Routing, Validation and Security Testing).
 
-**Plan / merged allocations:** 41 / 32. **Commits on main:** 36 (`Mohammad Junaid Kureshi <junaid29707@gmail.com>`).
+**Plan / merged allocations:** 41 / 32. **Commits on main:** 37 (`Mohammad Junaid Kureshi <junaid29707@gmail.com>`).
+
+**Merged PR counts:** 24 containing this member's authored commits; 0 opened by this member's account. The frozen mapping is in [15-contribution-evidence.json](15-contribution-evidence.json).
 
 **Cards and parts owned (task register; ownership does not by itself mean completed):**
 
 | Card | Assigned part | Main evidence |
 | --- | --- | --- |
 | IMP-113 | OpenRouteService key and email sender | [ledger](../progress/sprint-1.md) |
-| IMP-114 | Run stakeholder interviews round 1 | No merged ledger row/part record located; human completion remains unverified |
+| IMP-114 | Run stakeholder interviews round 1 | No merged ledger row/part record located; pending staging window |
 | IMP-209 | whole task | [ledger](../progress/sprint-2.md) |
 | IMP-215 | whole task | [ledger](../progress/sprint-2.md) |
 | IMP-218 | AWS deploy workflows, release task and deployed smoke checks | [ledger](../progress/sprint-2.md) |
@@ -207,12 +222,12 @@ Cut assignments (not built): IMP-612, IMP-709, IMP-711.
 | IMP-414 | Journey test fixtures, test report | [ledger](../progress/sprint-4.md) |
 | IMP-501 | Opening-hours and overpacked-day checks | [ledger](../progress/sprint-5.md) |
 | IMP-512 | whole task | [ledger](../progress/sprint-5.md) |
-| IMP-603 | Opening hours and prices for destination 2, with sources | No merged ledger row/part record located; human completion remains unverified |
+| IMP-603 | Opening hours and prices for destination 2, with sources | No merged ledger row/part record located; pending staging window |
 | IMP-611 | Run usability session 1 | [record](../progress/parts/IMP-611-prepare.md) |
 | IMP-702 | Authorization suite re-run and injection corpus | [ledger](../progress/sprint-7.md) |
-| IMP-704 | Session notes and retest | No merged ledger row/part record located; human completion remains unverified |
+| IMP-704 | Session notes and retest | No merged ledger row/part record located; pending staging window |
 | IMP-707 | Test plan | [ledger](../progress/sprint-7.md) |
-| IMP-802 | Triage rehearsal defects and add regression tests | No merged ledger row/part record located; human completion remains unverified |
+| IMP-802 | Triage rehearsal defects and add regression tests | No merged ledger row/part record located; pending staging window |
 
 Cut assignments (not built): IMP-612, IMP-712.
 
@@ -220,13 +235,15 @@ Cut assignments (not built): IMP-612, IMP-712.
 
 **Review activity:** 0 submitted review record(s) in the merged-PR query. Requests/offline activity are not counted.
 
-**Course documents / submission work:** 05-unit-testing.md; 06-system-testing.md (main; PR #302).
+**Course documents / submission work:** 05-unit-testing.md; 06-system-testing.md (main, PR #302).
 
 ## Malhar — Malhar Mer
 
 **Role:** Database Engineer (Migrations, Places Data and Fallback Planner).
 
-**Plan / merged allocations:** 41 / 39. **Commits on main:** 49 (`Malhar Mer <mermalhar32@gmail.com>`).
+**Plan / merged allocations:** 41 / 39. **Commits on main:** 51 (`Malhar Mer <mermalhar32@gmail.com>`).
+
+**Merged PR counts:** 22 containing this member's authored commits; 0 opened by this member's account. The frozen mapping is in [15-contribution-evidence.json](15-contribution-evidence.json).
 
 **Cards and parts owned (task register; ownership does not by itself mean completed):**
 
@@ -255,13 +272,15 @@ Cut assignments (not built): IMP-710, IMP-713.
 
 **Review activity:** 0 submitted review record(s) in the merged-PR query. Requests/offline activity are not counted.
 
-**Course documents / submission work:** 02-sprints/sprint-1.md through sprint-4.md (main).
+**Course documents / submission work:** 02-sprints/sprint-1.md through sprint-4.md; provider-chain/live-results course refresh (PR #316).
 
 ## Jeel — Jeel Fefar
 
 **Role:** Database and Data Engineer (ORM, Places API and Ranking).
 
-**Plan / merged allocations:** 40 / 38. **Commits on main:** 42 (`Jeel Fefar <jeelfefar487@gmail.com>`).
+**Plan / merged allocations:** 40 / 38. **Commits on main:** 46 (`Jeel Fefar <jeelfefar487@gmail.com>`).
+
+**Merged PR counts:** 23 containing this member's authored commits; 0 opened by this member's account. The frozen mapping is in [15-contribution-evidence.json](15-contribution-evidence.json).
 
 **Cards and parts owned (task register; ownership does not by itself mean completed):**
 
@@ -290,13 +309,15 @@ Cut assignments (not built): IMP-515, IMP-712, IMP-713.
 
 **Review activity:** 0 submitted review record(s) in the merged-PR query. Requests/offline activity are not counted.
 
-**Course documents / submission work:** 02-sprints/sprint-5.md through sprint-8.md; 12-not-implemented.md (main); slides S1–S5 (RUN-102 draft).
+**Course documents / submission work:** 02-sprints/sprint-5.md through sprint-8.md; original 12-not-implemented.md; slides S1–S5 (RUN-113); Sprint 7/8 progress/course refresh (RUN-114B draft).
 
 ## Manya — Manya Rana
 
 **Role:** AI/ML Engineer (Prompt Engineering, Validation and Evaluation).
 
-**Plan / merged allocations:** 40 / 37. **Commits on main:** 34 (`Manya Rana <manyarana06@gmail.com>`).
+**Plan / merged allocations:** 40 / 37. **Commits on main:** 42 (`Manya Rana <manyarana06@gmail.com>`).
+
+**Merged PR counts:** 29 containing this member's authored commits; 0 opened by this member's account. The frozen mapping is in [15-contribution-evidence.json](15-contribution-evidence.json).
 
 **Cards and parts owned (task register; ownership does not by itself mean completed):**
 
@@ -312,7 +333,7 @@ Cut assignments (not built): IMP-515, IMP-712, IMP-713.
 | IMP-413 | whole task | [ledger](../progress/sprint-4.md) |
 | IMP-503 | Pace presets and grouping nearby places into days | [ledger](../progress/sprint-5.md) |
 | IMP-514 | Evaluation run records | [ledger](../progress/sprint-5.md) |
-| IMP-603 | Curate a share of destination 2 places and verify sources | No merged ledger row/part record located; human completion remains unverified |
+| IMP-603 | Curate a share of destination 2 places and verify sources | No merged ledger row/part record located; pending staging window |
 | IMP-606 | Meal slots in the request builder and fallback planner | [ledger](../progress/sprint-6.md) |
 | IMP-706 | whole task | [ledger](../progress/sprint-7.md) |
 | IMP-804 | Final report: AI chapter | [record](../progress/parts/IMP-804-presentation-outline.md), [record](../progress/parts/IMP-804-report-ai-chapter.md), [record](../progress/parts/IMP-804-report-data-architecture.md) |
@@ -323,13 +344,15 @@ Cut assignments (not built): IMP-613, IMP-708, IMP-709.
 
 **Review activity:** 0 submitted review record(s) in the merged-PR query. Requests/offline activity are not counted.
 
-**Course documents / submission work:** 08-mutation-testing.md (main; PR #302); slides S6–S10 (RUN-102 draft).
+**Course documents / submission work:** 08-mutation-testing.md (main, PR #302); slides S6–S10 (RUN-113).
 
 ## Manasvi — Manasvi Rathore
 
 **Role:** Frontend Engineer (Web App Lead).
 
-**Plan / merged allocations:** 41 / 38. **Commits on main:** 47 (`Manasvi Rathore <202301108@dau.ac.in>`).
+**Plan / merged allocations:** 41 / 38. **Commits on main:** 48 (`Manasvi Rathore <202301108@dau.ac.in>`).
+
+**Merged PR counts:** 24 containing this member's authored commits; 0 opened by this member's account. The frozen mapping is in [15-contribution-evidence.json](15-contribution-evidence.json).
 
 **Cards and parts owned (task register; ownership does not by itself mean completed):**
 
@@ -349,8 +372,8 @@ Cut assignments (not built): IMP-613, IMP-708, IMP-709.
 | IMP-508 | whole task | [ledger](../progress/sprint-5.md) |
 | IMP-602 | Dashboard and TripCard | [ledger](../progress/sprint-6.md) |
 | IMP-604 | PlaceFilterBar | [ledger](../progress/sprint-6.md) |
-| IMP-704 | Usability session 2 and top-issue fixes | No merged ledger row/part record located; human completion remains unverified |
-| IMP-802 | Frontend defect fixes | No merged ledger row/part record located; human completion remains unverified |
+| IMP-704 | Usability session 2 and top-issue fixes | No merged ledger row/part record located; pending staging window |
+| IMP-802 | Frontend defect fixes | No merged ledger row/part record located; pending staging window |
 
 Cut assignments (not built): IMP-612, IMP-708, IMP-711.
 
@@ -366,12 +389,14 @@ Cut assignments (not built): IMP-612, IMP-708, IMP-711.
 
 **Plan / merged allocations:** 39 / 34. **Commits on main:** 57 (`Krrish Kamani <krrishkamani51@gmail.com>`).
 
+**Merged PR counts:** 26 containing this member's authored commits; 0 opened by this member's account. The frozen mapping is in [15-contribution-evidence.json](15-contribution-evidence.json).
+
 **Cards and parts owned (task register; ownership does not by itself mean completed):**
 
 | Card | Assigned part | Main evidence |
 | --- | --- | --- |
 | IMP-109 | whole task | [ledger](../progress/sprint-1.md) |
-| IMP-114 | Interview guide and recorded findings | No merged ledger row/part record located; human completion remains unverified |
+| IMP-114 | Interview guide and recorded findings | No merged ledger row/part record located; pending staging window |
 | IMP-213 | whole task | [ledger](../progress/sprint-2.md) |
 | IMP-305 | Privacy notice and live progress on the generate page | [ledger](../progress/sprint-3.md) |
 | IMP-314 | Research and write the destination 1 guide documents with sources | [ledger](../progress/sprint-3.md) |
@@ -397,11 +422,11 @@ Cut assignments (not built): IMP-515, IMP-710, IMP-712.
 
 **Review activity:** 0 submitted review record(s) in the merged-PR query. Requests/offline activity are not counted.
 
-**Course documents / submission work:** 07-gui-testing.md; 09-non-functional-testing.md (main; PR #302).
+**Course documents / submission work:** 07-gui-testing.md; 09-non-functional-testing.md (main, PR #302).
 
 ## Proposed marks distribution
 
-**[team to decide; default equal]**
+**[team to fill]**
 
 The team must agree this line. Commit counts, merged allocations and draft documentation do not automatically assign marks. No signatures have been supplied.
 
@@ -409,18 +434,18 @@ The team must agree this line. Commit counts, merged allocations and draft docum
 
 | Member | Signature | Date |
 | --- | --- | --- |
-| Nidhi Chauhan | ____________________ | __________ |
-| chaudhari kirtan sandipbhai | ____________________ | __________ |
-| Manal Patel | ____________________ | __________ |
-| Het Lathiya | ____________________ | __________ |
-| Mohammad Junaid Kureshi | ____________________ | __________ |
-| Malhar Mer | ____________________ | __________ |
-| Jeel Fefar | ____________________ | __________ |
-| Manya Rana | ____________________ | __________ |
-| Manasvi Rathore | ____________________ | __________ |
-| Krrish Kamani | ____________________ | __________ |
-| Group leader confirmation — Nidhi Chauhan | ____________________ | __________ |
+| Nidhi Chauhan | [team to fill] | [team to fill] |
+| chaudhari kirtan sandipbhai | [team to fill] | [team to fill] |
+| Manal Patel | [team to fill] | [team to fill] |
+| Het Lathiya | [team to fill] | [team to fill] |
+| Mohammad Junaid Kureshi | [team to fill] | [team to fill] |
+| Malhar Mer | [team to fill] | [team to fill] |
+| Jeel Fefar | [team to fill] | [team to fill] |
+| Manya Rana | [team to fill] | [team to fill] |
+| Manasvi Rathore | [team to fill] | [team to fill] |
+| Krrish Kamani | [team to fill] | [team to fill] |
+| Group leader confirmation — Nidhi Chauhan | [team to fill] | [team to fill] |
 
 ## Rebuild and print
 
-Refresh evidence with `python3 scripts/build_contribution.py --refresh` (requires git and gh); ordinary rebuild uses the committed evidence snapshot. Export with the external-tool command in the RUN-102 contribution part record. The PDF is unsigned and retains the same team-decision placeholders.
+The existing `scripts/build_contribution.py` collector/writer generated the source draft with `--refresh --ref 7f43f4c --prs <frozen merged-PR JSON>`. RUN-114B then added the frozen per-member PR counts, current course ownership, date line and `[team to fill]` marks/signature placeholders. See the [refresh record](../progress/parts/RUN-114B-course-contribution.md) before rebuilding; retain those documented presentation adjustments. Final review, marks and signatures are pending staging window. The PDF remains unsigned.

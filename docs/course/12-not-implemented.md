@@ -3,10 +3,10 @@
 | Item | Value |
 | --- | --- |
 | Course document | 12 of the IT314 set ([index](README.md)), IMD-221 |
-| Owner | Jeel Fefar |
-| Built from | `docs/spec/IMPLEMENTATION_SPEC.md` §2.5 and §2.6, [Amendment A2 §1.2 and §1.3](../spec/AMENDMENT_A2_ANY_CITY.md), [DECISION_REGISTER](../spec/DECISION_REGISTER.md), [deferred.md](../progress/deferred.md), the card status table in [sprint-7.md](../progress/sprint-7.md), and `main` at `77e52ba` |
+| Owner | Nidhi Chauhan (RUN-114B refresh; original document Jeel Fefar) |
+| Built from | `docs/spec/IMPLEMENTATION_SPEC.md` §2.5 and §2.6, [Amendment A2 §1.2 and §1.3](../spec/AMENDMENT_A2_ANY_CITY.md), [DECISION_REGISTER](../spec/DECISION_REGISTER.md), [deferred.md](../progress/deferred.md), the card status table in [sprint-7.md](../progress/sprint-7.md), and `main` at `7f43f4c` (29 November 2026) |
 
-This document lists what the project does not build, or has not finished, with the reason recorded for each item.
+As of **29 November 2026**, this document lists cut work, inactive candidates and uncompleted acceptance/HUMAN work. RUN-114B adds **0 points until gate closure**. Unknown outcomes are **pending staging window**; a merged implementation or draft does not close a human or deployed check.
 
 ## 1. Extensions cut (IMD-65)
 
@@ -24,9 +24,9 @@ All nine extensions are cut. IMD-65 cut 26 parts and 57 points. They are not bui
 | IMP-712 | Budget-fit suggestions when a plan is over budget | 7 | Junaid | FR-133 | `budget_fit` (3 of 9) |
 | IMP-713 | Destination and place context cards from Wikivoyage and Wikipedia | 6 | Malhar | FR-134 | `context_cards` (2 of 9) |
 
-As a result, the backend modules prep, weather and context, and the tables of extension migrations 0007 to 0010 of Appendix A, do not exist (IMD-65, IMD-113). The `0007` that does exist is `0007_rag_store` (Amendment A1).
+As a result, the backend modules prep, weather and context, and the tables of extension migrations 0007 to 0010 of Appendix A, do not exist (IMD-65, IMD-113). The migrations that do exist are `0007_rag_store` (A1), `0008_live_destinations` (A2) and `0009_groq_provider` (IMD-223); these are not extension delivery.
 
-**Cut-list switches of the MVP.** These are different from the extensions. `versions`, `trip_management`, `contingency`, `budget_alerts`, `wishlist`, `alternatives`, `regeneration`, `locks` and `meal_slots` are built and all ON. No cut-list switch is applied in any configuration (IMD-167, [deferred.md](../progress/deferred.md)).
+**Cut-list switches of the MVP.** These are different from the extensions. `versions`, `trip_management`, `contingency`, `budget_alerts`, `wishlist`, `alternatives`, `regeneration`, `locks` and `meal_slots` are built. IMD-167 records no MVP cut-list reduction; deployed staging/production switch values are **pending staging window** ([deferred.md](../progress/deferred.md), [SG-7](../progress/gates.md#sg-7-pre-close-criteria)).
 
 ## 2. Requirements outside the release
 
@@ -38,6 +38,8 @@ These keep their IDs, but no task, endpoint, table or screen of Sprints 1 to 8 i
 | Release 2 (R2) | FR-006 account and data deletion, FR-070 natural-language modification, FR-077 cheaper alternatives, FR-081 transport to the destination, FR-082 local transport, FR-084 and FR-085 accommodation, FR-086 events calendar, FR-089 documents checklist, FR-093 reminders and emergency resources, FR-096 plan comparison, FR-099 to FR-106 receipts and expenses, FR-107 to FR-109 booking tasks and readiness |
 | Post-project (PP) | FR-087 ratings and reviews, FR-092 local tips, FR-113 learning from feedback |
 | Stage 2 | FR-048 fine-tuned model adapter (only the `FineTunedProvider` stub exists), FR-049 provider switching with a gate and rollback, FR-121 migration gate, FR-122 governed training data. Stage 2 go or no-go is not decided (OD-13); IMP-706 produced a readiness package of documents only |
+
+Stage 2 gated migration is distinct from the **implemented** Gemini → backup Gemini → optional Groq → labelled rules chain ([IMD-223 record](../progress/parts/IMD-223-groq-provider.md)); the latter is not a trained-model result. Live Groq success is **pending staging window**.
 
 **Excluded by decision (IMD-46).** The project never builds in-app flight or hotel booking, payments, live prices or any booking claim.
 
@@ -53,44 +55,62 @@ These keep their IDs, but no task, endpoint, table or screen of Sprints 1 to 8 i
 - Parsing the OpenStreetMap `opening_hours` tag. Live places have no hours rows, so their hours are shown as unknown.
 - Prices from OpenStreetMap `fee` or `charge` tags or from guide text. Live places have no price.
 
-### 3.2 Limits of what is built
+### 3.2 Limits and inactive or unimplemented follow-ups
 
-| Limit | Source |
+| Limit / missing work | State and source |
 | --- | --- |
-| The mode works only behind the switch `any_city_mode`. It is ON only when `!any_city_mode` is listed in `FEATURES_DISABLED` | A2 §3.1, `app/core/config.py` |
-| Live destinations need a supported country and currency; others answer 422 | A2 §5, `app/livedata/countries.py` |
-| A city with fewer than `LIVE_MIN_USABLE_PLACES` (default 40) usable places ends `insufficient_data` and names a larger nearby city | A2 §6.4 |
-| Import caps: `LIVE_DAILY_IMPORTS_PER_USER` (default 5) and `LIVE_DAILY_IMPORTS_GLOBAL` (default 50) | A2 §7.2 |
-| Public Nominatim, Overpass and MediaWiki usage rules: at most 1 Nominatim request per second, no type-ahead, at most 2 guide pages per import | A2 §7.3 |
-| If the guide source fails, the import completes without guide documents and plans cite no guide passage | IMD-218 |
-| Prompt `itinerary_generate/v4` exists but is not active; v2 stays active | IMD-220 (e), IMD-200 |
-| The production switch state depends on the IMD-220 (c) checks (ACC-20 to ACC-23 on staging, demo cities imported with real providers, attribution footer, a real `WIKI_USER_AGENT`). At `77e52ba` ACC-20 to ACC-23 are "pending" and the switch state at release (CHK-26) is "to be recorded at the cutoff". If the checks fail, production ships OFF and the final report says "built but disabled" | IMD-215, IMD-220, [acceptance/any-city.md](../acceptance/any-city.md) |
+| `any_city_mode` is a gated release configuration. | API and web both need `!any_city_mode`; production ON requires the IMD-220 checks. Actual release state and ACC-20–23/TC-491 results are **pending staging window** ([acceptance](../acceptance/any-city.md), [deploy window](../guides/deployment.md#82-deploy-window-of-1-december-2026-imp-801)). |
+| Country, time-zone and currency data is a supported static table, not a promise of rich data in every settlement. | [A2 §5–6](../spec/AMENDMENT_A2_ANY_CITY.md); missing country codes still fail validation, and live prices/hours remain unknown. |
+| A city below the minimum-places gate is not plannable. | The default is 40 usable places; the [D6 fix](../progress/parts/RUN-105B-D4-D6-overpass-nearby.md) bounds nearby suggestions and permits no suggestion. It no longer substitutes an unverified distant capital. Staged ACC-21 evidence is **pending staging window**. |
+| Import caps and public-provider dependency remain. | Default per-user/global daily caps are 5/50 (IMD-217); Nominatim/Overpass/MediaWiki limits apply. [RUN-107](../test-reports/live-local-2026-11-28b.md) records real Overpass failures; retries do not guarantee availability. |
+| **PD-105C-1: queued-embeddings response field is not implemented.** | Background re-embedding exists, but the current [ImportState](../../apps/api/app/places/live_schemas.py) / [any-city contract](../../contracts/openapi.any-city.v1.json) exposes no queued-embedding count. This proposal label is requested by RUN-114B; no earlier accepted decision/part record was found. Approval and any future contract change are **pending staging window**; [inspection record](../progress/parts/RUN-114B-course-contribution.md). |
+| Automatic secondary Overpass endpoint failover is not implemented. | The provider uses the configured endpoint; [D4/D6 record](../progress/parts/RUN-105B-D4-D6-overpass-nearby.md) leaves a secondary endpoint unapproved/unverified. [N4 diagnosis](../test-reports/n4-diagnosis-2026-11-29.md) used a **manual local override** to another endpoint; this is not deployed automatic failover. Production/staging endpoint verification is **pending staging window**. |
+| A completed import is not proof of a fully embedded index. | [RUN-107](../test-reports/live-local-2026-11-28b.md) left Kyoto partial; retrieval used lexical fallback. [N3 pause](../progress/parts/RUN-109B-N3-reembed-pause.md) stops repeated calls until the observed resume deadline. Full production demo-city counts are **pending staging window**. |
+| Guide-source failure and model citation selection can yield no guide citations. | IMD-218 permits imports without guides when the guide source fails. [N4](../test-reports/n4-diagnosis-2026-11-29.md) separately found supplied guides in the prompt but no emitted guide IDs; emitted place IDs were preserved. No guaranteed guide-use improvement is claimed. |
+| Prompt `itinerary_generate/v4` exists but is inactive. | IMD-220(e), [v4 result](../progress/parts/IMP-732-gemini-v4-result.md); v2 stays active. |
+| Prompt `itinerary_generate/v5` exists but is **not active**. | IMD-224; [v5 evaluation](../test-reports/prompt-v5-eval-2026-11-29.md) stopped before generation after incomplete embedding. Live valid/usable/citation improvement was not demonstrated; **v2 remains active**. |
+| Large-import deployment memory/CPU and responsiveness (G12) are unmeasured. | [Readiness G12](../test-reports/any-city-readiness.md#7-gap-list), owners Kirtan/Manal; **pending staging window**. |
 
-## 4. Open human items (pending at `77e52ba`)
+## 4. Open HUMAN and data items
 
-From the SG-7 card status table ([sprint-7.md](../progress/sprint-7.md)), checked against the commits up to `77e52ba`. No later commit closes any of them.
+The [current Sprint 7 ledger](../progress/sprint-7.md) and [SG-7 pre-close](../progress/gates.md#sg-7-open-items)
+keep these activities open at `7f43f4c`. Templates, local automated checks and imported live
+cities do not supply the missing observations or a team decision.
 
-| Card | Item | Owner | Why it is still open |
+| Card | Missing evidence / decision | Owner | Result |
 | --- | --- | --- | --- |
-| IMP-113 | Accounts, keys and email sender: account facts (Gemini tier, ORS key and email sender) | Kirtan, Junaid, Nidhi | Templates merged (#200); `docs/decisions/accounts.md` still reads "template; outcome pending" |
-| IMP-114 | Stakeholder interviews round 1 with anonymous notes (US-151) | Junaid, Krrish | PR #288 open (#201 closed); the human activity is not recorded |
-| IMP-603 | Demo destination 2: curated places and load | Junaid, Manya, Kirtan | No part record; `data/places/` holds only `ahmedabad`. Real destination data and guides are written by members only (A1 §6.3); deferred under IMD-201 |
-| IMP-611 | Usability session 1 (five sessions) and findings | Junaid, Krrish | Templates merged; `docs/acceptance/usability-1/findings.md` is an empty template; the session needs staging |
-| IMP-703 | Device and screen-reader accessibility sessions (TC-382), findings and fixes | Junaid (runs), Krrish (records) | Preparation merged; [accessibility-sprint7.md](../test-reports/accessibility-sprint7.md) sections 2 to 5 are empty |
-| IMP-704 | Usability session 2 and fixes of the top issues | Manasvi, Junaid | Not started; needs IMP-611 session 1 |
-| IMP-706 | Confirm E1 to E7 and the blueprint-based content of the Stage 2 package | Manya | Done with an open item |
-| IMP-707 | Card step 6 trials of the README setup and deployment guide by a member outside the platform squad | see [sprint-7.md](../progress/sprint-7.md) | Done with an open item |
+| IMP-113 | Remaining account facts, provider spending-control validation and deployed configuration. | Kirtan, Junaid, Nidhi | pending staging window |
+| IMP-114 | Stakeholder interviews and anonymous findings; no completed interview record is in this snapshot. | Junaid, Krrish | pending staging window |
+| IMP-603 / PD-AC-1 | Second curated destination files/load or a recorded decision accepting a live-tier substitute. PD-AC-1 stays open in IMD-220; existing live plans do not award IMP-603 points. | Junaid, Manya, Kirtan; team decision | pending staging window |
+| IMP-611 | Usability session 1 and findings, beyond the template. | Junaid, Krrish | pending staging window |
+| IMP-703 | Real iOS/Android and desktop screen-reader sessions, findings and fixes. [Axe results](../test-reports/accessibility-sprint7.md) are automated supporting evidence only. | Junaid (runs), Krrish (records) | pending staging window |
+| IMP-704 | Usability session 2 and top-issue fixes, after IMP-611. | Manasvi, Junaid | pending staging window |
+| IMP-706 | Blueprint E1–E7 confirmation; Stage 2 package remains Proposed and no model is trained. | Manya | pending staging window |
+| IMP-707 | Timed clean-account setup/deployment trials, new-member user-guide trial and screenshot completion. | Malhar, Kirtan, Jeel | pending staging window |
 
-## 5. Sprint 8 work not done at `77e52ba`
+## 5. Sprint 8 work still uncompleted
 
-| Card | What is missing | Source |
+| Card | Recorded preparation | Missing result |
 | --- | --- | --- |
-| IMP-801 | Production deployment, production smoke tests, release tag and backup video; only the demo script and release notes drafts exist | [02-sprints/sprint-8.md](02-sprints/sprint-8.md) |
-| IMP-802 | Rehearsal defect fixes: not started (needs the IMP-801 rehearsal) | same |
-| IMP-803 | Pre-demo checklist: drafts exist, the checklist is not run | same |
-| IMP-804 | Final report and presentation: drafts exist; human completion and the claims-check review pending | same |
-| IMP-899 | Gate SG-8: not run | [gates.md](../progress/gates.md) |
+| IMP-801 | Production templates/pre-deploy checks and the [ten-minute demo/seven-minute video plan](../demo/README.md) exist. | Tagged production, smoke, data/prompt freeze, two measured rehearsals, actual recording/upload and fallback drill: **pending staging window**. |
+| IMP-802 | Earlier D/N fixes have records; no completed rehearsal-defect sign-off is recorded. | Rehearsal triage, regression-backed fixes/workarounds and repeat smoke/redeploy: **pending staging window**. |
+| IMP-803 | [T-24 h / T-1 h / T-10 min checklist](../demo/pre-demo-checklist.md) is a template. | Actual checks, names/times, snapshot, sample plans, video/offline copy and attendance: **pending staging window**. |
+| IMP-804 | Reports, slides and unsigned contribution drafts exist. | TC-397 human review, ratings, marks split, signatures and measured talk: **pending staging window**. |
+| IMP-899 | [Sprint 8 index](../progress/sprint-8.md) lists remaining work; SG-8 has not run. | Final CHK-01–25 evidence/exceptions plus A2 CHK-26, release tag, submission confirmation and evaluation-period availability checks: **pending staging window**. |
 
-## 6. Staging items carried since SG-3
+The marks and signature fields in [the contribution draft](15-contribution.md) remain
+`[team to fill]`; no human score or attendance is invented.
 
-Staging is off between planned windows (IMD-137). The SG-3 to SG-7 staging criteria were carried as open items for Kirtan's staging windows: the full journey with Gemini, `make smoke`, the timeout fallback demo, the 429 cap, the RAG index line and the NFR-050 retrieval p95 ([deferred.md](../progress/deferred.md), [gates.md](../progress/gates.md)). Their results after 22 November 2026 are not recorded at `77e52ba`.
+## 6. Staging acceptance and remaining readiness checks
+
+[RUN-112](../test-reports/main-readiness-2026-11-29.md) records a green offline readiness
+baseline, production web build, linear migration `0009`, packaging and main E2E. It retains
+the first API test failures, the explicit-MOCK rerun and N5 (local provider leakage in CLI
+tests). No result from parallel RUN-114A is assumed in this snapshot. Its all-ref scan found
+an endpoint hostname on an off-main branch; it is not a zero-finding scan or a reported key leak.
+
+Actual ACC-01–ACC-23, staging deploy/smoke/live smoke, TC-491, G12, deployed security,
+Gemini/Groq status, attribution/User-Agent/configuration review and production smoke are
+**pending staging window**. The [planned 1 December window](../guides/deployment.md#82-deploy-window-of-1-december-2026-imp-801)
+is not an observed result. [SG-7](../progress/gates.md#sg-7-gate-decision) is pre-close/not
+passed, no tag is created, and [RC1](../acceptance/rc1.md) keeps per-scenario staging results open.
