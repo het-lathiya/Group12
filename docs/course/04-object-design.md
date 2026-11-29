@@ -36,6 +36,10 @@ classDiagram
         +generate_itinerary(request)
         +embed_texts(texts, purpose, titles)
     }
+    class GroqProvider {
+        +generate_itinerary(request)
+        +get_model_metadata()
+    }
     class MockProvider {
         +scenario
         +generate_itinerary(request)
@@ -48,6 +52,7 @@ classDiagram
     class factory {
         <<module>>
         +get_provider() ModelProvider
+        +get_groq_provider() ModelProvider
         +get_model_provider()
         +breaker_for(provider) CircuitBreaker
         +reset_provider_cache()
@@ -82,9 +87,11 @@ classDiagram
     ModelProvider <|.. GeminiProvider
     ModelProvider <|.. MockProvider
     ModelProvider <|.. FineTunedProvider
+    ModelProvider <|.. GroqProvider
     factory ..> GeminiProvider : builds when AI_PROVIDER=GEMINI
     factory ..> MockProvider : builds when MOCK
     factory ..> FineTunedProvider : builds when FINETUNED_MODEL
+    factory ..> GroqProvider : builds when GROQ_API_KEY and GROQ_MODEL_ID are set
     factory --> CircuitBreaker
     ModelProvider ..> ProviderResult
     ModelProvider ..> EmbeddingResult
@@ -94,6 +101,15 @@ classDiagram
     ProviderError <|-- ProviderConfigError
     ProviderError <|-- ProviderInvalidOutput
 ```
+
+**Provider chain (IMD-222, IMD-223).**
+
+1. `GeminiProvider` calls `GEMINI_MODEL_ID`.
+2. When that call still ends in 429 or 503 after its retries, `GeminiProvider` calls `GEMINI_FALLBACK_MODEL_ID` once, and the record names the model used.
+3. If Gemini still ends unavailable, rate-limited, quota-exhausted or timed out, `pipeline.try_groq` calls `GroqProvider` once. It uses the same prompt and io-1/io-2 validation, within the remaining generation allowance.
+4. Otherwise the pipeline produces the labelled rule-based plan (`plan_rule_based`).
+
+The whole chain shares at most one repair call. Embeddings stay Gemini, with lexical fallback (IMD-112).
 
 The other error types in `app/ai/errors.py` are `ProviderUnavailable`, `ProviderAuthError` and `ProviderBadRequest`. Each carries a `failure_reason` from the `ai_generations` check list (IMP-110). The shared contracts are in `app/schemas/ai.py`: `GenerationRequest` (gr-1), `GroundedGenerationRequest` (gr-2), `ItineraryOutput` (io-1), `GroundedItineraryOutput` (io-2), `ContextPassage`, `ShortlistPlace` and `ModificationRequest`.
 
@@ -840,6 +856,8 @@ classDiagram
     RouteCacheRepository ..> RouteCache
     evaluation_run ..> RuleBasedPlanner
 ```
+
+`OrsClient` calls `DIRECTIONS_URL` on `api.heigit.org/openrouteservice/v2`. The old host `api.openrouteservice.org` was retired on 24 November 2026.
 
 ## 4. ORM models (`app/db/models/`)
 

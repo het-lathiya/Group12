@@ -19,6 +19,18 @@ are in [baseline-ci-summary.txt](../test-reports/course/baseline-ci-summary.txt)
 | Reliability/fallback: NFR-006–008, NFR-010; TC-018, TC-308, TC-312, TC-317, TC-371 | `tests/unit/generation/test_fallback_planner.py`, `tests/api/test_commit_before_response.py`, `test_generation_failures.py`, `tests/unit/routing/test_routing_service.py`; [E2E provider steps](https://github.com/het-lathiya/Group12/actions/runs/45678353192/job/139431886144) | Timeout `1 passed (6.7s)` / `1 skipped`; quota `1 passed (7.6s)` / `1 skipped`. Timeout uses a labelled rule-based plan; quota exposes the explicit rule-based option. The old plan/version and edits remain usable in MOCK. Map failure retains list access | **pending staging window 1 Dec**: live failure recovery, restarts/concurrent load, deployed transactional behavior, backup/export/restore rehearsal (NFR-009). No uptime/fallback-rate percentage was measured |
 | Maintainability/reproducibility: NFR-029–034, NFR-041–043; TC-002, TC-333–338, TC-391 | Required CI, migration round trip, contract/ownership checks; [coverage](05-unit-testing.md), [mutation experiments](08-mutation-testing.md) | Contract suite: `99 passed, 2 deselected, 1 warning in 20.52s`; optional coverage adds line/branch artifacts without changing required checks. Coverage/mutation are bounded measurements and cannot prove correctness | Clean-account setup trial and remaining [gate items](../progress/gates.md) are **pending staging window 1 Dec** where they need deployment/account access |
 
+## Live local observations (RUN-104, RUN-107)
+
+These numbers come from two single runs on one workstation, with real providers and no load ([RUN-104](../test-reports/live-local-2026-11-28.md), [RUN-107](../test-reports/live-local-2026-11-28b.md)). They are observations, not percentiles, and they do not replace the staging measurements above.
+
+| Quality | Observation | Limit |
+| --- | --- | --- |
+| Latency: live import (search to final state) | RUN-104: 44.6 s to 53.2 s for three cities. RUN-107: 48.9 s (Pushkar), 139.3 s (Jaipur), 157.8 s (Kyoto) | RUN-107 includes waiting for embeddings before `completed` (D7 fix), so the two runs measure different end points |
+| Latency: generation (`latency_ms`) | RUN-104: 8,599 to 18,289 ms. RUN-107: 7,582 to 11,957 ms | Jaipur fell from 16.7 s to 12.0 s once ORS answered on the new host (D5) instead of 410 |
+| Reliability: external providers | Overpass failed 4 of the 11 city imports: 2 of 6 in RUN-104 (refused queries, D4) and 2 of 5 in RUN-107 (502 "at capacity", N1). RUN-107 also had an outage of about 75 minutes before the run | Not in our control. The bounded retry for N1 has been merged and not yet observed live |
+| Quota behaviour | Kyoto's re-embedding stopped at 320 of 399 chunks on the daily embedding quota. Retrieval fell back to `lexical_fallback`, and the plan still generated | The re-embed loop kept calling after the quota ran out (N3, since merged). Not re-run live |
+| Grounding quality | Place citations: 6 (Jaipur) and 3 (Pushkar). Guide citations: 0 | N4, cause open |
+
 ## Reading the evidence correctly
 
 Downloaded logs are baseline evidence and are labelled with their run/commit. They were not rerun

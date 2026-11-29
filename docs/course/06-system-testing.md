@@ -45,6 +45,35 @@ downloaded in RUN-099 with `gh api repos/het-lathiya/Group12/actions/jobs/<job-i
 Authorization skips belong to cut extension cases; contract deselections are live-provider cases.
 These are suite-level results, not independently timed runs of each table row.
 
+## Live local any-city runs (RUN-104, RUN-107)
+
+Two operator runs on one workstation used the real providers: Gemini, Nominatim, Overpass, MediaWiki and OpenRouteService. They are system tests of the any-city journey, from API-76 search to the API-24 itinerary. They are **not** ACC-20, ACC-21 or TC-491, which need staging. Sources: [live-local-2026-11-28.md](../test-reports/live-local-2026-11-28.md) (RUN-104, base `57b6209`, migration `0008`) and [live-local-2026-11-28b.md](../test-reports/live-local-2026-11-28b.md) (RUN-107, after the D1 to D7 fixes).
+
+| City | RUN-104 import / generation | RUN-107 import / generation | RUN-107 retrieval, citations |
+| --- | --- | --- | --- |
+| Jaipur | completed 53.2 s / `model`, 16,714 ms | completed 139.3 s / `model_repaired`, 11,957 ms | `vector`; 6 place, 0 guide |
+| Udaipur | completed 44.6 s / `model`, 8,599 ms | not re-run | – |
+| Mumbai | completed 46.6 s / `model`, 18,289 ms | not re-run | – |
+| Pushkar (town) | failed `provider_unavailable` (D4) | completed 48.9 s / `model`, 7,582 ms | `vector`; 3 place, 0 guide |
+| Bundi | `insufficient_data`, suggested New Delhi (D6) | failed: Overpass 502 "at capacity" (N1) | – |
+| Lisbon | failed `provider_unavailable` (D4) | failed: Overpass 502 "at capacity" (N1) | – |
+| Kyoto | not run | completed 157.8 s / `model`, 11,320 ms | `lexical_fallback` (index partial, N3) |
+
+Every generated plan filled 3 of 3 days. Unknown prices and zero totals are expected for live places (A2 §6.6). In RUN-107, all 29 travel legs came from OpenRouteService on the new host, with no distance fallback (D5 fixed).
+
+Screenshots (RUN-107, `next dev`):
+
+![City search for Jaipur with Nominatim and OpenStreetMap attribution](../test-reports/live-local/2026-11-28b-city-search.png)
+
+![Jaipur itinerary with routing-service travel times](../test-reports/live-local/2026-11-28b-jaipur-itinerary.png)
+
+What these runs do not show:
+
+- **Bundi and Lisbon never completed.** In RUN-104, Overpass refused queries (D4). In RUN-107, `overpass-api.de` was at capacity and then down for about 75 minutes. So the not-enough-data path (D6) was not observed after the fixes. N1 (retry Overpass 502 and 503 with bounded backoff) has been merged since; it was not re-run live.
+- **N3** (re-embedding after quota exhaustion) has been merged since, also without a live re-run.
+- **N4 is open.** No item cited a guide passage, although Jaipur and Pushkar retrieved with `vector` and had all their guide chunks embedded. The cause is not determined.
+- The web ran as `next dev` only; `next build` was not run.
+
 ## Acceptance-level Given / When / Then cases
 
 The ACC source text is absent for several IDs; the acceptance record explicitly records that

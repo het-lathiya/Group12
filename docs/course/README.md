@@ -16,7 +16,7 @@
 
 ## Documents
 
-Batch A is produced by RUN-098. Batch B is planned. Its titles are not recorded yet, so the rows say "not recorded" until the batch B run adds them.
+Batch A is produced by RUN-098. Batch B is produced by RUN-099 (05 to 09) and RUN-102 (14, 15). No document 10 is recorded yet, so its row says "not recorded".
 
 | No. | Document | File | Batch | Owner (part) | Status |
 | --- | --- | --- | --- | --- | --- |
@@ -24,17 +24,17 @@ Batch A is produced by RUN-098. Batch B is planned. Its titles are not recorded 
 | 02 | Sprint details, Sprints 1 to 8 | [02-sprints/](02-sprints/): [sprint-1](02-sprints/sprint-1.md), [sprint-2](02-sprints/sprint-2.md), [sprint-3](02-sprints/sprint-3.md), [sprint-4](02-sprints/sprint-4.md), [sprint-5](02-sprints/sprint-5.md), [sprint-6](02-sprints/sprint-6.md), [sprint-7](02-sprints/sprint-7.md), [sprint-8](02-sprints/sprint-8.md) | A | Malhar (1 to 4), Jeel (5 to 8) | draft (RUN-098) |
 | 03 | System design | [03-system-design.md](03-system-design.md) | A | Het | draft (RUN-098) |
 | 04 | Object design | [04-object-design.md](04-object-design.md) | A | Manal | draft (RUN-098) |
-| 05 | not recorded | not recorded | B | not recorded | planned |
-| 06 | not recorded | not recorded | B | not recorded | planned |
-| 07 | not recorded | not recorded | B | not recorded | planned |
-| 08 | not recorded | not recorded | B | not recorded | planned |
-| 09 | not recorded | not recorded | B | not recorded | planned |
+| 05 | Unit testing and white-box testing | [05-unit-testing.md](05-unit-testing.md) | B | Junaid | draft (RUN-099) |
+| 06 | System testing | [06-system-testing.md](06-system-testing.md) | B | Junaid | draft (RUN-099); live results added in RUN-110A |
+| 07 | GUI testing | [07-gui-testing.md](07-gui-testing.md) | B | Krrish | draft (RUN-099) |
+| 08 | Mutation testing | [08-mutation-testing.md](08-mutation-testing.md) | B | Manya | draft (RUN-099) |
+| 09 | Non-functional testing | [09-non-functional-testing.md](09-non-functional-testing.md) | B | Krrish | draft (RUN-099); live results added in RUN-110A |
 | 10 | not recorded | not recorded | B | not recorded | planned |
 | 11 | Design diagrams (activity and state) | [11-design-diagrams.md](11-design-diagrams.md) | A | Manal | draft (RUN-098) |
 | 12 | Not implemented | [12-not-implemented.md](12-not-implemented.md) | A | Jeel | draft (RUN-098) |
 | 13 | UI/UX | [13-ui-ux.md](13-ui-ux.md) | A | Manasvi | draft (RUN-098) |
-| 14 | not recorded | not recorded | B | not recorded | planned |
-| 15 | not recorded | not recorded | B | not recorded | planned |
+| 14 | Presentation slides | [14-slides/](14-slides/README.md): [Group12-IT314-slides.pptx](14-slides/Group12-IT314-slides.pptx) | B | Jeel (S1 to S5), Manya (S6 to S10) | draft (RUN-102) |
+| 15 | Group leader's contribution document | [15-contribution.md](15-contribution.md), [PDF](15-contribution.pdf) | B | Nidhi | draft (RUN-102) |
 
 ## Project documents the course documents use
 

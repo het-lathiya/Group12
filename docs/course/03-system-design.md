@@ -29,19 +29,20 @@ flowchart LR
             rel["Release task<br/>scripts/release.sh"]
         end
         rds[("Amazon RDS PostgreSQL 16<br/>+ pgvector<br/>travel_staging / travel_production")]
-        ssm[(SSM Parameter Store<br/>DATABASE_URL, GEMINI_API_KEY, ORS_API_KEY)]
+        ssm[(SSM Parameter Store<br/>DATABASE_URL, GEMINI_API_KEY, GROQ_API_KEY, ORS_API_KEY)]
         ecr[(ECR group12-api, group12-web)]
         cw[CloudWatch Logs]
     end
     auth[Supabase Auth<br/>sign-in only]
     subgraph ai["AI provider layer (app/ai)"]
         mp{{ModelProvider}}
-        gem[GeminiProvider<br/>generation + embeddings]
+        gem[GeminiProvider<br/>generation + embeddings<br/>primary, then GEMINI_FALLBACK_MODEL_ID]
+        groq[GroqProvider<br/>optional second provider]
         mock[MockProvider]
         ft[FineTunedProvider<br/>Stage 1 stub]
     end
     rb[Rule-based fallback<br/>generation/fallback_planner.py]
-    ors[OpenRouteService]
+    ors[OpenRouteService<br/>api.heigit.org]
     subgraph live["Live data, switch any_city_mode (A2)"]
         nom[Nominatim]
         ovp[Overpass API]
@@ -61,6 +62,7 @@ flowchart LR
     mp --- gem
     mp --- mock
     mp --- ft
+    mp --- groq
     api --> rb
     api -->|routing/client.py| ors
     api -->|app/livedata| nom
@@ -83,9 +85,9 @@ flowchart LR
 | API | `apps/api/app/main.py` `create_app()`; routers mounted under `/api/v1` with the `current_user` dependency | `/health` (API-01) and `/health/ready` (API-02) are outside the prefix |
 | Database | Migrations `0001_helpers` to `0008_live_destinations` in `apps/api/migrations/sql/` | 17 tables; `0008` adds live columns to `destinations` only (A2 §4) |
 | Auth | `app/auth/tokens.py` `TokenVerifier`, `app/auth/deps.py` `current_user` | JWKS on hosted Supabase (IMD-123); the user ID comes only from the verified token |
-| AI provider | `app/ai/providers/base.py` `ModelProvider`; `app/ai/factory.py` `get_provider` picks `GEMINI`, `MOCK` or `FINETUNED_MODEL` from `AI_PROVIDER` | `google-genai` is imported only in `gemini.py` |
+| AI provider | `app/ai/providers/base.py` `ModelProvider`; `app/ai/factory.py` `get_provider` picks `GEMINI`, `MOCK` or `FINETUNED_MODEL` from `AI_PROVIDER`; `get_groq_provider` builds the optional `GroqProvider` (`app/ai/providers/groq.py`) | `google-genai` is imported only in `gemini.py`. Generation order: Gemini primary → Gemini fallback model (IMD-222, inside `GeminiProvider`, once after a 429 or 503) → Groq (IMD-223, `pipeline.try_groq`, after Gemini ends unavailable, rate-limited, quota-exhausted or timed out) → labelled rule-based plan. Either Groq value unset turns Groq off. Embeddings stay Gemini only |
 | Rule-based fallback | `app/generation/fallback_planner.py` `plan_rule_based` | Used when the model fails or its answer stays unusable (§8 of the specification) |
-| Routing | `app/routing/service.py` `RoutingService`, `app/routing/client.py` `OrsClient`, `app/routing/estimate.py` | Route cache in `route_cache`; distance estimate when ORS is down |
+| Routing | `app/routing/service.py` `RoutingService`, `app/routing/client.py` `OrsClient`, `app/routing/estimate.py` | Host `api.heigit.org/openrouteservice` (the old `api.openrouteservice.org` was retired on 24 November 2026); route cache in `route_cache`; distance estimate when ORS is down |
 | Live data (A2) | `app/livedata/` (MOD-B19): `NominatimGeocoder`, `OverpassPlaces`, `MediaWikiGuides`, fakes, `throttle.py` | Mounted only when the switch `any_city_mode` is ON (`main.py`); `LIVE_DATA_PROVIDER` is `FAKE` or `LIVE` |
 | Hosting | `infra/aws/` (run only by the AWS account owner), `.github/workflows/deploy-staging.yml`, `deploy-production.yml` | Release task runs `sh scripts/release.sh` before any service update |
 
@@ -186,9 +188,11 @@ sequenceDiagram
     RS-->>RB: place similarities, guide passages (or lexical_fallback)
     RB-->>P: gr-2 request with context_passages
     P->>MP: generate_itinerary(request)
-    alt model answer usable
+    alt Gemini primary, or its fallback model after a 429 or 503, answers
         MP-->>P: ProviderResult (io-2)
-    else timeout, rate limit, unusable after one repair
+    else Gemini unavailable, rate-limited, quota-exhausted or timed out, Groq configured
+        P->>P: try_groq: GroqProvider.generate_itinerary (same prompt, remaining allowance)
+    else no usable answer after one repair
         P->>P: run_fallback: plan_rule_based (labelled)
     end
     P->>DB: mark_validating
