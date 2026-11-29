@@ -117,32 +117,35 @@
       "target_seconds": 30,
       "lines": [
         "Validate the measurement setup",
-        "Re-run a known mutant",
-        "Keep a clean control"
+        "Re-run a known mutant with a clean control",
+        "Run real-provider checks before release"
       ],
-      "notes": "Target: 30 seconds, planned only. Draft lesson from a recorded event: an initial mutation setup used invalid external test node IDs and appeared to kill mutants. A direct survivor/control check exposed the configuration error; only corrected runs were reported. Source: git show b40b00a54011a5d2120341cd2d2d5569c4b6d0d9:docs/progress/parts/RUN-099-course-mutation.md and docs/test-reports/course/mutation-api-summary.txt. This lesson is inferred from the recorded correction, not participant feedback. Presentation slot and claims review still need human rehearsal/Junaid review."
+      "notes": "Target: 30 seconds, planned only. The initial mutation setup selected invalid external test node IDs and appeared to kill mutants; a direct mutant/control check exposed that error. Only corrected local runs are reported. Sources: [mutation part](https://github.com/het-lathiya/Group12/blob/dcf18e1e454f2b0e196c311731858db4e9ddbf7a/docs/progress/parts/RUN-099-course-mutation.md) and [API mutation summary](https://github.com/het-lathiya/Group12/blob/dcf18e1e454f2b0e196c311731858db4e9ddbf7a/docs/test-reports/course/mutation-api-summary.txt). The live check found the obsolete ORS endpoint and provider quota/capacity failures that offline tests did not reproduce: [RUN-104](https://github.com/het-lathiya/Group12/blob/dcf18e1e454f2b0e196c311731858db4e9ddbf7a/docs/test-reports/live-local-2026-11-28.md). These are lessons inferred from recorded corrections, not participant feedback. Rehearsal and TC-397 human review: [after staging]."
     },
     {
       "title": "Achievements",
       "kind": "bullets",
       "target_seconds": 35,
       "lines": [
-        "Day-wise editable plans; labelled costs and sources",
+        "Any-city plans: Jaipur, Udaipur, Mumbai, Pushkar, Kyoto",
         "API / web line coverage: 93.71% / 88.62%",
-        "API / web mutation score: 92.22% / 93.18%"
+        "Scoped local mutation: 92.22% / 93.18% (API / web)",
+        "D1–D7 fixes merged; live verification remains partial",
+        "Gemini → backup Gemini → optional Groq → rules"
       ],
-      "notes": "Target: 35 seconds, planned only. Product behavior: docs/course/01-requirements.md and the SG-6 feature-freeze record in docs/progress/gates.md. Numeric source snapshot: b40b00a54011a5d2120341cd2d2d5569c4b6d0d9, docs/test-reports/course/coverage-summary.txt, mutation-api-summary.txt and mutation-web-summary.txt. Coverage run: https://github.com/het-lathiya/Group12/actions/runs/46124142747; measured b3248cf, before mutation regressions. API branch coverage 83.59%; web branch coverage 84.54%. Mutation values are bounded LOCAL experiments, not Actions mutation jobs. Counts include survivors/no coverage; no full-coverage or live reliability claim. The source summaries preserve actual counts and result lines. Course batch B is unmerged at this draft baseline."
+      "notes": "Target: 35 seconds, planned only. Day-wise editable plans with labelled sources and costs; any-city mode is implemented, with production switch/acceptance [after staging]. Coverage is a historical CI snapshot at b3248cf, not a new measurement: API lines 93.71%, web lines 88.62%; [coverage summary](https://github.com/het-lathiya/Group12/blob/dcf18e1e454f2b0e196c311731858db4e9ddbf7a/docs/test-reports/course/coverage-summary.txt); [coverage run](https://github.com/het-lathiya/Group12/actions/runs/46124142747). Mutation is bounded LOCAL scope, not a CI job or a whole-application score: API 92.22% for trips/domain.py, budget/engine.py and routing/estimate.py; web 93.18% for lib/auth/redirect.ts and lib/format.ts. Sources: [API mutation](https://github.com/het-lathiya/Group12/blob/dcf18e1e454f2b0e196c311731858db4e9ddbf7a/docs/test-reports/course/mutation-api-summary.txt), [web mutation](https://github.com/het-lathiya/Group12/blob/dcf18e1e454f2b0e196c311731858db4e9ddbf7a/docs/test-reports/course/mutation-web-summary.txt). Live workstation results: RUN-104 Jaipur model 16,714 ms, Udaipur model 8,599 ms, Mumbai model 18,289 ms; RUN-107 Jaipur model_repaired 11,957 ms, Pushkar model 7,582 ms, Kyoto model 11,320 ms. All these plans filled 3/3 days; these are recorded generation latencies, not production targets. RUN-107 recorded 29 ORS legs and 0 distance fallbacks. Sources: [RUN-104](https://github.com/het-lathiya/Group12/blob/dcf18e1e454f2b0e196c311731858db4e9ddbf7a/docs/test-reports/live-local-2026-11-28.md) and [RUN-107](https://github.com/het-lathiya/Group12/blob/dcf18e1e454f2b0e196c311731858db4e9ddbf7a/docs/test-reports/live-local-2026-11-28b.md). Fixes for D1–D7 merged in PRs #309/#308/#310. Live limits: D1 verified in dev only; D4 partly fixed; D6 not observable after Overpass failure; Kyoto index remained partial. Do not equate merged fixes with completed staging acceptance. Gemini primary/retries → Gemini backup model → optional Groq → labelled rules is implemented and tested: [provider-chain part](https://github.com/het-lathiya/Group12/blob/dcf18e1e454f2b0e196c311731858db4e9ddbf7a/docs/progress/parts/IMD-223-groq-provider.md). No live Groq success is recorded; verification [after staging]. Source limitation: [N4 diagnosis](https://github.com/het-lathiya/Group12/blob/dcf18e1e454f2b0e196c311731858db4e9ddbf7a/docs/test-reports/n4-diagnosis-2026-11-29.md) traced supplied guides into the prompt but no emitted guide citations; [v5 evaluation](https://github.com/het-lathiya/Group12/blob/dcf18e1e454f2b0e196c311731858db4e9ddbf7a/docs/test-reports/prompt-v5-eval-2026-11-29.md) did not meet the live gate, so v2 remains active. Numeric claim index: [RUN-113 claims](https://github.com/het-lathiya/Group12/blob/dcf18e1e454f2b0e196c311731858db4e9ddbf7a/docs/final-report-claims-check.md). No staging acceptance or production reliability claim."
     },
     {
       "title": "Mistakes",
       "kind": "bullets",
       "target_seconds": 30,
       "lines": [
-        "Token issuer validation needed a regression",
-        "Review approvals missed in gate audits",
-        "Staging evidence stayed open"
+        "Live test exposed obsolete ORS endpoint (HTTP 410)",
+        "Embedding quota left city indexes incomplete",
+        "Next.js advisory stopped local web startup",
+        "Overpass capacity blocked city imports"
       ],
-      "notes": "Target: 30 seconds, planned only. Drafted from actual recorded events: F-1 accepted a correctly signed token with the wrong issuer, fixed with a regression (docs/test-reports/security-sprint7.md, Findings and RUN-081b correction evidence; docs/progress/parts/IMP-702-auth-fixes.md). Gate working-agreement audits record merged PRs without approval, including SG-7 (docs/progress/gates.md, SG-7 working-agreement audit). SG-7 is provisional and SG-8 not run because release/staging/human evidence is still pending. These are specific historic records, not a claim that no PR was ever reviewed and not an invented retrospective survey."
+      "notes": "Target: 30 seconds, planned only. Actual failures, not an invented retrospective. ORS: every routing call in RUN-104 returned HTTP 410 (D5); RUN-107 recorded 29 routing-service legs and no distance fallback after the host fix. Embedding: RUN-104 D3 left city chunks unembedded; paced/re-embedding fixes improved recovery, but RUN-107 Kyoto was still 320/399 at its daily quota. Next.js: RUN-104 D1 could not keep the web running because 16.4.3 was blocked by an advisory; RUN-107 used 16.4.5 successfully in dev, without a production build check. Overpass: capacity errors blocked Bundi and Lisbon; the initial re-check waited through an outage of about 75 minutes. Record links: [original live defects D1–D7](https://github.com/het-lathiya/Group12/blob/dcf18e1e454f2b0e196c311731858db4e9ddbf7a/docs/test-reports/live-local-2026-11-28.md); [re-check and remaining N1–N4](https://github.com/het-lathiya/Group12/blob/dcf18e1e454f2b0e196c311731858db4e9ddbf7a/docs/test-reports/live-local-2026-11-28b.md); [D4/D6 fix record](https://github.com/het-lathiya/Group12/blob/dcf18e1e454f2b0e196c311731858db4e9ddbf7a/docs/progress/parts/RUN-105B-D4-D6-overpass-nearby.md); [N3 pause fix](https://github.com/het-lathiya/Group12/blob/dcf18e1e454f2b0e196c311731858db4e9ddbf7a/docs/progress/parts/RUN-109B-N3-reembed-pause.md). The later [N4 diagnosis](https://github.com/het-lathiya/Group12/blob/dcf18e1e454f2b0e196c311731858db4e9ddbf7a/docs/test-reports/n4-diagnosis-2026-11-29.md) located the guide-citation omission at model output. [v5 gate](https://github.com/het-lathiya/Group12/blob/dcf18e1e454f2b0e196c311731858db4e9ddbf7a/docs/test-reports/prompt-v5-eval-2026-11-29.md) stopped before generation because full embedding was unmet; no live improvement is claimed. Production results [after staging]."
     },
     {
       "title": "Rating of software artefacts (0–5)",
@@ -165,7 +168,7 @@
         "[team to fill]",
         "Agree the rating together; sign the contribution sheet."
       ],
-      "notes": "Target: 20 seconds, planned only. Source: RUN-102 course rules, captured in docs/course/14-slides/README.md. Leave the overall rating blank until agreed by the team. docs/course/15-contribution.md carries the proposed marks placeholder and unsigned signature lines. Release/staging evidence and a timed rehearsal remain pending. Stage 2 is conditional and not done; no trained-model result is claimed (docs/final-report.md, Stage 2 position)."
+      "notes": "Target: 20 seconds, planned only. Source: RUN-102 course rules, captured in docs/course/14-slides/README.md. Leave the overall rating blank until agreed by the team. docs/course/15-contribution.md carries the proposed marks placeholder and unsigned signature lines. Release/staging evidence and a timed rehearsal: [after staging]. Stage 2 is conditional and not done; no trained-model result is claimed (docs/final-report.md, Stage 2 position)."
     }
   ],
   "testing_evidence": {

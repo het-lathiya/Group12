@@ -9,6 +9,27 @@
 | Reviewer | Junaid (manual review, no automated command) — **pending** |
 | Prepared by | Malhar (data and architecture chapters); Manya (AI chapter rows); Jeel (presentation outline rows) |
 
+## RUN-113 course slides
+
+Manya's S6–S10 draft update, source snapshot `dcf18e1`. These checks compare the
+[slide content and notes](course/14-slides/slides.json) with existing records; they do not
+replace Junaid's TC-397 manual review, which is **[after staging]**. Speaking slots are
+targets, not measured results; calendar dates and defect/version identifiers are not metrics.
+
+| ID | Claim / slide | Source record | Checked value and scope |
+| --- | --- | --- | --- |
+| R113-1 | S7 API / web line coverage | [coverage summary](test-reports/course/coverage-summary.txt), [CI 46124142747](https://github.com/het-lathiya/Group12/actions/runs/46124142747) | 93.71% / 88.62%, measured at `b3248cf`; historical CI snapshot |
+| R113-2 | S7 API / web mutation scores | [API mutation](test-reports/course/mutation-api-summary.txt), [web mutation](test-reports/course/mutation-web-summary.txt) | 92.22% / 93.18%; bounded local scopes named in notes, not whole-application or CI mutation results |
+| R113-3 | S7 notes: RUN-104 city outcomes and generation latency | [RUN-104](test-reports/live-local-2026-11-28.md) | Jaipur `model` 16,714 ms; Udaipur `model` 8,599 ms; Mumbai `model` 18,289 ms; each filled 3/3 days |
+| R113-4 | S7 notes: RUN-107 city outcomes and generation latency | [RUN-107](test-reports/live-local-2026-11-28b.md) | Jaipur `model_repaired` 11,957 ms; Pushkar `model` 7,582 ms; Kyoto `model` 11,320 ms; each filled 3/3 days; local workstation only |
+| R113-5 | S7/S8 notes: routing-service legs after the D5 fix | [RUN-107](test-reports/live-local-2026-11-28b.md) | 29 ORS legs, 0 distance fallbacks; production behavior [after staging] |
+| R113-6 | S8 notes: incomplete Kyoto embedding and Overpass outage | [RUN-107](test-reports/live-local-2026-11-28b.md) | 320/399 chunks embedded three minutes after completion; outage about 75 minutes before the recorded run |
+
+S6's setup correction is sourced to the [mutation part record](progress/parts/RUN-099-course-mutation.md).
+S7/S8 retain the [N4 diagnosis](test-reports/n4-diagnosis-2026-11-29.md) and
+[v5 gate](test-reports/prompt-v5-eval-2026-11-29.md) limits without claiming live guide-citation
+improvement. S9/S10 ratings stay `[team to fill]`; no rehearsal or staging acceptance is claimed.
+
 ## Purpose
 
 TC-397 and NFR-041 require that every numeric claim in the final report and the slides links to a recorded run, test report or other record, and that a claim without one is removed. This file lists every numeric claim of [final-report.md](final-report.md) with its source and the value found in that source when it was checked on 22 November 2026.
