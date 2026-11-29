@@ -185,10 +185,9 @@ gh variable set STAGING_GROQ_MODEL_ID --body 'openai/gpt-oss-20b'
 gh variable set PRODUCTION_GROQ_MODEL_ID --body 'openai/gpt-oss-20b'
 ```
 
-The production variable is ready for IMP-801's production service template, which must include
+The production service template `infra/aws/services/api.production.json.tmpl` (IMP-801) has
 plain `GROQ_MODEL_ID=${PRODUCTION_GROQ_MODEL_ID}` and secret
-`/group12/production/GROQ_API_KEY`, as in the staging template. Production templates do not yet
-exist in this repository. For first-time staging setup, `infra/aws/env.sh` has
+`/group12/production/GROQ_API_KEY`, as in the staging template. For first-time staging setup, `infra/aws/env.sh` has
 `STAGING_GROQ_MODEL_ID=`; old copies default to empty. Both workflow renderers and the setup
 renderer omit the optional secret reference when the model is empty, so an unset Groq configuration
 does not require an SSM parameter. Clear the model variable and redeploy to turn Groq off.
@@ -210,6 +209,27 @@ Embeddings remain Gemini with lexical fallback (IMD-112).
 12. Teardown: on a date after the course evaluation ends, to be filled in by Kirtan once the evaluation date is known (`YYYY-MM-DD`), run the pause and tear-down steps of [deployment-guide.md](deployment-guide.md) §8 and [aws-setup.md](aws-setup.md) §15, and log it above.
 13. The live production URL goes into the course links file under `docs/course/` that the submission ZIP reads.
 
+### 8.2 Deploy window of 1 December 2026 (IMP-801)
+
+Run by Kirtan, in this order. Every step is **Not verified, run by Kirtan**; record each result in the log above. Stop at the first FAIL.
+
+1. **Pre-deploy check (read-only).** `scripts/predeploy_check.sh staging`. Every line is PASS or INFO. It checks the repository variables, the any-city state with `STAGING_WIKI_USER_AGENT`, the SSM parameter names the template references (names only, never values), and migration head `0009`.
+2. **Deploy staging.** `gh workflow run deploy-staging.yml --ref main -f simulate_release_failure=false`. Wait for a green run.
+3. **Migrations to 0009.** The release task runs `alembic upgrade head`. In its log, `release: migrations` is followed by `release: done`. Then `/health/ready` on staging reports migration `0009`.
+4. **Smoke.** The workflow's smoke step is green. Repeat it by hand if needed: `make smoke URL=<staging API URL> ARGS='--web-origin <staging web origin>'`.
+5. **RAG index.** The release task runs `python -m app.rag.index --strict` (`make rag-index` inside the image). A `warning: embedding provider unavailable` line means the index is incomplete. Run the release task again after the embedding quota resets.
+6. **Pre-import the demo cities** with [any-city-staging.md](any-city-staging.md): Jaipur, Udaipur, Mumbai, Kyoto, then the small town (ACC-21). Import one city at a time, because each import embeds its chunks against the daily Gemini embedding quota. In RUN-107, Jaipur needed 354 chunks and Udaipur 118, and Kyoto stopped at 320 of 399 when the quota ran out ([live-local-2026-11-28b.md](../test-reports/live-local-2026-11-28b.md)).
+   - Before the next city, check that the previous one is fully embedded.
+   - After `provider_quota_exhausted`, stop importing until the daily quota resets (midnight Pacific time). Then run the CLI again on the partial city; it prints `embedded_on_re_run`.
+7. **Acceptance checks.** ACC-20 to ACC-23 on staging, recorded in [any-city.md](../acceptance/any-city.md), together with §8.1 steps 5 to 8.
+8. **Production deploy from the tag.**
+   - Tag the staging commit: `git tag vX.Y.Z <sha> && git push origin vX.Y.Z`.
+   - Run `scripts/predeploy_check.sh production vX.Y.Z`. It also checks that staging built that commit's images.
+   - Run `gh workflow run deploy-production.yml -f tag=vX.Y.Z` and approve the `production` environment.
+   - Set `PRODUCTION_FEATURES_DISABLED=!any_city_mode` only if every IMD-220 (c) condition holds. Otherwise production ships OFF ("built but disabled", IMD-215).
+   - Repeat steps 5 and 6 on production when the switch is ON.
+9. **Keep production up until the course evaluation ends** (§8.1 step 10). Only staging may be stopped.
+
 ## 9. Rollback alarm (IMD-139)
 
 **Current alarm (as observed on 9 November 2026).** Each Express Mode service has the alarm `default/<service>/RollbackAlarm`. It fires when the share of 4xx and 5xx responses is above 1 % in 2 of 3 minutes, and a firing alarm rolls the deployment back. Because 4xx responses count, ordinary client errors (for example 401 without a token, 404, 422) can roll a healthy deployment back.
@@ -224,7 +244,7 @@ Run it with `--query 'MetricAlarms[].Metrics'` instead to see the metrics the al
 
 ## 10. Any-city mode addendum (Amendment A2 §7.2; IMP-733)
 
-Any-city mode is OFF by default, and its routes answer 404 then. Turning it on for staging or production is a configuration change, set by Kirtan as the AWS account owner. This addendum documents it; no `infra/` template or workflow is changed by it.
+Any-city mode is OFF by default, and its routes answer 404 then. Turning it on for staging or production is a configuration change, set by Kirtan as the AWS account owner. Since IMP-801, staging defaults to ON (IMD-220 b): `deploy-staging.yml` uses `!any_city_mode` when `STAGING_FEATURES_DISABLED` is unset. Production stays OFF until Kirtan sets `PRODUCTION_FEATURES_DISABLED` after the IMD-220 (c) checks.
 
 **Switch.**
 
@@ -240,7 +260,7 @@ Any-city mode is OFF by default, and its routes answer 404 then. Turning it on f
 | Name | Default | Staging value with the switch ON |
 | --- | --- | --- |
 | `LIVE_DATA_PROVIDER` | `FAKE` | `LIVE` (start-up refuses `FAKE` in staging and production with the switch ON) |
-| `WIKI_USER_AGENT` | empty | "<to be set by Kirtan: app name + team contact>", for example `AITravelPlanner/1.0 (contact: <team address>)`; required with `LIVE`, never a placeholder |
+| `WIKI_USER_AGENT` | empty | Repository variable `<ENV>_WIKI_USER_AGENT` (app name + team contact, for example `AITravelPlanner/1.0 (contact: <team address>)`); required with `LIVE` and the switch ON, never a placeholder. The API refuses to start without it |
 | `NOMINATIM_BASE_URL` | `https://nominatim.openstreetmap.org` | default (`https://` only) |
 | `OVERPASS_BASE_URL` | `https://overpass-api.de/api/interpreter` | default (`https://` only) |
 | `NOMINATIM_TIMEOUT_S` | 10 | default |
@@ -259,4 +279,4 @@ No new `NEXT_PUBLIC_*` name is added. The names and defaults are in `.env.exampl
 
 **Rollback.** Remove `!any_city_mode` from `STAGING_FEATURES_DISABLED` and deploy. The routes answer 404, the city search disappears, curated trips are unchanged, and no data is deleted. `LIVE_DATA_PROVIDER` can stay `LIVE`: it has no effect with the switch OFF.
 
-**Production.** The same names apply to the production service (IMP-801). Production is not created yet.
+**Production.** The same names apply to the production service: `infra/aws/services/api.production.json.tmpl` and `web.production.json.tmpl` (IMP-801). Kirtan creates the production services; `infra/aws/06_services.sh` creates the staging ones only.

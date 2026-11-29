@@ -17,6 +17,7 @@ fi
 . "$here/env.sh"
 export STAGING_GEMINI_FALLBACK_MODEL_ID="${STAGING_GEMINI_FALLBACK_MODEL_ID:-}" # optional (IMD-222): an older env.sh lacks it
 export STAGING_GROQ_MODEL_ID="${STAGING_GROQ_MODEL_ID:-}" # optional (IMD-223)
+export STAGING_WIKI_USER_AGENT="${STAGING_WIKI_USER_AGENT:-}" # required only with any-city ON (A2 §7.2)
 if [ "$(aws sts get-caller-identity --query Account --output text)" != "$AWS_ACCOUNT_ID" ]; then
   echo "these credentials are not for account AWS_ACCOUNT_ID of env.sh" >&2
   exit 1

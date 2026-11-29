@@ -111,7 +111,10 @@ jobs:
       STAGING_WEB_ORIGIN: ${{ vars.STAGING_WEB_ORIGIN }}
       STAGING_SUPABASE_URL: ${{ vars.STAGING_SUPABASE_URL }}
       STAGING_SUPABASE_ANON_KEY: ${{ vars.STAGING_SUPABASE_ANON_KEY }}
-      STAGING_FEATURES_DISABLED: ${{ vars.STAGING_FEATURES_DISABLED }}
+      # Any-city ON by default in staging (IMD-220 b); the variable "any_city_mode" switches it off.
+      STAGING_FEATURES_DISABLED: ${{ vars.STAGING_FEATURES_DISABLED || '!any_city_mode' }}
+      # Real team contact, required while any-city is ON (A2 §7.2); empty only with the switch OFF.
+      STAGING_WIKI_USER_AGENT: ${{ vars.STAGING_WIKI_USER_AGENT }}
       # May be unset or empty: the Gemini fallback model is then off (IMD-222).
       STAGING_GEMINI_FALLBACK_MODEL_ID: ${{ vars.STAGING_GEMINI_FALLBACK_MODEL_ID }}
       STAGING_GROQ_MODEL_ID: ${{ vars.STAGING_GROQ_MODEL_ID }}

@@ -52,10 +52,11 @@ These are GitHub Actions **variables, not secrets**: none of them is a secret, s
 | `STAGING_API_SERVICE_ARN`, `STAGING_WEB_SERVICE_ARN` | The staging services |
 | `STAGING_API_URL`, `STAGING_WEB_ORIGIN` | The staging URLs |
 | `STAGING_SUPABASE_URL`, `STAGING_SUPABASE_ANON_KEY` | Public values of the auth-only Supabase project |
-| `STAGING_FEATURES_DISABLED` | Switched-off features; may be empty |
+| `STAGING_FEATURES_DISABLED` | Switched-off features; unset means `!any_city_mode` (any-city ON, IMD-220) |
 | `STAGING_GEMINI_FALLBACK_MODEL_ID` | Gemini fallback model ID (IMD-222); may be unset or empty (fallback off) |
 | `STAGING_GROQ_MODEL_ID`, `PRODUCTION_GROQ_MODEL_ID` | Optional Groq model ID (IMD-223); empty disables Groq. Kirtan creates the environment's SSM key before enabling its model |
-| The `PRODUCTION_*` equivalents | Set in IMP-801 |
+| `STAGING_WIKI_USER_AGENT`, `PRODUCTION_WIKI_USER_AGENT` | `WIKI_USER_AGENT` of the API (app name + team contact, A2 §7.2); required when any-city mode is ON, may be empty when OFF |
+| The `PRODUCTION_*` equivalents | Set in IMP-801; checked by `scripts/predeploy_check.sh production <tag>` |
 
 ## Rules for every secret
 

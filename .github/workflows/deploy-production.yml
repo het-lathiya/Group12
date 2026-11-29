@@ -105,6 +105,9 @@ jobs:
       PRODUCTION_SUPABASE_URL: ${{ vars.PRODUCTION_SUPABASE_URL }}
       PRODUCTION_SUPABASE_ANON_KEY: ${{ vars.PRODUCTION_SUPABASE_ANON_KEY }}
       PRODUCTION_FEATURES_DISABLED: ${{ vars.PRODUCTION_FEATURES_DISABLED }}
+      # Real team contact, required while any-city is ON (A2 §7.2); empty only with the switch OFF.
+      # Production any-city stays this variable: Kirtan turns it ON only after the IMD-220 (c) checks.
+      PRODUCTION_WIKI_USER_AGENT: ${{ vars.PRODUCTION_WIKI_USER_AGENT }}
       # May be unset or empty: the Gemini fallback model is then off (IMD-222).
       PRODUCTION_GEMINI_FALLBACK_MODEL_ID: ${{ vars.PRODUCTION_GEMINI_FALLBACK_MODEL_ID }}
       PRODUCTION_GROQ_MODEL_ID: ${{ vars.PRODUCTION_GROQ_MODEL_ID }}

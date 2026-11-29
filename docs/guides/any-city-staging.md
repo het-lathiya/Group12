@@ -5,7 +5,7 @@ For the staging window of 28 November 2026 (Amendment A2 §14), run by Kirtan, o
 ## Before you start
 
 - The switch is ON in the API (`STAGING_FEATURES_DISABLED` holds `!any_city_mode`) and in the web build.
-- `LIVE_DATA_PROVIDER=LIVE` and `WIKI_USER_AGENT` is set (start-up refuses FAKE, or an empty or placeholder User-Agent, in staging with the switch ON; TC-462). `api.staging.json.tmpl` holds the A2 §7.2 values; its `WIKI_USER_AGENT` is a placeholder that start-up and the CLI refuse. Kirtan replaces it with the agreed team contact before the switch is turned ON.
+- `LIVE_DATA_PROVIDER=LIVE` and `WIKI_USER_AGENT` is set (start-up refuses FAKE, or an empty or placeholder User-Agent, in staging with the switch ON; TC-462). `api.staging.json.tmpl` holds the A2 §7.2 values and takes `WIKI_USER_AGENT` from the repository variable `STAGING_WIKI_USER_AGENT`. Kirtan sets it to the agreed team contact before the switch is turned ON; `scripts/predeploy_check.sh staging` fails while it is empty.
 - **One API task** runs. The outbound spacing is per process (A2 §7.3).
 - The usage policies of Nominatim, Overpass and MediaWiki have been read, with the date recorded ([security-any-city.md](../test-reports/security-any-city.md), "Junaid to confirm by reading").
 
