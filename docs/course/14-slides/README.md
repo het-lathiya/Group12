@@ -30,7 +30,7 @@ result lines. Build output reloads with python-pptx and verifies titles, speaker
 | S1 | Title | `01-requirements.md`, `docs/srs.md` §1; course/year/group from RUN-102 |
 | S2 | Group leader and detailed task assignment | Role table in specification; TASK_REGISTER owner/part rows; Nidhi's course leadership from RUN-102; detailed ledger in `15-contribution.md` |
 | S3 | Objectives | Requirements FR-007–010, FR-024–076, FR-136–139; IMD-46 exclusions |
-| S4 | Milestones | `02-sprints/sprint-1.md` through `sprint-8.md`; progress sprint indexes and gates; SG-7 provisional and SG-8 not run |
+| S4 | Milestones | Recorded gate dates in [gates.md](../../progress/gates.md): SG-1 2 Nov, SG-2 6 Nov, SG-3 7 Nov, SG-4 14 Nov, SG-5 15 Nov, SG-6 16 Nov, SG-7 22 Nov 2026 provisional; SG-8 not run |
 | S5 | Use case diagram / user story backlog by sprint | `01-requirements.md` §4.3 and §5. UC IDs are local course identifiers; unrecorded story sentences are not invented |
 | S6 | Lessons learnt | RUN-099 mutation setup correction and direct mutant/control check in its part record and raw summary |
 | S7 | Achievements | Implemented journey/feature-freeze records; the exact coverage and local mutation summaries from PR #302, pinned below |
@@ -48,8 +48,12 @@ Mutation values are bounded **local** runs, with the command/result lines in PR 
 
 ## Timing and team completion
 
-The course target is five minutes. The notes allocate **300 seconds as a proposed speaking plan**,
-not a measured result. The build checks that sum; it cannot verify a human rehearsal fits.
+The course sequence is **five minutes of slides S1–S10, ten minutes of live app demo,
+one minute of Git repository demo, then viva; all ten members present** (RUN-113).
+The notes allocate **300 seconds as a proposed speaking plan**, not a measured result.
+The build checks that sum; it cannot verify a human rehearsal fits. Presenter, hand-offs
+and measured timing: **[after staging]**. The [live script](../../demo/demo-script.md)
+covers the following app and repository slots.
 
 The team must fill/confirm:
 

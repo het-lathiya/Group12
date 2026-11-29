@@ -1,5 +1,5 @@
 {
-  "source_main": "bc2b606e504ba167c3c5fad9d992c7500dc9fb44",
+  "source_main": "dcf18e1e454f2b0e196c311731858db4e9ddbf7a",
   "assignments": [
     [
       "Nidhi · group leader",
@@ -62,7 +62,7 @@
         "Group 12 · IT314 Software Engineering",
         "Autumn 2026-27"
       ],
-      "notes": "Target: 15 seconds, planned only. Introduce a signed-in traveller describing a trip and receiving a day-wise, costed, editable itinerary. Source: docs/course/01-requirements.md; docs/srs.md §1. Stage 2 is conditional and not done. This course talk has a five-minute target from RUN-102; no rehearsal is claimed.",
+      "notes": "Target: 15 seconds, planned only. Introduce a signed-in traveller describing a trip and receiving a day-wise, costed, editable itinerary. Sources: docs/course/01-requirements.md; docs/srs.md §1. Course order under RUN-113: five minutes of slides S1–S10, ten minutes live app, one minute Git repository demo, then viva; all ten members present. Stage 2 is conditional and not done. Presenter, hand-offs and measured rehearsal time: [after staging].",
       "target_seconds": 15
     },
     {
@@ -89,12 +89,13 @@
       "title": "Milestones",
       "kind": "milestones",
       "lines": [
-        "Sprints 1–2 · foundation + walking skeleton",
-        "Sprints 3–4 · grounded planning + reliability",
-        "Sprints 5–6 · editing + feature freeze",
-        "Sprints 7–8 · hardening → release pending"
+        "SG-1 / SG-2 · 2 / 6 Nov 2026 · skeleton",
+        "SG-3 / SG-4 · 7 / 14 Nov · Gemini + reliability",
+        "SG-5 / SG-6 · 15 / 16 Nov · edits + feature freeze",
+        "SG-7 · 22 Nov · NOT PASSED YET (provisional)",
+        "SG-8 · not run · release/demo [after staging]"
       ],
-      "notes": "Target: 35 seconds, planned only. These are sprint themes, not a claim that every gate passed. Sources: docs/course/02-sprints/sprint-1.md through sprint-8.md; docs/progress/sprint-1.md through sprint-7.md; docs/progress/gates.md. SG-7 remains provisional: staging acceptance, release tag and human sessions are pending. SG-8 is not run. The diagram describes implemented milestones while keeping deployment evidence open.",
+      "notes": "Target: 35 seconds, planned only. Actual recorded gate dates, not planned sprint deadlines: SG-1 2 November 2026; SG-2 6 November; SG-3 7 November; SG-4 14 November; SG-5 15 November; SG-6 16 November. SG-1–SG-6 passed with listed gaps. SG-7 on 22 November is NOT PASSED YET (provisional): staging acceptance, release tag and human sessions remain open in that record. SG-8 has not run; date/result [after staging]. Source: [gate records](https://github.com/het-lathiya/Group12/blob/dcf18e1e454f2b0e196c311731858db4e9ddbf7a/docs/progress/gates.md). Do not present the planned 1 December deployment window as a completed gate.",
       "target_seconds": 35
     },
     {
@@ -107,7 +108,7 @@
         "Sprints 5–6: edits + versions",
         "Sprints 7–8: regression + release work"
       ],
-      "notes": "Target: 40 seconds, planned only. The PNG is rendered without editing the Mermaid flowchart in docs/course/01-requirements.md §4.3. Its UC IDs are local to that course document, not specification IDs. The full diagram is supplied as use-cases.png for zooming. The backlog by sprint is in the same source §5; original user-story sentences are not recorded, so do not invent them. Trace selected goals through FR IDs and the source sprint tables. Any-city mode is conditional on its switch and staging evidence; no live result is claimed. On-slide diagram: traveller-goal excerpt using only the same source node definitions and edges; use-cases.png preserves the complete diagram.",
+      "notes": "Target: 40 seconds, planned only. The PNG is rendered without editing the Mermaid flowchart in docs/course/01-requirements.md §4.3. Its UC IDs are local to that course document, not specification IDs. The full diagram is supplied as use-cases.png for zooming. The backlog by sprint is in the same source §5; original user-story sentences are not recorded, so do not invent them. Trace selected goals through FR IDs and the source sprint tables. Any-city production availability depends on its switch and staging acceptance: [after staging]. Local provider evidence is presented on S7; it does not close the staging gate. On-slide diagram: traveller-goal excerpt using only the same source node definitions and edges; use-cases.png preserves the complete diagram.",
       "target_seconds": 40
     },
     {

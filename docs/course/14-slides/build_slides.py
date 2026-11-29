@@ -1,4 +1,4 @@
-"""Build the course presentation with python-pptx from an external tool environment."""
+"""Build the five-minute course deck; authored text and evidence live in slides.json."""
 
 import argparse
 import html
@@ -21,6 +21,7 @@ INK = "16302E"
 TEAL = "0F766E"
 PAPER = "FAFAF9"
 MUTED = "57534E"
+COURSE_FORMAT = "5 min slides · 10 min live app · 1 min Git · viva"
 TITLES = [
     "Title",
     "Group leader and detailed task assignment",
@@ -184,7 +185,7 @@ def base_slide(deck, number, title):
         7.03,
         10.8,
         0.3,
-        "Autumn 2026-27 · evidence in speaker notes · rehearsal pending",
+        COURSE_FORMAT + " · rehearsal [after staging]",
         10,
         MUTED,
     )
@@ -193,6 +194,7 @@ def base_slide(deck, number, title):
 
 
 def definitions():
+    """Load the shared slide content, including gate dates and measured testing results."""
     return json.loads((HERE / "slides.json").read_text())["slides"]
 
 
@@ -200,7 +202,7 @@ def build(output: Path, diagram: Path):
     deck = Presentation()
     deck.core_properties.author = "Group 12"
     deck.core_properties.last_modified_by = "Group 12"
-    deck.core_properties.subject = "IT314 Software Engineering, Autumn 2026-27"
+    deck.core_properties.subject = "IT314 Software Engineering, Autumn 2026-27; " + COURSE_FORMAT
     deck.slide_width, deck.slide_height = Inches(13.333), Inches(7.5)
     for number, item in enumerate(definitions(), 1):
         slide = base_slide(deck, number, item["title"])
@@ -243,6 +245,7 @@ def build(output: Path, diagram: Path):
     assert all(slide.notes_slide.notes_text_frame.text for slide in reloaded.slides)
     print(f"PPTX reload: {len(titles)} slides; titles in order; speaker notes present")
     print("Target slot: 300 seconds planned; rehearsal not run")
+    print("Course order: " + COURSE_FORMAT + "; all 10 members present")
     print("Slide titles: " + " | ".join(titles))
 
 
