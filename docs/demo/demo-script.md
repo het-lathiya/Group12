@@ -1,60 +1,80 @@
-# Demo script (six minutes)
+# Course demo script — 10 minutes live, then 1 minute Git
 
-**DRAFT — completed after SG-7 (IMP-801): rehearsed and timed on the deployed release by Nidhi and the presenter**
+**RUN-113 · IMP-801 · Nidhi Chauhan · DRAFT · 0 points until rehearsal.**
+Course order: **5 minutes of slides (S1–S10), 10 minutes of live app demo,
+1 minute of Git repository demo, then viva. All 10 members must be present.**
+These are planned slots; measured times belong in the [rehearsal log](rehearsal-log.md).
+The older [IMP-801 card](../spec/TASK_REGISTER.md#imp-801-production-deployment-smoke-tests-release-candidate-tag-demo-script-and-backup-video)
+targets six minutes; this script uses RUN-113's course slot and does not close that acceptance criterion.
 
-| Item | Value |
+| Preparation | Value |
 | --- | --- |
-| Card | IMP-801, part "Demo script and backup video" (US-147 AC1, AC2; CHK-17) |
-| Owner | Nidhi |
-| Presenter | pending (team) |
-| Release shown | pending (IMP-801: tag and commit) |
-| Switch `any_city_mode` in production | pending (Kirtan, IMP-801, under the conditions of IMD-220) |
-| Measured total time | pending (rehearsal, [rehearsal-log.md](rehearsal-log.md)) |
+| Presenter / hand-offs | [after staging] |
+| Production web URL / release tag / commit | [after staging] |
+| Production any-city switch / successful smoke record | [after staging] |
+| Curated Ahmedabad availability; otherwise use ready Jaipur (Live data) | [after staging] |
+| Saved curated, live-city and rule-based plan links (Jeel) | [after staging] |
+| Video URL / local offline file (Nidhi) | [after staging] |
+| Two production rehearsals, provider-failure drill on staging, measured duration | [after staging] |
 
-The target of about six minutes is US-147 AC1. The times below are **targets to rehearse against, not measurements**. The card names the 12 steps of blueprint §31.7; the blueprint is not in this repository, so the script follows the specification's primary journey (§1.6) and the features that shipped. Nidhi checks it against the blueprint before the first rehearsal.
+Before the clock starts, complete the [checklist](pre-demo-checklist.md). Keep the app
+signed out, saved plans in separate tabs, the offline video cued, and repository tabs ready.
+Use rehearsed future dates and budget: [after staging]. Keep credentials outside the repo
+and off the projector. The [backup video plan](backup-video-plan.md) defines the timestamps below;
+they are planned edit points, to be confirmed after recording: [after staging].
 
-Screen texts are quoted from the app and the [user guide](../guides/user-guide.md). If a text differs on the day, say what the screen says.
+## Live app — minute by minute
 
-## Before starting
-
-- The [pre-demo checklist](pre-demo-checklist.md) is complete.
-- Demo account signed out; account names and passwords are never written in this repository: pending (Jeel).
-- Two browser tabs prepared: the app, and the saved sample itinerary: pending (Jeel).
-- Choose the path: **A** if the switch is ON in production and the demo city is imported, else **B**.
-
-## Path A — switch ON
-
-| # | Segment | Target | What to do | What to say and show |
-| --- | --- | --- | --- | --- |
-| 1 | Sign in | 0:00 to 0:30 | Open the landing page, sign in, show the dashboard | Only a signed-in traveller sees their own trips |
-| 2 | Create a trip in the curated city | 0:30 to 1:30 | Create a trip for Ahmedabad: dates, travellers, a budget; interests and pace; one must-visit place; Review | The list shows which preferences filter, which rank and which are notes only |
-| 3 | Generate | 1:30 to 2:15 | **Generate itinerary**, the privacy notice if it appears, then the progress steps | Gemini proposes from a shortlist of stored places; code checks every place, time and price. If the plan is rule-based, use the fallback lines below |
-| 4 | Read and edit | 2:15 to 3:30 | Open a stop's sources; move or remove one stop; show **Plan checks** | Every edit recalculates times, travel and costs; labels say what is curated, estimated or unavailable |
-| 5 | Costs | 3:30 to 4:00 | Open **Costs** | Labelled estimate, contingency and the budget status; no booking and no live price (IMD-46) |
-| 6 | Any city | 4:00 to 5:30 | New trip; in **Any city (live data)** search a pre-imported demo city (Jaipur, Udaipur or Mumbai); choose it; show "Ready: … places from OpenStreetMap"; open the prepared live trip | The **Live data** badge, the **OpenStreetMap** badges, **Price unknown** and **Hours unknown**, "Known costs only" on Costs, and the **Data sources** footer with the OpenStreetMap attribution. Live places are not checked by the team |
-| 7 | Close | 5:30 to 6:00 | Open the summary | What is cut and what is next: see the [release notes](../release-notes/v1.0-mvp.md) |
-
-Never import a new city in front of the audience: the import uses public services and can be slow or refused.
-
-## Path B — switch OFF
-
-Everything stays on curated Ahmedabad, and no any-city control is on screen.
-
-| # | Segment | Target | What to do |
+| Clock | What to click | What to say (one line) | If it fails |
 | --- | --- | --- | --- |
-| 1 to 5 | As path A, rows 1 to 5 | 0:00 to 4:00 | Same |
-| 6 | Versions and restore | 4:00 to 5:00 | Save a version, change a stop, restore the version |
-| 7 | Map and summary | 5:00 to 5:40 | Show the day on the map (or its list), then the printable summary |
-| 8 | Close | 5:40 to 6:00 | Say that any-city mode is "built but disabled" (IMD-215), and show the release notes |
+| 00:00–01:00 | Open production **Sign in**, use the prepared demo account, then show the dashboard. | “A signed-in traveller creates and reopens their own trips.” | Use the prepared authenticated saved-plan tab; if unavailable, play video **00:40**. |
+| 01:00–02:00 | **Create a trip → Details**; choose curated **Ahmedabad** if seeded; enter rehearsed dates, travellers and budget, then show preferences. If Ahmedabad is absent, choose pre-imported **Jaipur** via **Any city (live data)** and identify its tier. | “Ahmedabad is our curated example; Jaipur is the live-data fallback when Ahmedabad is not seeded.” | Open the matching saved sample plan; video **01:10**. Never call a live Jaipur plan curated. |
+| 02:00–03:00 | Open a second **Create a trip → Details**; in **Any city (live data)** type a different ready city, press **Search**, select it and show **Ready: N places from OpenStreetMap**; continue through preferences, places and **Review**. | “This is a new destination for this trip, already imported before the demo; its live data is not team-verified.” | Use another pre-imported city from Jaipur, Udaipur, Mumbai or Kyoto; otherwise open the saved live plan or video **01:55**. |
+| 03:00–04:00 | On **Review**, choose **Generate itinerary**; acknowledge **I understand, continue** if shown, then show progress and the resulting plan. | “The provider proposes from stored places; code validates and recalculates the itinerary.” | At this minute's end, switch to the saved live plan; on quota choose **Build a rule-based plan**; video **02:40**. |
+| 04:00–05:00 | Open one **AI-written** note's **Sources (n)** if present; show **OpenStreetMap**, **Price unknown**, **Hours unknown**, and the **Data sources** footer; compare the saved curated plan's labels. | “Sources and price labels show what is known; a zero known-cost total does not mean a free trip.” | Open the saved plan with a source panel; if this plan has no citations, say so and use video **03:10**. |
+| 05:00–06:00 | Open **Plan checks**, expand **Warnings** / **Infos**, and use **Go to item** on an existing finding. | “Checks expose uncertain hours and other findings so the traveller can inspect the affected stop.” | Use the saved plan with recorded findings; if none, show **No issues found** without inventing a warning; video **03:45**. |
+| 06:00–07:00 | On the disposable demo plan choose **Move down** on an unlocked stop; **Remove → confirm → Undo** on another; choose **Lock** and point to **Locked**. | “Edits recalculate times, travel and costs; a locked stop is preserved during regeneration.” | Stop after a failed edit and reopen the saved sample; video **04:10** demonstrates move, remove/undo and lock. |
+| 07:00–08:00 | Open **Costs**; point to daily/category totals, contingency, budget status, and **Known costs only: N stops have no price** on the live plan. | “These are labelled estimates and known costs only; we do not offer bookings or live prices.” | Open the saved Costs tab; video **04:55**. |
+| 08:00–09:00 | Switch to the prepared rule-based plan and point to its banner; open the prepared redacted generation evidence with actual provider/model/outcome if available. | “The configured chain is Gemini → backup Gemini → optional Groq → rules; the visible banner identifies a rule-based result.” | Keep the saved rule-based plan open, or use video **05:25**; if provider evidence is missing, show the linked chain record and state live Groq verification is [after staging]. |
+| 09:00–10:00 | Use **Tab** / **Shift+Tab** to reach a stop's move/lock control and open/close **Sources** using the keyboard; show visible focus and the itinerary list beside the map. | “The core controls work by keyboard, and the list keeps the itinerary usable when map tiles are unavailable.” | Use the saved sample's keyboard controls, then video **06:05**; finish the app slot at 10:00. |
 
-## If Gemini is unavailable
+The new-city choice must differ from the first example: normally Ahmedabad → Jaipur;
+with Jaipur first, choose Udaipur, Mumbai or Kyoto. Kirtan must pre-import **all four** on
+production and confirm full embedding before demo day; status: [after staging]. Never wait
+for a fresh public-service import on stage. With any-city OFF, say “built but disabled”,
+show the saved recorded flow at video **01:55**, then resume the remaining live steps on the
+curated plan. Rehearse that branch too.
 
-Gemini can answer "high demand" (reported by the operator, [live-v1-gemini-2026-11-25.md](../../eval/reports/live-v1-gemini-2026-11-25.md) section 4). The app then builds the plan by rules and shows above it: "Built by rules because the AI service was unavailable or its answer failed checks". Say that this is the designed fallback (IMD-33, FR-036): a normal, usable plan, with no AI-written notes. Do not retry on stage more than once. If the page says the daily AI limit is reached, choose **Build a rule-based plan**.
+## Git repository — separate 1-minute slot
 
-If production itself does not answer, use the MOCK stack on the presenter machine ([README.md](README.md)) and say that its data is SAMPLE. If that fails too, play the backup video.
+| Clock | What to click | What to say (one line) | If it fails |
+| --- | --- | --- | --- |
+| 10:00–10:20 | Open the repository **Pull requests** tab and an already selected merged PR with its review/commit history. | “Each part has a traceable change and an owner; this PR is the example.” | Open the local Git history and saved part record; video **06:30**. |
+| 10:20–10:40 | Open **Actions** and the selected green run, then the attribution job and an owner commit showing matching author and committer. | “CI and attribution checks record what was checked on this commit.” | Use the saved CI summary with its run URL; video **06:30**. Do not describe an unrecorded run as green. |
+| 10:40–11:00 | Open **docs/progress/parts**, the corresponding part record and linked test report; hand over to viva with all members present. | “Part records separate implemented work, verified evidence and work still awaiting staging or rehearsal.” | Open the local checkout's record; video **06:30**. |
 
-## What not to claim
+Repository: [Group12](https://github.com/het-lathiya/Group12).
+PR/run/commit selected for the live tabs: [after staging]. Use recorded examples such as
+[PR #302](https://github.com/het-lathiya/Group12/pull/302), its
+[mutation part](../progress/parts/RUN-099-course-mutation.md), and
+[coverage run](https://github.com/het-lathiya/Group12/actions/runs/46124142747).
 
-- No timing, quality or reliability figure that the final report does not state.
-- No booking, payment or live price.
-- No result of a staging or production check that has no record.
+## Provider and evidence guardrails
+
+Show the actual banner: **“Built by rules because the AI service was unavailable or its
+answer failed checks”**. **AI-written** identifies a note's origin; it does not identify
+Gemini versus Groq. Show vendor/model only from a recorded generation, never infer it from
+that badge. Do not force outages, edit credentials, or exhaust quota during the demo.
+
+The [provider-chain record](../progress/parts/IMD-223-groq-provider.md) verifies the chain
+with scripted tests; live Groq was not verified. The [deployment runbook §8.2](../guides/deployment.md#82-deploy-window-of-1-december-2026-imp-801)
+sets the pre-import and full-index checks. The [local live re-check](../test-reports/live-local-2026-11-28b.md)
+is workstation evidence, not staging acceptance. The [N4 diagnosis](../test-reports/n4-diagnosis-2026-11-29.md)
+found guide passages in the prompt but no guide citations in the model output; do not promise
+a guide citation. [Prompt v5 evaluation](../test-reports/prompt-v5-eval-2026-11-29.md)
+did not meet its live gate; v2 remains active.
+
+If production fails entirely, use the prepared saved plan; if it cannot load, play the local
+backup video at the current segment. A separately prepared MOCK fallback may be used only
+after identifying its SAMPLE data. Record failures and actual timings in the rehearsal log;
+this draft claims no completed rehearsal, production smoke, accessibility session or video.
