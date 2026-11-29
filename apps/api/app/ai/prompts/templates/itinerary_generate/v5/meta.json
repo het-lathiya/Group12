@@ -1,0 +1,10 @@
+{
+  "template_id": "itinerary_generate",
+  "version": "v5",
+  "created_on": "2026-11-29",
+  "input_schema_version": "gr-2",
+  "output_schema_version": "io-2",
+  "description": "Orders shortlisted places into a day-by-day itinerary (io-2) for a gr-2 request, with retrieved passages as quoted reference data and citations per item.",
+  "change_note": "Exact v2 text plus a short guide passage citation instruction block in system.txt (IMD-224); user.txt, repair.txt and the gr-2/io-2 schemas are unchanged. Activation requires the RUN-111 live evaluation gate.",
+  "approved_by": "AI/ML Engineer (Prompt Engineering, Validation and Evaluation)"
+}

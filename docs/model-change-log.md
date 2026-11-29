@@ -2,6 +2,12 @@
 
 Every change to a prompt version, `GEMINI_MODEL_ID`, the SDK version or the API style gets an entry here, newest first (specification §8.5, §8.17).
 
+## 2026-11-29 · prompt template `itinerary_generate/v5` (IMD-224)
+
+- **Change:** exact v2 text plus a short system instruction to cite supplied guide passages that support each item's description in `source_ids`, never invent IDs, and omit citations when no passage is relevant. The user and repair templates, published v2 files and gr-2/io-2 schemas are unchanged.
+- **Why:** RUN-110B found that guide passages reached Gemini under v2, but its answer cited only places (`docs/test-reports/n4-diagnosis-2026-11-29.md`).
+- **Activation:** subject to the RUN-111 MOCK regression and three-plan live gate; evidence and decision in `docs/test-reports/prompt-v5-eval-2026-11-29.md` and IMD-224.
+
 ## 2026-11-07 · prompt template `itinerary_generate/v2` (IMP-316)
 
 - **Change:** new template version beside `v1`, which stays unchanged. Its request is `gr-2` and its answer is `io-2` (Amendment A1 §6.8, §6.9, IMD-109). It is the first version with `repair.txt`.

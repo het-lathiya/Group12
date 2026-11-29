@@ -64,6 +64,25 @@ def test_prompt_tc_169_load_returns_itinerary_generate_v1() -> None:
     assert set(template.sha256) == {"system.txt", "user.txt", "meta.json", "repair.txt"}
 
 
+def test_prompt_v5_adds_only_guide_citation_instructions_to_v2() -> None:
+    v2 = registry.load("itinerary_generate", "v2")
+    v5 = registry.load("itinerary_generate", "v5")
+
+    assert (v5.template_id, v5.version) == ("itinerary_generate", "v5")
+    assert (v5.meta.input_schema_version, v5.meta.output_schema_version) == ("gr-2", "io-2")
+    assert v5.user_text == v2.user_text
+    assert v5.repair_text == v2.repair_text
+    assert v2.sha256["system.txt"] == (
+        "1fb5143528b65d45fa4200d0b9791e4b0f6e7f670cac767d82161bd513ac76d9"
+    )
+    assert v5.system_text == v2.system_text + (
+        "\nGuide passage citations:\n"
+        "When guide passages are provided in context_passages, cite the passage_id values that support\n"
+        "each item's description (note) in the existing source_ids field. Cite only passage IDs given\n"
+        "in this request; never invent IDs. Omit citations when no passage is relevant.\n"
+    )
+
+
 def test_prompt_tc_026_unknown_version_raises_an_error_naming_the_version() -> None:
     with pytest.raises(registry.PromptTemplateNotFound) as error:
         registry.load("itinerary_generate", "v99")
