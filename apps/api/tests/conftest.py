@@ -12,12 +12,13 @@ backend variable from the environment, so a test sees only the values it sets. A
 import os
 import socket
 from collections.abc import Callable, Iterable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Any
 
 import pytest
 from fixtures.auth import api_app, api_client, auth_user  # noqa: F401  # registers the auth fixtures
-from fixtures.db import db_session, migrated_database_url  # noqa: F401  # registers the DB fixtures
+from fixtures.db import db_session, get_test_database_url, migrated_database_url  # noqa: F401  # registers the DB fixtures
 from pydantic import SecretStr
 
 from app.core import config
@@ -137,44 +138,76 @@ def provider_socket_guard(request: pytest.FixtureRequest) -> Iterator[ProviderSo
         yield guard
 
 
-@pytest.fixture(autouse=True)
-def isolate_local_provider_keys(request: pytest.FixtureRequest) -> Iterator[None]:
-    """Keep local ORS and Groq keys out of every test that is not marked ``live``.
+# N5 (RUN-112): ambient provider and database values that a test never inherits from the shell or
+# from the untracked apps/api/.env. GEMINI_* and GROQ_* are matched by prefix.
+AMBIENT_FIELDS: tuple[str, ...] = ("ai_provider", "database_url", "ors_api_key")
+AMBIENT_PREFIXES: tuple[str, ...] = ("gemini_", "groq_")
 
-    A real key in the shell or in the untracked ``apps/api/.env`` would make the routing client
-    call OpenRouteService, which the socket guard refuses, so results depended on the machine.
-    Setting the variable to "" is not enough: ``env_ignore_empty`` then falls back to ``.env``.
-    So the ambient variable is removed and the settings accessor returns an empty key, unless
-    the test sets ``ORS_API_KEY`` itself. Live tests keep their real environment.
+
+def _ambient_fields() -> list[str]:
+    return [
+        name
+        for name in Settings.model_fields
+        if name in AMBIENT_FIELDS or name.startswith(AMBIENT_PREFIXES)
+    ]
+
+
+@contextmanager
+def isolated_settings() -> Iterator[None]:
+    """Settings that resolve to MOCK, no provider keys and the test database, whatever the machine.
+
+    The ambient variables are removed, and the settings accessor replaces what ``apps/api/.env``
+    gives with the field default (``AI_PROVIDER`` MOCK, empty keys and model IDs) and
+    ``DATABASE_URL`` with the test database URL the suite uses. Setting a variable to "" is not
+    enough: ``env_ignore_empty`` then falls back to ``.env``. A variable a test sets itself after
+    this runs still wins, so a test can enable a mocked adapter.
     """
-    if request.node.get_closest_marker("live") is not None:
-        yield
-        return
+    fields = _ambient_fields()
+    test_database_url = SecretStr(get_test_database_url())
+    load_with_local_values = config.load_settings
 
-    load_with_local_keys = config.load_settings
-
-    def load_without_local_provider_keys() -> Settings:
-        settings = load_with_local_keys()
+    def load_without_local_values() -> Settings:
+        settings = load_with_local_values()
         overrides = {
-            name.lower(): SecretStr("")
-            for name in ("ORS_API_KEY", "GROQ_API_KEY")
-            if name not in os.environ  # a test may explicitly enable a mocked adapter
+            name: (
+                test_database_url
+                if name == "database_url"
+                else Settings.model_fields[name].get_default(call_default_factory=True)
+            )
+            for name in fields
+            if name.upper() not in os.environ
         }
         return settings.model_copy(update=overrides)
 
     # A private context, not the shared monkeypatch fixture: sharing it would change the order in
     # which a test's own socket patches and the socket guard are undone.
     with pytest.MonkeyPatch.context() as patch:
-        patch.delenv("ORS_API_KEY", raising=False)
-        patch.delenv("GROQ_API_KEY", raising=False)
+        for name in fields:
+            patch.delenv(name.upper(), raising=False)
         # get_settings() looks load_settings up in its module at call time, so this reaches it.
-        patch.setattr(config, "load_settings", load_without_local_provider_keys)
+        patch.setattr(config, "load_settings", load_without_local_values)
         get_settings.cache_clear()
         # The routing client caches the key it was built with, so build it afresh too.
         routing_client.get_client.cache_clear()
         yield
     get_settings.cache_clear()
     routing_client.get_client.cache_clear()
+
+
+@pytest.fixture(autouse=True)
+def isolate_local_provider_keys(request: pytest.FixtureRequest) -> Iterator[None]:
+    """Keep the local provider, provider keys and database URL out of every non-``live`` test.
+
+    A real key or ``AI_PROVIDER=GEMINI`` in the shell or in ``apps/api/.env`` made code that reads
+    ``get_settings()`` (the import CLI path, the routing client) call a provider, which the socket
+    guard refuses, so results depended on the machine (RUN-087, N5). Live tests keep their real
+    environment.
+    """
+    if request.node.get_closest_marker("live") is not None:
+        yield
+        return
+    with isolated_settings():
+        yield
 
 
 # TC-490 (Amendment A2 §3.4, IMP-730): ANY_CITY_SUITE_ON=1 runs the existing suites once with the
