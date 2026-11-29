@@ -1,0 +1,150 @@
+{
+  "baseline": {
+    "candidate_warning_limit": 2,
+    "guide_citations": 0,
+    "prompt_version": "v2",
+    "report": "docs/test-reports/live-local-2026-11-28b.md",
+    "run": "RUN-107",
+    "usable": "3/3",
+    "warnings_per_plan": 1
+  },
+  "cleanup": {
+    "api_stopped": true,
+    "delete_user_status": 200,
+    "global_signout_status": 204
+  },
+  "embedding_model_id": "gemini-embedding-001",
+  "embedding_stop": {
+    "daily_quota_exhaustion_confirmed": false,
+    "observed_at": "2026-11-29T06:10:41.692352+00:00",
+    "operator_interrupted_driver": true,
+    "paused_until": "2026-11-30T00:00:00+00:00",
+    "provider_error": "provider_rate_limited",
+    "queued": 66
+  },
+  "ended_at": "2026-11-29T06:13:09.702637+00:00",
+  "generation_call_cap": 3,
+  "git_commit": "f443303514d59e9594dff544bff70b4f69840a46",
+  "health": {
+    "checks": {
+      "database": "ok",
+      "migration": "0009",
+      "provider": {
+        "model_id": "gemini-3.5-flash-lite",
+        "name": "GEMINI",
+        "status": "ok"
+      }
+    },
+    "status": "ready",
+    "version": "dev"
+  },
+  "imports": [
+    {
+      "chunks": [
+        [
+          "guide",
+          31,
+          31
+        ],
+        [
+          "place",
+          87,
+          87
+        ]
+      ],
+      "city": "Pushkar",
+      "destination_id": "38ef9c2a-f2f3-4c39-ba45-d05eb25d847c",
+      "fully_embedded": true,
+      "import_seconds": 125.34,
+      "imported_at": "2026-11-29T06:07:09.095743+00:00",
+      "osm_ref": "N82799646",
+      "places_found": 88,
+      "places_usable": 87,
+      "status": "completed"
+    },
+    {
+      "chunks": [
+        [
+          "guide",
+          54,
+          54
+        ],
+        [
+          "place",
+          300,
+          234
+        ]
+      ],
+      "city": "Jaipur",
+      "destination_id": "31447292-8ed2-4ee4-9ad2-ca7743caab9d",
+      "fully_embedded": false,
+      "imported_at": "2026-11-29T06:09:25.115247+00:00",
+      "osm_ref": "N315734346",
+      "places_found": 781,
+      "places_usable": 300,
+      "status": "completed"
+    }
+  ],
+  "input_schema_version": "gr-2",
+  "measurement": {
+    "citations": "API-24 source references counted per item, classified by kind; IDs checked in every raw response before output_check can drop them.",
+    "usable": "Saved model/model_repaired plan has at least one item and no UNKNOWN_PLACE, OUTSIDE_TRIP_DATES, OVERLAP or CLOSED_ON_DAY finding.",
+    "valid_io": "Each raw response validates against GroundedItineraryOutput (io-2).",
+    "warnings": "API-23 validation_summary.warnings, compared to RUN-107 count 1 (limit 2)."
+  },
+  "output_schema_version": "io-2",
+  "overpass_base_url": "https://overpass-api.de/api/interpreter",
+  "pass": false,
+  "plans": [],
+  "previous_import_attempt": {
+    "cleanup": {
+      "api_stopped": true,
+      "delete_user_status": 200,
+      "global_signout_status": 204
+    },
+    "embedding_model_id": "gemini-embedding-001",
+    "ended_at": "2026-11-29T06:04:09.773987+00:00",
+    "generation_call_cap": 3,
+    "git_commit": "f443303514d59e9594dff544bff70b4f69840a46",
+    "health": {
+      "checks": {
+        "database": "ok",
+        "migration": "0009",
+        "provider": {
+          "model_id": "gemini-3.5-flash-lite",
+          "name": "GEMINI",
+          "status": "ok"
+        }
+      },
+      "status": "ready",
+      "version": "dev"
+    },
+    "imports": [
+      {
+        "city": "Pushkar",
+        "destination_id": "38ef9c2a-f2f3-4c39-ba45-d05eb25d847c",
+        "failure_reason": "timeout",
+        "osm_ref": "N82799646",
+        "status": "failed"
+      }
+    ],
+    "pass": false,
+    "plans": [],
+    "prompt_version": "v5",
+    "provider": "GEMINI",
+    "started_at": "2026-11-29T06:02:30.786474+00:00",
+    "stopped_reason": "Pushkar import failed: timeout",
+    "vendor_generation_calls": 0
+  },
+  "prompt_sha256": {
+    "meta.json": "d848048d32af702280b3bff5965c08bb9876a199fe0d2a2be2b9dcfcac26d219",
+    "repair.txt": "b40eed616f76fe1022953f2a31b52db332f34eea06060dfddfc1da2935c12254",
+    "system.txt": "bfff709e25d56d746bfa6d2067c9a32d06853dc7a30d42c726d041ed87fed798",
+    "user.txt": "45a99b08a285b25be3affe04f41c3929f6f8fde55e27e72c25b15eadeddc8730"
+  },
+  "prompt_version": "v5",
+  "provider": "GEMINI",
+  "started_at": "2026-11-29T06:05:06.163709+00:00",
+  "stopped_reason": "Embedding worker reported provider_rate_limited and paused re-embedding until 2026-11-30T00:00:00+00:00; Jaipur has 66 queued chunks. Operator stopped without retry and before any generation.",
+  "vendor_generation_calls": 0
+}

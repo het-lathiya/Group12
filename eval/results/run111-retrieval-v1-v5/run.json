@@ -1,0 +1,215 @@
+{
+  "dataset_sha256": "696b02f9310b30148edb611743cc416a4e8db100e9283e2f43ffc45e6f2ff589",
+  "dataset_version": "retrieval/v1",
+  "embedding_model_id": "mock-embed-v1",
+  "ended_at": "2026-11-29T06:00:22.886758+00:00",
+  "git_commit": "f443303514d59e9594dff544bff70b4f69840a46",
+  "input_schema_version": "gr-2",
+  "k": {
+    "guide_recall": 6,
+    "place_top": 12
+  },
+  "metrics": {
+    "by_destination": {
+      "ahmedabad": {
+        "citation_validity": 1.0,
+        "citations_saved": 29,
+        "grounding_rate": 0.7083,
+        "place_hit_rate_lexical": 0.4167,
+        "place_hit_rate_vector": 0.3333,
+        "queries": 6,
+        "recall_at_6": 0.4167,
+        "vector_mode_queries": 6
+      },
+      "sampleton": {
+        "citation_validity": 1.0,
+        "citations_saved": 18,
+        "grounding_rate": 0.5701,
+        "place_hit_rate_lexical": 1.0,
+        "place_hit_rate_vector": 1.0,
+        "queries": 6,
+        "recall_at_6": 1.0,
+        "vector_mode_queries": 6
+      }
+    },
+    "overall": {
+      "citation_validity": 1.0,
+      "citations_saved": 47,
+      "grounding_rate": 0.6392,
+      "place_hit_rate_lexical": 0.7083,
+      "place_hit_rate_vector": 0.6667,
+      "queries": 12,
+      "recall_at_6": 0.7083,
+      "vector_mode_queries": 12
+    },
+    "per_query": [
+      {
+        "citation_validity": null,
+        "citations_saved": 0,
+        "destination": "sampleton",
+        "grounding_rate": 0.0,
+        "notes": 7,
+        "place_hit_rate_lexical": 1.0,
+        "place_hit_rate_vector": 1.0,
+        "query": 1,
+        "recall_at_6": 1.0,
+        "retrieval_mode": "vector"
+      },
+      {
+        "citation_validity": 1.0,
+        "citations_saved": 5,
+        "destination": "sampleton",
+        "grounding_rate": 0.8333,
+        "notes": 6,
+        "place_hit_rate_lexical": 1.0,
+        "place_hit_rate_vector": 1.0,
+        "query": 2,
+        "recall_at_6": 1.0,
+        "retrieval_mode": "vector"
+      },
+      {
+        "citation_validity": 1.0,
+        "citations_saved": 2,
+        "destination": "sampleton",
+        "grounding_rate": 1.0,
+        "notes": 2,
+        "place_hit_rate_lexical": 1.0,
+        "place_hit_rate_vector": 1.0,
+        "query": 3,
+        "recall_at_6": 1.0,
+        "retrieval_mode": "vector"
+      },
+      {
+        "citation_validity": 1.0,
+        "citations_saved": 1,
+        "destination": "sampleton",
+        "grounding_rate": 0.1429,
+        "notes": 7,
+        "place_hit_rate_lexical": 1.0,
+        "place_hit_rate_vector": 1.0,
+        "query": 4,
+        "recall_at_6": 1.0,
+        "retrieval_mode": "vector"
+      },
+      {
+        "citation_validity": 1.0,
+        "citations_saved": 6,
+        "destination": "sampleton",
+        "grounding_rate": 1.0,
+        "notes": 6,
+        "place_hit_rate_lexical": 1.0,
+        "place_hit_rate_vector": 1.0,
+        "query": 5,
+        "recall_at_6": 1.0,
+        "retrieval_mode": "vector"
+      },
+      {
+        "citation_validity": 1.0,
+        "citations_saved": 4,
+        "destination": "sampleton",
+        "grounding_rate": 0.4444,
+        "notes": 9,
+        "place_hit_rate_lexical": 1.0,
+        "place_hit_rate_vector": 1.0,
+        "query": 6,
+        "recall_at_6": 1.0,
+        "retrieval_mode": "vector"
+      },
+      {
+        "citation_validity": 1.0,
+        "citations_saved": 4,
+        "destination": "ahmedabad",
+        "grounding_rate": 0.4,
+        "notes": 10,
+        "place_hit_rate_lexical": 0.5,
+        "place_hit_rate_vector": 0.5,
+        "query": 7,
+        "recall_at_6": 0.0,
+        "retrieval_mode": "vector"
+      },
+      {
+        "citation_validity": 1.0,
+        "citations_saved": 6,
+        "destination": "ahmedabad",
+        "grounding_rate": 1.0,
+        "notes": 6,
+        "place_hit_rate_lexical": 0.5,
+        "place_hit_rate_vector": 0.5,
+        "query": 8,
+        "recall_at_6": 0.5,
+        "retrieval_mode": "vector"
+      },
+      {
+        "citation_validity": 1.0,
+        "citations_saved": 1,
+        "destination": "ahmedabad",
+        "grounding_rate": 0.25,
+        "notes": 4,
+        "place_hit_rate_lexical": 1.0,
+        "place_hit_rate_vector": 1.0,
+        "query": 9,
+        "recall_at_6": 0.5,
+        "retrieval_mode": "vector"
+      },
+      {
+        "citation_validity": 1.0,
+        "citations_saved": 6,
+        "destination": "ahmedabad",
+        "grounding_rate": 0.6,
+        "notes": 10,
+        "place_hit_rate_lexical": 0.0,
+        "place_hit_rate_vector": 0.0,
+        "query": 10,
+        "recall_at_6": 0.0,
+        "retrieval_mode": "vector"
+      },
+      {
+        "citation_validity": 1.0,
+        "citations_saved": 6,
+        "destination": "ahmedabad",
+        "grounding_rate": 1.0,
+        "notes": 6,
+        "place_hit_rate_lexical": 0.5,
+        "place_hit_rate_vector": 0.0,
+        "query": 11,
+        "recall_at_6": 0.5,
+        "retrieval_mode": "vector"
+      },
+      {
+        "citation_validity": 1.0,
+        "citations_saved": 6,
+        "destination": "ahmedabad",
+        "grounding_rate": 1.0,
+        "notes": 6,
+        "place_hit_rate_lexical": 0.0,
+        "place_hit_rate_vector": 0.0,
+        "query": 12,
+        "recall_at_6": 1.0,
+        "retrieval_mode": "vector"
+      }
+    ]
+  },
+  "model_id": "mock-v1",
+  "operator_note": "Unchanged retrieval harness invoked through main_retrieval; GROUNDED_PROMPT overridden in memory for this process only. The CLI rejects --prompt-version for retrieval. No source file changed.",
+  "output_schema_version": "io-2",
+  "prompt_sha256": {
+    "meta.json": "d848048d32af702280b3bff5965c08bb9876a199fe0d2a2be2b9dcfcac26d219",
+    "repair.txt": "b40eed616f76fe1022953f2a31b52db332f34eea06060dfddfc1da2935c12254",
+    "system.txt": "bfff709e25d56d746bfa6d2067c9a32d06853dc7a30d42c726d041ed87fed798",
+    "user.txt": "45a99b08a285b25be3affe04f41c3929f6f8fde55e27e72c25b15eadeddc8730"
+  },
+  "prompt_template_id": "itinerary_generate",
+  "prompt_version": "v5",
+  "provider": "MOCK",
+  "run_id": "20261129T060021Z-retrieval-mock",
+  "started_at": "2026-11-29T06:00:21.617108+00:00",
+  "suite": "retrieval",
+  "trip_frame": {
+    "adults": 2,
+    "budget": null,
+    "children": 0,
+    "contingency_pct": 10.0,
+    "num_days": 2,
+    "start_date": "2027-03-01"
+  }
+}
