@@ -4,7 +4,7 @@
 | --- | --- |
 | Course document | 02 Sprint details ([index](../README.md)), IMD-221 |
 | Owner | Jeel Fefar |
-| Sources | [docs/progress/sprint-7.md](../../progress/sprint-7.md) (compiled by IMP-799, RUN-087, 22 November 2026, candidate `4fe514c`), [gates.md SG-7](../../progress/gates.md), the code at `77e52ba` |
+| Sources | [Sprint 7 refresh](../../progress/sprint-7.md), [SG-7 pre-close](../../progress/gates.md#sg-7-end-of-week-7-release-candidate-and-extension-freeze-imp-799), RUN-114B as of 29 November 2026; snapshot `7f43f4c` |
 
 ## Goal
 
@@ -33,7 +33,7 @@ Gate card IMP-799 sets the goal: "Sprint 7 gate SG-7 is passed: a release candid
 | IMP-711 | "Today" companion view for trip days | — | Manasvi (lead), Het | 3 | **cut** (IMD-65); `today_view` not built | none |
 | IMP-712 | Budget-fit suggestions when a plan is over budget | — | Junaid (lead), Jeel, Krrish | 7 | **cut** (IMD-65); `budget_fit` not built | none |
 | IMP-713 | Destination and place context cards from Wikivoyage and Wikipedia | — | Malhar (lead), Jeel, Kirtan | 6 | **cut** (IMD-65); `context_cards` not built | none |
-| IMP-799 | Sprint 7 gate SG-7: release candidate | whole-task | Kirtan | 2 (pending) | **provisional**: not passed yet (this PR) | [IMP-799-whole-task.md](../../progress/parts/IMP-799-whole-task.md) |
+| IMP-799 | Sprint 7 gate SG-7: release candidate | whole-task | Kirtan | 2 (pending) | **pre-close**: not passed; 0 new points until gate closure | [IMP-799-whole-task.md](../../progress/parts/IMP-799-whole-task.md) |
 
 IMP-708 to IMP-713 are extensions, cut by IMD-65; none was built. IMP-704 (usability session 2) has not started.
 
@@ -41,14 +41,25 @@ IMP-708 to IMP-713 are extensions, cut by IMD-65; none was built. IMP-704 (usabi
 
 ## Gate result
 
-**SG-7: not passed yet (provisional)** (RUN-087, 22 November 2026, candidate `4fe514c`). The criteria do not all hold:
+**SG-7: pre-close, not passed** (RUN-114B, 29 November 2026, snapshot `7f43f4c`).
+No release tag is created. The [29 criterion results](../../progress/gates.md#sg-7-pre-close-criteria)
+separate recorded passes, missing artefacts and unverified environment checks.
 
-- There is no tag `v1.0-rc1`.
-- The candidate is not deployed to staging.
-- `make smoke` and the ACC-01 to ACC-18 re-run on staging have not been run.
-- The accessibility and usability sessions are pending.
+- [RUN-112](../../test-reports/main-readiness-2026-11-29.md) records main readiness, web build,
+  migration `0009`, packaging and green CI/E2E at application-equivalent `dcf18e1`. Its initial
+  three API test failures, explicit-MOCK rerun and off-main hostname scan finding are retained.
+- [RUN-104](../../test-reports/live-local-2026-11-28.md) and
+  [RUN-107](../../test-reports/live-local-2026-11-28b.md) are local live checks, not staging acceptance.
+  [N4](../../test-reports/n4-diagnosis-2026-11-29.md) traced guide omission to model output;
+  [v5](../../test-reports/prompt-v5-eval-2026-11-29.md) did not meet its live gate and v2 stays active.
+- ACC-01–ACC-23, deploy/smoke/live smoke, TC-491 and G12: **pending staging window**.
+- IMP-703 device/screen-reader sessions, IMP-611/704 usability, IMP-707 trials, IMP-114 interviews
+  and IMP-603/PD-AC-1: **pending staging window**. Automated axe is supporting evidence only.
 
-No tag was created. Every staging criterion is an open item for Kirtan's staging window, which was due 26 November 2026. A later SG-7 result is not recorded at `77e52ba`.
+The [RUN-093–RUN-113 chronology](../../progress/sprint-7.md#run-093run-113-integration-refresh)
+links PRs, part records and IMD-219–IMD-224. This zero-point compilation leaves the original
+merged allocations distinct from human/staging completion. Sprint 7's evaluation and class
+structure below is retained; the provider additions are shown in [Sprint 8](sprint-8.md).
 
 ## Sequence diagram: final evaluation run (IMP-705, IMD-213)
 

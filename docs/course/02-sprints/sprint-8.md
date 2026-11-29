@@ -4,8 +4,8 @@
 | --- | --- |
 | Course document | 02 Sprint details ([index](../README.md)), IMD-221 |
 | Owner | Jeel Fefar |
-| Sources | TASK_REGISTER "Sprint 8", [Amendment A2 §12](../../spec/AMENDMENT_A2_ANY_CITY.md), the part records `IMP-72*`, `IMP-73*`, `IMP-80*` in [docs/progress/parts/](../../progress/parts/), [gates.md SG-8](../../progress/gates.md), [acceptance/any-city.md](../../acceptance/any-city.md), the code at `77e52ba` |
-| State | Written on 28 November 2026, while Sprint 8 is running. No `docs/progress/sprint-8.md` index exists yet, and gate SG-8 is "not run" |
+| Sources | TASK_REGISTER "Sprint 8", [Amendment A2 §12](../../spec/AMENDMENT_A2_ANY_CITY.md), the part records `IMP-72*`, `IMP-73*`, `IMP-80*` in [docs/progress/parts/](../../progress/parts/), [gates.md SG-8](../../progress/gates.md), [acceptance/any-city.md](../../acceptance/any-city.md), the source snapshot `7f43f4c` (29 November 2026, RUN-114B) |
+| State | Refreshed on 29 November 2026; [Sprint 8 index](../../progress/sprint-8.md) exists; SG-7 is pre-close/not passed and SG-8 has not run. This refresh adds 0 points until gate closure. |
 
 ## Goal
 
@@ -15,13 +15,13 @@ Gate card IMP-899 sets the goal: "Sprint 8 gate SG-8 is passed: the tagged relea
 
 ### Planned Sprint 8 cards (task register, 16 points)
 
-| Card | Title | Parts (points) | Done at `77e52ba` |
+| Card | Title | Parts (points) | State at `7f43f4c` / remaining result |
 | --- | --- | --- | --- |
-| IMP-801 | Production deployment, smoke tests, release-candidate tag, demo script and backup video | Kirtan 4, Nidhi 1 | **Drafts only.** [IMP-801-demo-script-draft](../../progress/parts/IMP-801-demo-script-draft.md) (Nidhi: demo script, rehearsal log and README drafts) and [IMP-801-release-notes-draft](../../progress/parts/IMP-801-release-notes-draft.md) (Kirtan: v1.0-mvp release notes draft). Production deployment, production smoke tests, the release tag and the backup video are not recorded |
-| IMP-802 | Fix severe defects found in rehearsal (regression-tested) | Junaid 2, Kirtan 1, Nidhi 1, Manasvi 1 | **Not started.** No commit and no part record. The card needs the rehearsal of IMP-801 first |
-| IMP-803 | Pre-demo checklist | Malhar 1, Jeel 1 | **Drafts only.** [IMP-803-checklist-db-fallback](../../progress/parts/IMP-803-checklist-db-fallback.md) (Malhar: template, database and fallback rows) and [IMP-803-checklist-data-accounts](../../progress/parts/IMP-803-checklist-data-accounts.md) (Jeel: data, accounts and itinerary rows). The checklist is not yet run |
-| IMP-804 | Final report and presentation | Malhar 1, Jeel 1, Manya 1 | **Drafts only.** [report-data-architecture](../../progress/parts/IMP-804-report-data-architecture.md) (Malhar), [report-ai-chapter](../../progress/parts/IMP-804-report-ai-chapter.md) (Manya) and [presentation-outline](../../progress/parts/IMP-804-presentation-outline.md) (Jeel). Human completion and the claims-check review are pending |
-| IMP-899 | Sprint 8 gate SG-8: release, demo and submission | Kirtan 1 | **Not run** ([gates.md](../../progress/gates.md) SG-8: "Status: not run") |
+| IMP-801 | Production deployment, smoke tests, release-candidate tag, demo script and backup video | Kirtan 4, Nidhi 1 | [Deploy preparation](../../progress/parts/IMP-801-deploy-prep.md) and [RUN-113 script/video plan](../../progress/parts/RUN-113-demo-script.md) merged; tagged production, smoke, measured rehearsals and recorded/uploaded video **pending staging window**. |
+| IMP-802 | Fix severe defects found in rehearsal (regression-tested) | Junaid 2, Kirtan 1, Nidhi 1, Manasvi 1 | No recorded rehearsal-defect completion; triage, regression-backed fixes/workarounds and redeploy/smoke **pending staging window**. Earlier live fixes do not close this card. |
+| IMP-803 | Pre-demo checklist | Malhar 1, Jeel 1 | [T-24 h / T-1 h / T-10 min template](../../progress/parts/RUN-113-pre-demo-checklist.md) merged; actual sign-offs, smoke, snapshot, sample plans and equipment/attendance checks **pending staging window**. |
+| IMP-804 | Final report and presentation | Malhar 1, Jeel 1, Manya 1 | [Report drafts](../../progress/parts/IMP-804-report-data-architecture.md) and [updated slides](../../progress/parts/RUN-113-slides-s6-s10.md) exist; TC-397 review, final claims, team ratings/marks/signatures and timed talk **pending staging window**. |
+| IMP-899 | Sprint 8 gate SG-8: release, demo and submission | Kirtan 1 | Not run; tagged production, final evidence/checklist/exceptions, completed backups and submission receipt **pending staging window**; [Sprint 8 index](../../progress/sprint-8.md). |
 
 ### Work added in the Sprint 8 week: any-city mode (IMD-210, IMD-215)
 
@@ -59,13 +59,34 @@ Amendment A2 added cards IMP-721 to IMP-733 at 0 points each, outside the contri
 | IMP-733 | Documents: acceptance record, guides, report addendum and environment | infra-templates-runbook | Kirtan | 0 | on `main` (record present) | [IMP-733-infra-templates-runbook.md](../../progress/parts/IMP-733-infra-templates-runbook.md) |
 | IMP-733 | Documents: acceptance record, guides, report addendum and environment | rc-switch-readiness | Nidhi | 0 | on `main` (record present) | [IMP-733-rc-switch-readiness.md](../../progress/parts/IMP-733-rc-switch-readiness.md) |
 
-The part records still show the status written when their pull requests were opened (`PR_OPEN candidate`). The records and the code they describe are on `main` at `77e52ba`, so this table lists them as on `main`.
+The part records still show the status written when their pull requests were opened (`PR_OPEN candidate`). The records and the code they describe are on `main` at `7f43f4c`, so this table lists them as on `main`.
 
-**Acceptance of any-city mode.** [acceptance/any-city.md](../../acceptance/any-city.md) lists ACC-20 to ACC-23 as "pending (Kirtan staging window, 28 Nov)". The release switch state (CHK-26) is "to be recorded at the cutoff". By IMD-220, production ships with the switch ON only if those checks pass on staging. Otherwise the final report says "built but disabled".
+**Acceptance of any-city mode.** [acceptance/any-city.md](../../acceptance/any-city.md) lists ACC-20 to ACC-23 as **pending staging window**. The release switch state (CHK-26) is **pending staging window**. By IMD-220, production ships with the switch ON only if those checks pass on staging. Otherwise the final report says "built but disabled".
 
 ## Gate result
 
-**SG-8: not run** at `77e52ba`.
+**SG-8: not run** at `7f43f4c`. SG-7 remains pre-close; no release tag or production
+acceptance is created by this document. [IMP-899 and the execution guide](../../progress/sprint-8.md#gate-closure-work)
+require the final checklist, AWS/tagged production, RAG/index evidence, smoke and backups.
+All unrecorded results are **pending staging window**.
+
+## Follow-ups merged through 29 November
+
+- Gemini backup model (IMD-222) and the optional [Groq adapter/chain](../../progress/parts/IMD-223-groq-provider.md)
+  (IMD-223), including migration `0009`, are implemented. Same schemas and generation caps apply;
+  embeddings remain with Gemini. Live Groq success is **pending staging window**.
+- [RUN-104](../../test-reports/live-local-2026-11-28.md) completed Jaipur/Udaipur/Mumbai;
+  [RUN-107](../../test-reports/live-local-2026-11-28b.md) completed Jaipur/Pushkar/Kyoto after
+  D1–D7 fixes. D4/D6 verification limits and the partial Kyoto index remain stated.
+  N1–N4 follow-ups and their PRs are in the [progress chronology](../../progress/sprint-7.md#run-093run-113-integration-refresh).
+- [N4 diagnosis](../../test-reports/n4-diagnosis-2026-11-29.md) found guides in the prompt but
+  no guide IDs in model output. [V5](../../test-reports/prompt-v5-eval-2026-11-29.md) was not
+  activated (IMD-224); v2 remains active.
+- [RUN-112 readiness](../../test-reports/main-readiness-2026-11-29.md) and the
+  [RUN-113 demo pack](../../demo/README.md) are recorded preparation, not a deployed gate pass.
+
+The sequence/class additions below describe the merged provider code, not an exercised live
+Groq failover. Existing import/provider diagrams are retained and extended where code changed.
 
 ## Sequence diagram: planning a trip in a live city (IMP-725, IMP-728, IMP-727)
 
@@ -76,6 +97,8 @@ sequenceDiagram
     participant TR as trips/router.py
     participant GR as generation/router.py
     participant P as generation/pipeline.py
+    participant GP as GeminiProvider
+    participant GQ as GroqProvider (optional)
     B->>LR: GET /api/v1/destinations/search?q=Udaipur (API-76)
     LR-->>B: CitySearchOut
     B->>LR: POST /api/v1/destinations/resolve (API-77)
@@ -87,6 +110,20 @@ sequenceDiagram
     B->>TR: POST /api/v1/trips with the live destination (API-07), currency from LiveDestinationOut
     B->>GR: POST /api/v1/trips/{trip_id}/generations (API-22)
     GR->>P: same pipeline as curated cities
+    P->>GP: generate_itinerary(request), primary with retries
+    opt Eligible primary failure and backup model configured
+        GP->>GP: bounded backup-model call (IMD-222)
+    end
+    GP-->>P: output or provider error
+    opt Provider error and Groq enabled, budget remaining
+        P->>GQ: same prompt and io contract (IMD-223)
+        GQ-->>P: output or provider error
+    end
+    alt Usable output after validation and bounded repair
+        P->>P: deterministic recalculation and save
+    else Remaining chain fails or output is unusable
+        P->>P: labelled rule-based plan
+    end
     P->>P: live places have no price and no hours: labelled unknown, never taken from the model
     B->>LR: GET /api/v1/destinations/{id} (API-79) for the attribution footer
 ```
@@ -150,11 +187,40 @@ classDiagram
     NormaliseResult --> LivePlace
     LiveDestinationOut --> ImportState
     DestinationDetailOut --> Attribution
+    class ModelProvider {
+        <<interface>>
+        +generate_itinerary(request)
+        +embed_texts(texts)
+    }
+    class GeminiProvider
+    class GroqProvider {
+        <<IMD-223>>
+        +generate_itinerary(request)
+        +embed_texts(texts)
+    }
+    class provider_factory {
+        <<module>>
+        +get_provider()
+        +get_groq_provider()
+    }
+    class generation_pipeline {
+        <<module>>
+        +try_groq()
+    }
+    ModelProvider <|.. GeminiProvider
+    ModelProvider <|.. GroqProvider
+    provider_factory ..> GeminiProvider
+    provider_factory ..> GroqProvider
+    generation_pipeline ..> provider_factory
+    GroqProvider --> ModelProvider : embedding delegate
 ```
+
+GeminiProvider/ModelProvider and the factory/pipeline modules are existing context;
+GroqProvider is the new adapter. The optional chain is covered by the linked recorded tests.
 
 Also in the Sprint 8 week:
 
-- Migration `0008_live_destinations` (IMP-721).
-- The prompt template `itinerary_generate/v4` (IMP-727), which is not activated (IMD-220 (e)).
+- Migration `0008_live_destinations` (IMP-721) and `0009_groq_provider` (IMD-223).
+- Prompt templates `itinerary_generate/v4` (IMP-727) and `/v5` (IMD-224) exist and are inactive; v2 stays active.
 - On the web side: `CitySearch`, `ImportProgress`, `TierBadge` and `LiveAttribution` (IMP-728, IMP-729), plus OpenStreetMap source badges in the existing `SourceBadge` (IMP-309).
 - The E2E spec `live-city.spec.ts` (IMP-730).
