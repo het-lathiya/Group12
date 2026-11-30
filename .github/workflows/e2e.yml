@@ -359,6 +359,94 @@ jobs:
             ${{ runner.temp }}/web-live.log
           retention-days: 14
 
+  # IMD-225: the demo-web front-end's smoke specs (apps/demo-web/e2e) with axe, against the same
+  # local stack and MOCK API. The switch is ON with the fake live-data providers, so the any-city
+  # spec runs too; the curated journey is the same with the switch ON. demo-web's browser calls
+  # same-origin /api/v1, which `next start` proxies to API_ORIGIN (next.config.ts). The jobs above
+  # are unchanged.
+  demo-web:
+    name: demo-web
+    if: ${{ !inputs.base_url && !inputs.features_disabled }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      FEATURES_DISABLED: "!any_city_mode"
+      NEXT_PUBLIC_FEATURES_DISABLED: "!any_city_mode"
+      LIVE_DATA_PROVIDER: FAKE
+      NEXT_PUBLIC_API_BASE_URL: /api/v1
+      API_ORIGIN: http://localhost:8000
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: apps/api/pyproject.toml
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: |
+            apps/web/package-lock.json
+            apps/demo-web/package-lock.json
+      - uses: supabase/setup-cli@v3
+        with:
+          version: ${{ env.SUPABASE_CLI_VERSION }}
+      - run: make setup
+      - run: npm ci --prefix apps/demo-web
+      - working-directory: apps/demo-web
+        run: npx playwright install --with-deps chromium
+
+      # supabase start prints the keys, before they can be masked.
+      - name: Start the local stack
+        run: make stack-up > /dev/null
+
+      - name: Export the local stack's values into the job
+        run: |
+          eval "$(supabase status -o env 2>/dev/null)"
+          echo "::add-mask::$ANON_KEY"
+          echo "::add-mask::$SERVICE_ROLE_KEY"
+          {
+            echo "SUPABASE_URL=$API_URL"
+            echo "SUPABASE_JWKS_URL=$API_URL/auth/v1/.well-known/jwks.json"
+            echo "NEXT_PUBLIC_SUPABASE_URL=$API_URL"
+            echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$ANON_KEY"
+            echo "SUPABASE_SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY"
+          } >> "$GITHUB_ENV"
+
+      - run: make db-migrate
+      - run: make seed
+
+      - name: Start the API with MOCK and the switch ON
+        working-directory: apps/api
+        run: |
+          nohup .venv/bin/uvicorn app.main:app --port 8000 > "$RUNNER_TEMP/api-demo-web.log" 2>&1 &
+          curl -fsS --retry 30 --retry-delay 1 --retry-all-errors http://localhost:8000/health
+
+      - name: Build and start demo-web
+        working-directory: apps/demo-web
+        run: |
+          npm run build
+          PORT=3000 nohup npm run start > "$RUNNER_TEMP/demo-web.log" 2>&1 &
+          curl -fsS --retry 30 --retry-delay 1 --retry-all-errors -o /dev/null http://localhost:3000/
+
+      - name: Run the demo-web smoke, any-city and axe specs
+        working-directory: apps/demo-web
+        env:
+          BASE_URL: http://localhost:3000
+        run: npx playwright test
+
+      - name: Upload the Playwright report and the server logs
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report-demo-web
+          path: |
+            apps/demo-web/playwright-report/
+            ${{ runner.temp }}/api-demo-web.log
+            ${{ runner.temp }}/demo-web.log
+          retention-days: 14
+
   # TC-370: the same journey against a deployment. It signs in with the pre-created staging account
   # (CI secrets E2E_STAGING_EMAIL and E2E_STAGING_PASSWORD) and deletes that account's trips through
   # the API before and after the run. The deployment's AI_PROVIDER decides MOCK or Gemini.

@@ -147,6 +147,17 @@ test-web:
 
 test: test-unit test-contract test-api test-authz test-web
 
+# IMD-225: the demo-web front-end's checks (the CI job demo-web runs the same). Build placeholders
+# only fill in NEXT_PUBLIC_* values that are not set; no page calls them during the build.
+DEMO_WEB_DIR := apps/demo-web
+demo-web-check:
+	npm ci --prefix $(DEMO_WEB_DIR)
+	npm run lint --prefix $(DEMO_WEB_DIR)
+	cd $(DEMO_WEB_DIR) && npx tsc --noEmit
+	npm run test --prefix $(DEMO_WEB_DIR)
+	cd $(DEMO_WEB_DIR) && NEXT_PUBLIC_SUPABASE_URL=$${NEXT_PUBLIC_SUPABASE_URL:-https://placeholder.invalid} \
+	  NEXT_PUBLIC_SUPABASE_ANON_KEY=$${NEXT_PUBLIC_SUPABASE_ANON_KEY:-placeholder-anon-key} npm run build
+
 e2e:
 	@if [ -f $(WEB_DIR)/playwright.config.ts ]; then cd $(WEB_DIR) && npx playwright test --pass-with-no-tests $(ARGS); \
 	else echo "e2e: not yet implemented (IMP-216)"; fi
@@ -204,6 +215,6 @@ mutation-web:
 
 # IMD-221: tooling stays in external caches; item 10 is the filtered git archive.
 SUBMISSION_REF ?= HEAD
-.PHONY: submission-zip
+.PHONY: submission-zip demo-web-check
 submission-zip:
 	bash scripts/build_submission_zip.sh "$(SUBMISSION_REF)" $(ARGS)
