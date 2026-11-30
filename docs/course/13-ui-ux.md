@@ -123,3 +123,24 @@ Screenshots already in the repository:
 | Local Gemini itinerary with "Sources (1)" (SG-3) | [sg3-local-gemini-itinerary.png](../progress/gates/sg3-local-gemini-itinerary.png) |
 
 No screenshot is in the repository for: dashboard, profile, explore, costs, summary, versions, warnings panel, item editor, move controls, alternatives dialog, map, city search and import progress. These are **to be added at demo**.
+
+## 6. Final design front-end (apps/demo-web)
+
+`apps/demo-web` is the team's final design front-end, a second Next.js app beside `apps/web` (RUN-119). `apps/web` stays the deployed product. Set-up, configuration and deployment are in [apps/demo-web/README.md](../../apps/demo-web/README.md).
+
+| Route | File |
+| --- | --- |
+| `/` | `app/page.tsx` |
+| `/sign-in`, `/sign-up` | `app/sign-in/page.tsx`, `app/sign-up/page.tsx` |
+| `/dashboard`, `/profile` | `app/(app)/dashboard/page.tsx`, `app/(app)/profile/page.tsx` |
+| `/trips/new` | `app/(app)/trips/new/page.tsx` |
+| `/trips/{tripId}/` `generate`, `itinerary`, `explore`, `edit`, `costs`, `versions`, `summary` | `app/(app)/trips/[tripId]/<name>/page.tsx` |
+
+How it differs from `apps/web`:
+
+- No any-city screens or calls (A2): only curated destinations. Any-city mode is in `apps/web` only.
+- Its own components (`components/*.tsx`) and API wrapper (`lib/api.ts`), not the shadcn/ui components, generated OpenAPI types or TanStack Query hooks of `apps/web`.
+- The browser calls same-origin `/api/v1`; `next dev` or Amplify proxies it to `API_ORIGIN`, so the API's CORS list does not change.
+- It can be exported as a static site (`npm run build:static`). Trip pages are prerendered once as `/trips/_/...` and read the trip ID from the address bar.
+- The landing and sign-in pictures are sample photos from `lib/data.ts`. Everything after sign-in comes from the API.
+- It has no E2E or component tests, and it is not part of `make check` or CI.
