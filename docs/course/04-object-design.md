@@ -6,6 +6,7 @@
 | Owner | Manal Patel |
 | Built from | `apps/api/app/` at `77e52ba` (every class and function name below is in that code) |
 | Related | [03 System design](03-system-design.md), [11 Design diagrams](11-design-diagrams.md), [srs.md §9](../srs.md) (columns, constraints, indexes) |
+| Web tier | §6 covers the final frontend `apps/demo-web` at `e9424c9` (IMD-225); `apps/web` is kept as the tested reference |
 
 ## 1. How to read the diagrams
 
@@ -1022,3 +1023,129 @@ All models inherit `Base` (`app/db/models/base.py`). The full column list, const
 | Template registry | `app/ai/prompts/registry.py` `PromptTemplate`, `load`, `load_all` | Versioned prompts (`v1` to `v4`), one active by `PROMPT_TEMPLATE_VERSION` |
 | Middleware | `app/core/request_id.py` `RequestIdMiddleware` | A request ID on every log line and error |
 | Test double (fake) | `MockProvider` scenarios, `FakeGeocoder`, `FakePlaces`, `FakeGuides` | Tests never call Gemini or the live services |
+
+## 6. Web tier: the final frontend `apps/demo-web` (IMD-225)
+
+The deployed frontend is `apps/demo-web` ([03 §9](03-system-design.md#9-web-tier-the-final-frontend-appsdemo-web-imd-225)). It is written as React function components and plain modules, so the diagram shows modules as classes with their exported functions. Names are from `apps/demo-web` at `e9424c9`.
+
+### 6.1 Pages, components and the API client
+
+```mermaid
+classDiagram
+    class api_ts {
+        <<module lib/api.ts>>
+        +api.trips() api.createTrip() api.startGeneration()
+        +api.itinerary() api.moveItem() api.deleteItem() api.addItem()
+        +api.costs() api.versions() api.summary()
+        +api.searchCities() api.resolveCity() api.importStatus() api.destination()
+        -call(method, path, body)
+        +formatApiError(err)
+    }
+    class ApiError {
+        +status: number
+        +code: string
+        +details
+    }
+    class session_tsx {
+        <<module lib/session.tsx>>
+        +useSession()
+        +useTripId()
+        +useLoad(fn, deps)
+    }
+    class flags_ts {
+        <<module lib/flags.ts>>
+        +anyCityOn(raw)
+    }
+    class import_progress_ts {
+        <<module lib/import-progress.ts, pure>>
+        +POLL_DELAYS_MS
+        +pollDelay(attempt)
+        +isTerminal(status)
+        +importView(live) ImportView
+    }
+    class anycity_tsx {
+        <<module components/anycity.tsx>>
+        +CitySearch(onReady, onPickCurated)
+        +ImportProgress(live, onReady, onSearchNearby, onRetry)
+        +useLiveDestination(destinationId)
+        +SourceBadge(live, sourceName)
+        +PriceUnknown()
+        +LiveAttribution(attribution)
+        +Citations(sources)
+    }
+    class shell_tsx {
+        <<module components/shell.tsx>>
+        +AuthGate(children)
+        +TripShell(children)
+        +useProfile() useTrip()
+    }
+    class NewTripPage {
+        <<app/(app)/trips/new>>
+        steps Where, When and who, Your vibe, Review
+    }
+    class GeneratePage {
+        <<trips/[tripId]/generate>>
+    }
+    class ItineraryPage {
+        <<trips/[tripId]/itinerary>>
+        StopCard
+    }
+    class EditPage
+    class CostsPage
+    class VersionsPage
+    class SummaryPage
+    class ExplorePage
+    api_ts ..> ApiError : throws
+    NewTripPage ..> anycity_tsx : CitySearch
+    ItineraryPage ..> anycity_tsx : SourceBadge, PriceUnknown, Citations, LiveAttribution
+    anycity_tsx ..> import_progress_ts
+    anycity_tsx ..> flags_ts
+    anycity_tsx ..> api_ts
+    shell_tsx ..> session_tsx
+    NewTripPage ..> api_ts
+    GeneratePage ..> api_ts
+    ItineraryPage ..> api_ts
+    EditPage ..> api_ts
+    CostsPage ..> api_ts
+    VersionsPage ..> api_ts
+    SummaryPage ..> api_ts
+    ExplorePage ..> api_ts
+    GeneratePage ..> shell_tsx : useTrip
+    ItineraryPage ..> shell_tsx : useTrip
+```
+
+`SourceBadge`, `LiveAttribution` and the city search render nothing while `anyCityOn()` is false. Prices, totals, times and travel gaps are shown as the API returns them; no page computes them.
+
+### 6.2 Import progress state machine (`lib/import-progress.ts`, A2 §9.1)
+
+`ImportProgress` polls API-78 after 2, 3, 4 and then every 5 seconds (`pollDelay`) until `isTerminal`. `importView` maps the API status to what the traveller reads.
+
+```mermaid
+stateDiagram-v2
+    [*] --> running: resolveCity (API-77) returns queued or running
+    [*] --> ready: resolveCity returns completed
+    running --> running: poll API-78, status queued or running
+    running --> ready: status completed
+    running --> insufficient: status insufficient_data
+    running --> failed: status failed
+    running --> pollError: API-78 request fails
+    ready --> [*]: onReady, trip can be created
+    insufficient --> [*]: "Search" nearby city starts a new search
+    failed --> running: "Try again" resolves again
+    pollError --> running: "Try again" resolves again
+    note right of running
+        "Building your city: finding places…"
+    end note
+    note right of ready
+        "Ready: N places from OpenStreetMap"
+    end note
+    note right of insufficient
+        nearby city offered only if it differs from the city
+    end note
+    note right of failed
+        "The service is busy." added when failure_reason is rate_limited
+    end note
+```
+
+Unit tests: `apps/demo-web/tests/unit/import-progress.test.ts` (6 tests) cover the delays, the terminal states and each view.
+

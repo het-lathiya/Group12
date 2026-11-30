@@ -68,7 +68,7 @@ Stage 2 gated migration is distinct from the **implemented** Gemini → backup G
 | A completed import is not proof of a fully embedded index. | [RUN-107](../test-reports/live-local-2026-11-28b.md) left Kyoto partial; retrieval used lexical fallback. [N3 pause](../progress/parts/RUN-109B-N3-reembed-pause.md) stops repeated calls until the observed resume deadline. Full production demo-city counts are **pending staging window**. |
 | Guide-source failure and model citation selection can yield no guide citations. | IMD-218 permits imports without guides when the guide source fails. [N4](../test-reports/n4-diagnosis-2026-11-29.md) separately found supplied guides in the prompt but no emitted guide IDs; emitted place IDs were preserved. No guaranteed guide-use improvement is claimed. |
 | Prompt `itinerary_generate/v4` exists but is inactive. | IMD-220(e), [v4 result](../progress/parts/IMP-732-gemini-v4-result.md); v2 stays active. |
-| Prompt `itinerary_generate/v5` exists but is **not active**. | IMD-224; [v5 evaluation](../test-reports/prompt-v5-eval-2026-11-29.md) stopped before generation after incomplete embedding. Live valid/usable/citation improvement was not demonstrated; **v2 remains active**. |
+| Prompt `itinerary_generate/v5` is active from 30 November 2026; guide citations are measured in one city only. | IMD-224; RUN-111b [v5 evaluation](../test-reports/prompt-v5-eval-2026-11-29.md): Pushkar, 3/3 valid and usable, guide citations in 3/3 plans. Other cities are not measured; v2 is kept for rollback. |
 | Large-import deployment memory/CPU and responsiveness (G12) are unmeasured. | [Readiness G12](../test-reports/any-city-readiness.md#7-gap-list), owners Kirtan/Manal; **pending staging window**. |
 
 ## 4. Open HUMAN and data items
@@ -114,3 +114,25 @@ Gemini/Groq status, attribution/User-Agent/configuration review and production s
 **pending staging window**. The [planned 1 December window](../guides/deployment.md#82-deploy-window-of-1-december-2026-imp-801)
 is not an observed result. [SG-7](../progress/gates.md#sg-7-gate-decision) is pre-close/not
 passed, no tag is created, and [RC1](../acceptance/rc1.md) keeps per-scenario staging results open.
+
+## 7. Final frontend `apps/demo-web`: what `apps/web` had that it does not (IMD-225, RUN-122A)
+
+`apps/demo-web` became the deployed frontend on 30 November 2026 ([03 §9](03-system-design.md#9-web-tier-the-final-frontend-appsdemo-web-imd-225)). Both apps have the same routes (landing, sign-in, sign-up, dashboard, profile, trips/new and the seven trip pages). This list compares their components and code at `e9424c9`; `apps/web` stays in the repository as the tested reference and the rollback target.
+
+| Missing in `apps/demo-web` | In `apps/web` | Effect |
+| --- | --- | --- |
+| Must-visit places step in the trip wizard | `components/trips/PlacesStep.tsx` (up to 10 places, `must_visit_place_ids`) | The wizard has four steps (Where, When & who, Your vibe, Review); places are added after generation from Explore or the itinerary picks |
+| Swap a stop for an alternative | `components/itinerary/AlternativesDialog.tsx` (API-29, `alternatives` switch) | Not offered; the landing page text "swap any place for an alternative" describes a feature this app lacks |
+| "Go to item" from a finding | `components/itinerary/WarningsPanel.tsx` | Findings show in **Plan checks** and on each stop, without the jump link |
+| "AI-written" badge on each note | `components/labels/AiBadge.tsx` | One plan-level chip instead: **AI plan • provider** or **Rule-based plan** |
+| Destination tier badge on trip pages | `components/labels/TierBadge.tsx` | The **Curated / Live data** chip appears only in city search results; live stops carry **OpenStreetMap** badges |
+| "Known costs only: N stops have no price" line | `components/costs/CostBreakdown.tsx` | Each live stop shows **Price unknown**; the cost page has no count of unpriced stops |
+| Confirm dialog before removing a stop | `components/states/ConfirmDialog.tsx` | Removal is immediate with an **Undo** toast |
+| Map list fallback component | `components/map/MapListFallback.tsx` | The day list stays beside the map, but there is no separate fallback when tiles fail |
+| Generated API types and the stack libraries | openapi-typescript + openapi-fetch, TanStack Query, react-hook-form + zod, shadcn/ui, dnd-kit, MapLibre GL + OpenFreeMap | `lib/api.ts` types are hand-copied from `contracts/` and can drift; `make openapi-check` does not cover them. The map draws `tile.openstreetmap.org` raster tiles |
+| Test depth | 14 Playwright spec files (keyboard, ownership, provider failure, map, reopen, edits and more), 51 Vitest files | 5 Playwright tests in 2 spec files and 18 unit tests; keyboard, ownership and provider-failure journeys are tested only on `apps/web` |
+
+### 7.1 Groq reliability
+
+Groq is the optional third step of the chain (IMD-223). It is tested offline with recorded responses; the live probe was intermittent: one reproduction valid and usable, a later probe HTTP 400 ([contract record](../progress/parts/IMD-223-groq-contract.md)). No reliable live Groq plan is claimed; when Groq fails, the traveller gets the labelled rule-based plan.
+

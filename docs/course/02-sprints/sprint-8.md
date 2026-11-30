@@ -224,3 +224,69 @@ Also in the Sprint 8 week:
 - Prompt templates `itinerary_generate/v4` (IMP-727) and `/v5` (IMD-224) exist and are inactive; v2 stays active.
 - On the web side: `CitySearch`, `ImportProgress`, `TierBadge` and `LiveAttribution` (IMP-728, IMP-729), plus OpenStreetMap source badges in the existing `SourceBadge` (IMP-309).
 - The E2E spec `live-city.spec.ts` (IMP-730).
+
+## Integration runs RUN-097 to RUN-121 (25 to 30 November 2026)
+
+Merged pull requests, from `gh pr list --state merged` (RUN-122A). RUN numbers without a row have no merged pull request.
+
+| Date | PR | Run | Work |
+| --- | --- | --- | --- |
+| 28 Nov | #302, #303 | RUN-099, RUN-098 | Course documents A and B (IMD-221) |
+| 28 Nov | #304, #305 | RUN-100, RUN-103 | Gemini backup model (IMD-222), AWS wiring, traceability A2 |
+| 28 Nov | #306 | RUN-102 | Course slides, contribution document, submission ZIP builder |
+| 28 Nov | #307 | RUN-104 | Local live any-city check: defects D1–D7 |
+| 28 Nov | #308, #309, #310 | RUN-105C, RUN-105A, RUN-105B | D1–D7 fixes: embedding pacing, current ORS endpoint, Next.js upgrade, import retry, Overpass backoff, nearby suggestion |
+| 28 Nov | #311 | RUN-108 | Groq second provider (IMD-223) |
+| 28 Nov | #312 | RUN-107 | Live re-check after D1–D7: findings N1–N4 |
+| 29 Nov | #313, #314, #315 | RUN-109A, RUN-109B, RUN-110B | N1–N4 fixes and the N4 live citation diagnosis |
+| 29 Nov | #316, #317 | RUN-110A, RUN-111 | Deploy preparation; prompt v5 (not activated on 29 Nov) |
+| 29 Nov | #318, #319 | RUN-113, RUN-112 | Demo pack; main readiness before staging |
+| 29 Nov | #320, #321 | RUN-114A, RUN-114B | Tests force MOCK (N5); SG-7 pre-close, sprint records |
+| 30 Nov | #322 | RUN-111b | Prompt v5 live gate met (3/3 Pushkar) and activated (IMD-224); Groq probe |
+| 30 Nov | #323, #324 | RUN-117A, RUN-117B | Main E2E fix, v5 in templates, route-cache deadlock skip (#323); Groq schema fix (#324) |
+| 30 Nov | #325 | RUN-119 | Team's final frontend added as `apps/demo-web` |
+| 30 Nov | #326 | RUN-120A | Deploy switch `<ENV>_WEB_APP_DIR`; decision IMD-225 |
+| 30 Nov | #327 | RUN-120B | `apps/demo-web` any-city screens, 18 unit tests, 5 E2E tests with axe, CI job |
+| 30 Nov | #328 | RUN-121 | Live import no longer conflicts with a curated Wikivoyage guide source |
+
+## Sequence diagram: the any-city flow through `apps/demo-web`
+
+```mermaid
+sequenceDiagram
+    participant U as Traveller
+    participant NT as trips/new (CitySearch, ImportProgress)
+    participant GP as trips/[tripId]/generate
+    participant IP as trips/[tripId]/itinerary
+    participant RW as next.config.ts rewrite
+    participant API as FastAPI /api/v1
+    U->>NT: type in "Search any city, town or village", Enter
+    NT->>RW: GET /api/v1/destinations/search?q= (API-76)
+    RW->>API: same path at API_ORIGIN
+    API-->>NT: results with "Curated" or "Live data" tier
+    U->>NT: choose a live result
+    NT->>API: POST /destinations/resolve {osm_ref} (API-77)
+    API-->>NT: LiveDestination, import queued
+    loop pollDelay 2, 3, 4, then 5 s until isTerminal
+        NT->>API: GET /destinations/{id}/import (API-78)
+        API-->>NT: status
+    end
+    NT-->>U: "Ready: N places from OpenStreetMap"
+    U->>NT: When and who, Your vibe, Review, "Create & generate"
+    NT->>API: POST /trips (API-07), PUT /trips/{id}/preferences
+    NT->>GP: navigate
+    GP->>API: POST /trips/{id}/generations (API-22)
+    loop until completed or failed
+        GP->>API: GET /generations/{gid} (API-23)
+    end
+    alt outcome fallback_rule_based
+        GP-->>U: "The AI was unavailable, so a rule-based plan was made."
+    else model or model_repaired
+        GP-->>U: "Validated and saved."
+    end
+    GP->>IP: navigate
+    IP->>API: GET /trips/{id}/itinerary (API-24), GET /destinations/{id} (API-79)
+    IP-->>U: chip "AI plan • provider" or "Rule-based plan", "OpenStreetMap" badges, "Price unknown", Sources, "Data sources" footer
+```
+
+Every request carries the Supabase bearer token from `lib/api.ts`. The CI job `demo-web` runs this flow against the MOCK API with `LIVE_DATA_PROVIDER=FAKE` (`e2e/any-city.spec.ts`).
+

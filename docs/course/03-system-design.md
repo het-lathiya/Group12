@@ -11,7 +11,7 @@
 
 The system is a modular monolith with two deployable containers:
 
-- **Web**: a Next.js App Router application in `apps/web`. It serves pages, holds no secret and never computes prices, totals, times or travel gaps (CLAUDE.md §4 rule 5).
+- **Web**: a Next.js App Router application. The final deployed frontend is `apps/demo-web` (IMD-225, the team's design); `apps/web` is kept as the tested reference. The deploy workflows build the directory named by `<ENV>_WEB_APP_DIR` (default `apps/web`). Either app serves pages, holds no secret and never computes prices, totals, times or travel gaps (CLAUDE.md §4 rule 5). §9 describes the `apps/demo-web` tier.
 - **API**: a FastAPI application in `apps/api`. It is the only component that reaches the database, the AI provider, routing and the live-data providers.
 
 Supabase Auth is used for sign-in only (IMD-100, IMD-101). Data lives in PostgreSQL 16 with pgvector: Amazon RDS in staging and production, and the Supabase CLI stack locally (IMD-115).
@@ -81,7 +81,8 @@ flowchart LR
 
 | Component | Code or resource | Notes |
 | --- | --- | --- |
-| Web | `apps/web/app/`, `apps/web/components/`, `apps/web/lib/api/client.ts` (openapi-fetch over the generated `schema.d.ts`) | Only the four `NEXT_PUBLIC_*` values reach the browser |
+| Web (final, IMD-225) | `apps/demo-web/app/`, `apps/demo-web/components/`, `apps/demo-web/lib/api.ts` (typed `fetch` client); built when `<ENV>_WEB_APP_DIR=apps/demo-web` | Same-origin `/api/*` and `/health/*` rewritten to `API_ORIGIN` (`next.config.ts`); only `NEXT_PUBLIC_*` values reach the browser |
+| Web (reference) | `apps/web/app/`, `apps/web/components/`, `apps/web/lib/api/client.ts` (openapi-fetch over the generated `schema.d.ts`) | Default when the variable is unset; rollback target |
 | API | `apps/api/app/main.py` `create_app()`; routers mounted under `/api/v1` with the `current_user` dependency | `/health` (API-01) and `/health/ready` (API-02) are outside the prefix |
 | Database | Migrations `0001_helpers` to `0008_live_destinations` in `apps/api/migrations/sql/` | 17 tables; `0008` adds live columns to `destinations` only (A2 §4) |
 | Auth | `app/auth/tokens.py` `TokenVerifier`, `app/auth/deps.py` `current_user` | JWKS on hosted Supabase (IMD-123); the user ID comes only from the verified token |
@@ -257,3 +258,63 @@ sequenceDiagram
 ## 8. Where the built system differs from the design
 
 [architecture.md §11](../architecture.md) lists 13 differences between the documented design and the built system, A-01 to A-13. Any-city mode adds one fact. Whether production runs with the switch ON is decided at IMP-801 by the IMD-220 conditions. That result is not recorded at `77e52ba`.
+
+## 9. Web tier: the final frontend `apps/demo-web` (IMD-225)
+
+`apps/demo-web` is a Next.js 16 App Router app (React 19, Tailwind CSS 4, `motion`, `@supabase/supabase-js`). It calls the same API as `apps/web` and adds no endpoint. The browser only calls same-origin `/api/v1/...`; `next.config.ts` rewrites `/api/*` and `/health/*` to `API_ORIGIN`, so the API's `ALLOWED_ORIGINS` is unchanged. Trip pages read the trip id from the address bar (`lib/session.tsx` `useTripId`).
+
+```mermaid
+flowchart LR
+    subgraph pages["app/ (routes)"]
+        landing["/ landing"]
+        signin["/sign-in, /sign-up"]
+        dash["(app)/dashboard"]
+        prof["(app)/profile"]
+        newtrip["(app)/trips/new"]
+        subgraph trip["(app)/trips/[tripId]/"]
+            gen[generate]
+            itin[itinerary]
+            exp[explore]
+            edit[edit]
+            costs[costs]
+            vers[versions]
+            summ[summary]
+        end
+    end
+    subgraph comps["components/"]
+        shell["shell.tsx<br/>AuthGate, TripShell"]
+        auth["auth.tsx"]
+        anycity["anycity.tsx<br/>CitySearch, ImportProgress,<br/>SourceBadge, PriceUnknown,<br/>LiveAttribution, Citations"]
+        ui["ui.tsx, states.tsx, fx.tsx, map.tsx"]
+    end
+    subgraph lib["lib/"]
+        api["api.ts<br/>api.*, call(), ApiError"]
+        sess["session.tsx<br/>useSession, useTripId, useLoad"]
+        ip["import-progress.ts<br/>importView, pollDelay"]
+        flags["flags.ts<br/>anyCityOn"]
+    end
+    supa[Supabase Auth]
+    proxy["next.config.ts rewrite<br/>/api/* → API_ORIGIN"]
+    apiS[FastAPI /api/v1]
+    signin --> auth --> supa
+    dash --> shell
+    trip --> shell
+    newtrip --> anycity
+    itin --> anycity
+    anycity --> ip
+    anycity --> flags
+    shell --> sess
+    pages --> api
+    anycity --> api
+    sess --> api
+    api -->|Bearer token from Supabase session| proxy --> apiS
+```
+
+| Concern | `apps/demo-web` | Notes |
+| --- | --- | --- |
+| API access | `lib/api.ts`: one `call()` adds `Authorization: Bearer` and `X-Request-ID`, maps the §6.3 error envelope to `ApiError`, retries once after a session refresh | Types are hand-copied from `contracts/openapi.v1.json` and `openapi.any-city.v1.json`, not generated |
+| Any-city switch | `lib/flags.ts` `anyCityOn`: ON only when `NEXT_PUBLIC_FEATURES_DISABLED` holds `!any_city_mode` (same rule as `apps/web`, A2 §3.1) | OFF hides the city search, source badges and the attribution footer |
+| Deployment | `apps/demo-web/Dockerfile` (`node:22-slim`, `next start`, port 3000); deploy workflows pick it with `<ENV>_WEB_APP_DIR` and pass `API_ORIGIN` and `NEXT_PUBLIC_API_BASE_URL=/api/v1` | [deployment guide](../guides/deployment.md); rollback unsets the variable |
+| Map | `components/map.tsx` draws OpenStreetMap raster tiles itself | `apps/web` uses MapLibre GL with OpenFreeMap |
+| Tests | 18 Vitest unit tests (`tests/unit/`), 5 Playwright tests with axe (`e2e/`), CI job `demo-web` | `apps/web` keeps its larger suite |
+
