@@ -277,7 +277,7 @@ def test_live_requests_tc_481_v4_meta_keeps_gr_2_and_io_2_and_is_not_active() ->
 
     assert (meta.template_id, meta.version) == (TEMPLATE, "v4")
     assert (meta.input_schema_version, meta.output_schema_version) == ("gr-2", "io-2")
-    assert registry.load(TEMPLATE).version == "v2"  # PROMPT_TEMPLATE_VERSION default (IMD-200)
+    assert registry.load(TEMPLATE).version == "v5"  # PROMPT_TEMPLATE_VERSION default (IMD-224)
 
 
 # ---------- TC-481: live passages are quoted data with source-prefixed titles ----------

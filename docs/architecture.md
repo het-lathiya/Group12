@@ -219,7 +219,7 @@ Arrows point to the callee and show the main service calls; the binding rule is 
 
 ### 3.3 AI provider layer
 
-`ModelProvider` (`app/ai/providers/base.py`) has the operations `generate_itinerary` and `embed_texts` (A1 §6.5). Adapters: `gemini.py` (the only `google-genai` import), `mock.py` (deterministic scenarios and `mock-embed-v1` embeddings) and `finetuned.py` (Stage 1 stub). Only `app/ai/factory.py` imports a concrete adapter, selected by `AI_PROVIDER`. `app/ai/breaker.py` opens the generation circuit breaker after 5 consecutive failures (IMD-146); embedding calls neither use nor open it (IMD-112). Prompt templates live in `app/ai/prompts/templates/itinerary_generate/` (`v1`, `v2`, `v3`); the active version is `PROMPT_TEMPLATE_VERSION`, `v2` in `app/core/config.py` and in the staging template (v3 is not activated, IMD-200).
+`ModelProvider` (`app/ai/providers/base.py`) has the operations `generate_itinerary` and `embed_texts` (A1 §6.5). Adapters: `gemini.py` (the only `google-genai` import), `mock.py` (deterministic scenarios and `mock-embed-v1` embeddings) and `finetuned.py` (Stage 1 stub). Only `app/ai/factory.py` imports a concrete adapter, selected by `AI_PROVIDER`. `app/ai/breaker.py` opens the generation circuit breaker after 5 consecutive failures (IMD-146); embedding calls neither use nor open it (IMD-112). Prompt templates live in `app/ai/prompts/templates/itinerary_generate/` (`v1`, `v2`, `v3`); the active version is `PROMPT_TEMPLATE_VERSION`: `v5` in `app/core/config.py` (IMD-224, v2 kept for rollback), `v2` in the staging template until it is changed (v3 is not activated, IMD-200).
 
 ## 4. Frontend
 

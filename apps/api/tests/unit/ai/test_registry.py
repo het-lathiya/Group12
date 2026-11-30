@@ -106,7 +106,7 @@ def test_prompt_lookup_never_builds_a_path_from_its_arguments(template_id: str) 
 def test_prompt_version_defaults_to_prompt_template_version(
     clean_settings_env: pytest.MonkeyPatch,
 ) -> None:
-    assert registry.load("itinerary_generate").version == "v2"  # the Settings default
+    assert registry.load("itinerary_generate").version == "v5"  # the Settings default (IMD-224)
 
     clean_settings_env.setenv("PROMPT_TEMPLATE_VERSION", "v1")
     get_settings.cache_clear()

@@ -296,7 +296,7 @@ async def test_tc_012_tc_151_the_record_names_provider_model_template_and_mappin
     generation_id = (await start(api_client, auth_user, trip)).json()["id"]
     done = await poll(api_client, auth_user, generation_id, submitted, sessions)
 
-    assert (done["provider"], done["model_id"], done["prompt_version"]) == ("MOCK", "mock-v1", "v2")
+    assert (done["provider"], done["model_id"], done["prompt_version"]) == ("MOCK", "mock-v1", "v5")
     # No index in this test, so retrieval falls back; API-23 says so (A1 §6.12).
     assert done["retrieval_mode"] == "lexical_fallback"
     assert done["embedding_model_id"] == "mock-embed-v1"
@@ -307,7 +307,7 @@ async def test_tc_012_tc_151_the_record_names_provider_model_template_and_mappin
         "MOCK",
         "mock-v1",
         "itinerary_generate",
-        "v2",
+        "v5",
     )
     assert (row.mapping_version, row.adapter_version) == ("pm-2", "mock-1")
     assert row.generation_settings == {

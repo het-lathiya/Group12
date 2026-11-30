@@ -24,7 +24,7 @@ class GuideCitationMock(MockProvider):
         self, request: GenerationRequest
     ) -> ProviderResult[ItineraryOutput]:
         assert isinstance(request, GroundedGenerationRequest)
-        assert request.prompt_version == "v2"
+        assert request.prompt_version == "v5"  # the active default (IMD-224)
         self.requests.append(request)
         self.prompts.append(
             registry.render(request.prompt_template_id, request.prompt_version, request)
