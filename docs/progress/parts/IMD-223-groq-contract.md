@@ -67,3 +67,85 @@ attempted (one injected failure) before the existing chain called Groq. The key 
 Result: the chain Gemini unavailable → Groq → one repair → labelled rule-based plan works live.
 Groq's answer did not pass io-2 validation for this request. Machine record:
 `eval/results/run111b-live-v5/run.json` (`groq_probe`).
+
+## RUN-117B — strict wire and repair follow-up, 30 November 2026
+
+- Owner: Nidhi Chauhan. Base: `70e88ba`. Branch: `fix/groq-schema`. **0 points.**
+- Production changes are confined to `apps/api/app/ai/providers/groq.py`; io-1, io-2,
+  versioned prompts, API contracts, provider order and the pipeline's one-repair count are unchanged.
+
+### Captured failure and limits of the diagnosis
+
+Exactly **two direct live adapter calls** used `openai/gpt-oss-20b`, prompt v5 and the same
+synthetic two-day `fixtures.ai` trip/three-place shortlist with two SAMPLE context passages.
+Each call disabled normal transport retries and made one HTTP request. No Docker, database,
+Gemini generation or embedding call was used. Raw responses and the driver are private files
+outside the repository; committed recordings contain only fixture data and sanitised responses.
+
+| Probe | UTC time | HTTP / valid io-2 / usable | Latency | Observation |
+| --- | --- | --- | --- | --- |
+| Before changes | 2026-11-30 09:21:30 | 200 / yes / yes | 2,440 ms adapter; 2,562 ms driver wall | Six raw items; existing duplicate filtering retained three items across two days. Offline evaluation marks the recorded plan usable, with three duplicates reported. This call did not reproduce RUN-111b. |
+| Authorised post-change probe, before final wire inlining | 2026-11-30 09:44:10 | 400 / no / no | 2,627 ms driver wall; no ProviderResult latency | `json_validate_failed`, mapped to `ProviderInvalidOutput(schema_violation)`. Groq supplied malformed text in `error.failed_generation`. No additional live call or live repair was made. |
+
+**Observed cause of this reproduced failure:** the generated JSON omitted the opening object
+delimiter for the second day (intended location `$.days[1]`). `json.loads` reports
+**`Expecting ',' delimiter`, line 1, column 558, offset 557**. It is a JSON syntax failure,
+not an identified Pydantic field violation: no io-2 validation can run on that text. The
+RUN-111b record contains no raw response/field reason, so its exact cause cannot be equated
+with this capture merely because both use `schema_violation`.
+
+### Adapter changes
+
+- Inline non-recursive local definitions in the wire schema: each day/item array carries
+  its closed object grammar directly. Preserve types, enums, nullable summary, numeric,
+  string and array constraints; remove defaults/definition references only in the adapter.
+  Literal `const` values become single-value enums. Canonical schemas are not modified.
+  This is compatibility hardening; the captures do **not** establish that references are
+  unsupported by Groq or caused the vendor's malformed JSON.
+- Keep value-free Pydantic diagnostics: trusted field path plus error code, with unknown
+  field names masked. Do not include output values, vendor text or validation context in
+  exceptions. This avoids discarding the field reason if a future response fails locally.
+- A repair may retry **one HTTP 429** when a finite, non-negative `retry-after` delay fits
+  inside its existing 25-second allowance. Reuse the same repair body and reduce the next
+  request timeout by time spent waiting. Missing/invalid/too-long headers, a second 429,
+  and other repair errors still end through the existing failure/rule-based path. This is
+  a transport retry within one model repair, not another pipeline repair or cap charge.
+
+Official sources checked 30 November:
+[Groq structured outputs](https://console.groq.com/docs/structured-outputs) documents strict
+required fields, closed objects, nullable unions and enums, including GPT-OSS 20B support.
+It does not publish numeric nesting/enum-size caps on that page; no other provider's limits
+are assumed here. Our io-2 wire has three object levels and three slot-type enum values.
+[Groq rate-limit headers](https://console.groq.com/docs/rate-limits) defines `retry-after`
+in seconds on 429 responses. Final wire inlining and repair recovery are **not live-verified**
+after the two-call allowance was used; no successful post-final-fix live result is claimed.
+
+### Recorded tests and checks
+
+- `live_io2_2026_11_30.json`: the actual pre-change success, synthetic request, aliased provider
+  ID and usage. It is validated by the real adapter, reference checks and existing offline evaluation.
+- `live_invalid_json_2026_11_30.json`: the actual HTTP 400 and unchanged failed-generation text.
+  Recovery replay uses that capture, an explicitly **scripted** 429/2.5-second header and the
+  real success capture. It proves one bounded repair can recover to valid io-2 offline;
+  it does not claim that sequence happened live.
+- The repair regressions first gave `2 failed, 8 passed, 30 deselected`; they failed because
+  the old repair path made no retry. The missing-settings test now uses the existing
+  `clean_settings_env` fixture so copied local credentials cannot satisfy its missing-key case.
+
+| Final check | Result |
+| --- | --- |
+| `pytest tests/unit/ai tests/unit/generation/test_provider_chain.py tests/contract -m 'not live' -q` | `549 passed, 2 deselected, 1 warning in 50.25s` |
+| Updated recorded-response replay file | `3 passed`; both actual responses remain unchanged apart from documented sanitisation. |
+| `ruff check .` / `ruff format --check .` (API) | `All checks passed!`; `285 files already formatted` |
+| `mypy app` | `Success: no issues found in 140 source files` |
+| `make imports` | `Contracts: 8 kept, 0 broken.` |
+| `make openapi-check` | `contracts/, apps/web/lib/api/schema.d.ts and apps/web/lib/api/any-city-schema.d.ts are up to date` |
+
+The warning is the existing Starlette/httpx TestClient deprecation. Normal input/output
+validation, value limits, provider errors and one pipeline repair remain covered; no Docker
+or database was used by these targeted checks. No contract, prompt, environment example or
+dependency manifest changed. Commit attribution and PR checks are checked before hand-off.
+
+**Live status:** before yes/yes; authorised post-change probe no/no. Final inlined wire and
+bounded recovery require a later authorised live check. The original RUN-111b field reason
+remains unrecorded, and no successful fix is inferred from an offline replay.

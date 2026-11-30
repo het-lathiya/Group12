@@ -1,0 +1,16 @@
+{
+  "recorded_at": "2026-11-30T09:44:10.866180+00:00",
+  "provenance": "Second and final authorised live adapter call on the same SAMPLE request. Exact failed-generation text retained; no credentials, user data, request headers or vendor trace IDs.",
+  "http_status": 400,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "error": {
+      "message": "Failed to generate JSON. Please adjust your prompt. See 'failed_generation' for more details.",
+      "type": "invalid_request_error",
+      "code": "json_validate_failed",
+      "failed_generation": "{\"days\":[{\"day_number\":1,\"theme\":\"Morning fort visit & lunch\",\"items\":[{\"place_id\":\"00000000-0000-4000-8000-000000000001\",\"start_time\":\"09:00\",\"duration_min\":120,\"slot_type\":\"activity\",\"note\":\"Morning visit to historic fort.\",\"source_ids\":[\"10000000-0000-4000-8000-000000000002\",\"10000000-0000-4000-8000-000000000001\"]},{\"place_id\":\"00000000-0000-4000-8000-000000000005\",\"start_time\":\"12:00\",\"duration_min\":60,\"slot_type\":\"meal\",\"note\":\"Lunch at local thali house featuring street food.\",\"source_ids\":[\"10000000-0000-4000-8000-000000000001\"]}]},\"day_number\":2,\"theme\":\"Market & lunch\",\"items\":[{\"place_id\":\"00000000-0000-4000-8000-000000000004\",\"start_time\":\"09:00\",\"duration_min\":60,\"slot_type\":\"activity\",\"note\":\"Explore bustling local market.\",\"source_ids\":[\"10000000-0000-4000-8000-000000000001\"]},{\"place_id\":\"00000000-0000-4000-8000-000000000005\",\"start_time\":\"12:00\",\"duration_min\":60,\"slot_type\":\"meal\",\"note\":\"Lunch at local thali house featuring street food.\",\"source_ids\":[\"10000000-0000-4000-8000-000000000001\"]}]}]},\"summary\":\"Two‑day itinerary featuring a historic fort, a bustling market, and thali house lunch stops.\",\"assumptions\":[]}"
+    }
+  }
+}

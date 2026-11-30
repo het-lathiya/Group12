@@ -1,0 +1,180 @@
+{
+  "recorded_at": "2026-11-30T09:21:30.615465+00:00",
+  "provenance": "One live pre-change adapter call using fixtures.ai SAMPLE trip/place IDs and synthetic guide passages; this response was already valid before the change.",
+  "request": {
+    "input_schema_version": "gr-2",
+    "request_id": "6b0e0000-0000-4000-8000-000000000001",
+    "trip": {
+      "destination_id": "00000000-0000-4000-8000-0000000000d1",
+      "start_date": "2027-01-12",
+      "end_date": "2027-01-13",
+      "num_days": 2,
+      "travellers": {
+        "adults": 2,
+        "children": 0
+      },
+      "group_needs": [],
+      "budget": {
+        "amount": "12000.00",
+        "currency": "INR"
+      },
+      "contingency_pct": 10.0
+    },
+    "preferences": {
+      "interests": [
+        "sight",
+        "food"
+      ],
+      "pace": "balanced",
+      "budget_priority": "balanced",
+      "transport_pref": "local_transport",
+      "accommodation_type": "mid_range",
+      "step_free_required": false,
+      "notes_quoted": "We like old buildings and street food."
+    },
+    "must_visit_place_ids": [
+      "00000000-0000-4000-8000-000000000001"
+    ],
+    "shortlist": [
+      {
+        "place_id": "00000000-0000-4000-8000-000000000001",
+        "name": "Example Fort",
+        "category": "sight",
+        "tags": [
+          "sample"
+        ],
+        "lat": 12.305,
+        "lon": 76.655,
+        "typical_duration_min": 120,
+        "price_min": "0.00",
+        "price_max": "300.00",
+        "price_label": "estimate",
+        "hours_summary": "Tue 09:00-17:00; Wed 09:00-17:00",
+        "suitability": {
+          "step_free": true,
+          "child_friendly": null
+        }
+      },
+      {
+        "place_id": "00000000-0000-4000-8000-000000000004",
+        "name": "Example Market",
+        "category": "shopping",
+        "tags": [
+          "sample"
+        ],
+        "lat": 12.305,
+        "lon": 76.655,
+        "typical_duration_min": 60,
+        "price_min": "0.00",
+        "price_max": "300.00",
+        "price_label": "estimate",
+        "hours_summary": "Tue 09:00-17:00; Wed 09:00-17:00",
+        "suitability": {
+          "step_free": true,
+          "child_friendly": null
+        }
+      },
+      {
+        "place_id": "00000000-0000-4000-8000-000000000005",
+        "name": "Example Thali House",
+        "category": "food",
+        "tags": [
+          "sample"
+        ],
+        "lat": 12.305,
+        "lon": 76.655,
+        "typical_duration_min": 60,
+        "price_min": "0.00",
+        "price_max": "300.00",
+        "price_label": "estimate",
+        "hours_summary": "Tue 09:00-17:00; Wed 09:00-17:00",
+        "suitability": {
+          "step_free": true,
+          "child_friendly": null
+        }
+      }
+    ],
+    "day_hints": [
+      {
+        "day_number": 1,
+        "place_ids": [
+          "00000000-0000-4000-8000-000000000001",
+          "00000000-0000-4000-8000-000000000005"
+        ]
+      },
+      {
+        "day_number": 2,
+        "place_ids": [
+          "00000000-0000-4000-8000-000000000004"
+        ]
+      }
+    ],
+    "limits": {
+      "max_items_per_day": 5,
+      "max_active_minutes_per_day": 480,
+      "day_start": "09:00",
+      "day_end": "19:00",
+      "meal_slots": [
+        "lunch"
+      ]
+    },
+    "locked_items": [],
+    "scope": {
+      "kind": "full",
+      "day_number": null
+    },
+    "repair_context": null,
+    "prompt_template_id": "itinerary_generate",
+    "prompt_version": "v5",
+    "context_passages": [
+      {
+        "passage_id": "10000000-0000-4000-8000-000000000001",
+        "kind": "guide",
+        "title": "SAMPLE old-town guide",
+        "text": "Visit the fort in the morning and the market the next day. The sample thali house is a lunch stop.",
+        "place_id": null
+      },
+      {
+        "passage_id": "10000000-0000-4000-8000-000000000002",
+        "kind": "place",
+        "title": "SAMPLE fort record",
+        "text": "Example Fort is a sample sight from the closed shortlist.",
+        "place_id": "00000000-0000-4000-8000-000000000001"
+      }
+    ],
+    "retrieval": {
+      "mode": "lexical_fallback",
+      "embedding_model_id": null
+    }
+  },
+  "http_status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "id": "sample-run117b-groq-completion",
+    "model": "openai/gpt-oss-20b",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "{\"days\":[{\"day_number\":1,\"theme\":\"Historic Morning & Street Food\",\"items\":[{\"place_id\":\"00000000-0000-4000-8000-000000000001\",\"start_time\":\"09:00\",\"duration_min\":120,\"slot_type\":\"activity\",\"note\":\"Explore the historic fort early in the morning.\",\"source_ids\":[\"10000000-0000-4000-8000-000000000002\",\"10000000-0000-4000-8000-000000000001\"]},{\"place_id\":\"00000000-0000-4000-8000-000000000005\",\"start_time\":\"11:00\",\"duration_min\":60,\"slot_type\":\"meal\",\"note\":\"Enjoy local street food at the Thali House.\",\"source_ids\":[\"10000000-0000-4000-8000-000000000001\"]},{\"place_id\":\"00000000-0000-4000-8000-000000000005\",\"start_time\":\"12:00\",\"duration_min\":60,\"slot_type\":\"rest\",\"note\":\"Relax after lunch.\",\"source_ids\":[]}]},{\"day_number\":2,\"theme\":\"Market Exploration & Lunch\",\"items\":[{\"place_id\":\"00000000-0000-4000-8000-000000000004\",\"start_time\":\"09:00\",\"duration_min\":60,\"slot_type\":\"activity\",\"note\":\"Browse stalls at the bustling Example Market.\",\"source_ids\":[]},{\"place_id\":\"00000000-0000-4000-8000-000000000005\",\"start_time\":\"10:00\",\"duration_min\":60,\"slot_type\":\"meal\",\"note\":\"Taste street food again at Thali House.\",\"source_ids\":[\"10000000-0000-4000-8000-000000000001\"]},{\"place_id\":\"00000000-0000-4000-8000-000000000005\",\"start_time\":\"11:00\",\"duration_min\":60,\"slot_type\":\"rest\",\"note\":\"Unwind after shopping and lunch.\",\"source_ids\":[]}] }],\"summary\":\"A two‑day itinerary featuring a morning at the historic fort, lunch at the local thali house, a market visit, and rest periods.\",\"assumptions\":[\"The Thali House can host lunch twice within the day constraints.\"]}"
+        },
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "queue_time": 0.157361161,
+      "prompt_tokens": 2188,
+      "prompt_time": 0.13259297,
+      "completion_tokens": 1895,
+      "completion_time": 1.941725132,
+      "total_tokens": 4083,
+      "total_time": 2.074318102,
+      "completion_tokens_details": {
+        "reasoning_tokens": 1408
+      }
+    }
+  }
+}
