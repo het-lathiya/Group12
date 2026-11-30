@@ -1,12 +1,13 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
-import { Suspense, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useToast } from "@/components/fx";
 import { ErrorBox, Skeleton } from "@/components/states";
+import { CitySearch } from "@/components/anycity";
 import { Icon } from "@/components/ui";
-import { addLocalDays, api, destinationPhoto, formatApiError, localIsoDate, money } from "@/lib/api";
+import { addLocalDays, api, destinationPhoto, formatApiError, localIsoDate, money, type LiveDestination } from "@/lib/api";
 import { useLoad } from "@/lib/session";
 
 const interests = [["photo_camera", "Sights", "sight"], ["museum", "Museums", "museum"], ["forest", "Nature", "nature"], ["restaurant", "Food", "food"], ["shopping_bag", "Shopping", "shopping"], ["theater_comedy", "Entertainment", "entertainment"], ["temple_hindu", "Religious", "religious"], ["hiking", "Activities", "activity"]];
@@ -44,6 +45,7 @@ function NewTrip() {
   const [step, setStep] = useState(0);
   const [dir, setDir] = useState(1);
   const [destId, setDestId] = useState("");
+  const [liveDest, setLiveDest] = useState<LiveDestination | null>(null);
   const [search, setSearch] = useState("");
   const [notes, setNotes] = useState(q);
   const today = localIsoDate();
@@ -69,7 +71,10 @@ function NewTrip() {
   }, [list, q]);
 
   const effectiveDestId = destId || guessedDestId;
-  const dest = list.find((d) => d.id === effectiveDestId);
+  // A completed live city (any-city mode) is a destination too; its currency comes from the API (IMD-128).
+  const dest = list.find((d) => d.id === effectiveDestId)
+    ?? (liveDest && liveDest.destination_id === effectiveDestId ? { id: liveDest.destination_id, name: liveDest.name, currency: liveDest.currency } : undefined);
+  const onLiveReady = useCallback((live: LiveDestination) => { setLiveDest(live); setDestId(live.destination_id); }, []);
   const currency = dest?.currency ?? "INR";
   const bounds = budgetBounds(currency);
   const budget = budgetOverride && budgetOverride.currency === currency ? budgetOverride.value : bounds.defaultVal;
@@ -151,7 +156,7 @@ function NewTrip() {
               <div className="space-y-5">
                 <h2 className="text-xl font-bold">Where do you want to go?</h2>
                 <div className="relative"><Icon name="search" className="absolute left-4 top-3.5 text-coral" />
-                  <input autoFocus value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search destinations" className="input pl-11 !text-base" /></div>
+                  <input autoFocus value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search destinations" aria-label="Search curated destinations" className="input pl-11 !text-base" /></div>
                 {dests.error ? <ErrorBox error={dests.error} onRetry={dests.reload} /> : dests.loading ? (
                   <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-28" />)}</div>
                 ) : (
@@ -169,6 +174,7 @@ function NewTrip() {
                     {matches.length === 0 && <p className="col-span-full text-sm text-muted">No destination matches “{search}”. Available: {list.map((d) => d.name).join(", ")}.</p>}
                   </div>
                 )}
+                <CitySearch onReady={onLiveReady} onPickCurated={setDestId} />
                 <label className="block"><span className="label text-muted">Anything the AI should know? (optional)</span>
                   <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} maxLength={500} placeholder="e.g. We love old forts and street food, no early mornings" className="input mt-1.5 !h-auto py-3" /></label>
               </div>

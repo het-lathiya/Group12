@@ -54,7 +54,7 @@ export type Destination = { id: string; name: string; slug: string; region: stri
 export type Category = "sight" | "museum" | "nature" | "food" | "shopping" | "entertainment" | "religious" | "activity" | "stay";
 export type SourceLabel = "curated" | "estimate" | "unavailable";
 export type TravelLeg = { distance_m: number; minutes: number; mode: "walking" | "local_transport" | "car"; source: string };
-export type SourceRef = { title: string; source_name: string; url: string | null; kind: "place" | "guide" };
+export type SourceRef = { title: string; source_name: string; url: string | null; kind: "place" | "guide"; licence?: string | null; attribution_text?: string | null };
 export type Item = {
   id: string; position: number; start_time: string; end_time: string; duration_min: number;
   slot_type: "activity" | "meal" | "rest"; is_locked: boolean; must_visit: boolean;
@@ -85,11 +85,24 @@ export type Version = { id: string; version_no: number; kind: string; name: stri
 export type Place = {
   id: string; name: string; category: Category; lat: number; lon: number; typical_duration_min: number;
   price: { currency: string; min: string; max: string | null; label: SourceLabel } | null; price_label: SourceLabel;
-  tags: string[]; verification_status: string; suitability: { step_free: boolean | null; child_friendly: boolean | null; indoor: boolean | null };
+  tags: string[]; verification_status: string; source_name?: string | null; suitability: { step_free: boolean | null; child_friendly: boolean | null; indoor: boolean | null };
 };
 export type Profile = { id: string; email: string | null; display_name: string | null; home_country: string | null; preferred_currency: string | null; ai_notice_ack_at: string | null; default_preferences: Record<string, unknown> };
 export type Summary = { trip: Trip; days: Day[]; costs: CostSummary; unresolved_findings: Finding[]; generated_at: string };
 type Page<T> = { items: T[]; total: number; limit: number; offset: number };
+
+/* Any-city types (Amendment A2 §5), copied from contracts/openapi.any-city.v1.json. */
+export type DataTier = "curated" | "live";
+export type CityCandidate = { osm_ref: string; name: string; display_name: string; region: string | null; country_code: string; lat: number; lon: number; kind: "city" | "town" | "village" | "municipality"; destination_id: string | null; data_tier: DataTier | null };
+export type ImportStatus = "queued" | "running" | "completed" | "insufficient_data" | "failed";
+export type ImportState = {
+  status: ImportStatus; failure_reason: "provider_unavailable" | "rate_limited" | "timeout" | "internal" | null;
+  places_found: number | null; places_usable: number | null; nearby_city: string | null;
+  started_at: string | null; imported_at: string | null; expires_at: string | null;
+};
+export type LiveDestination = { destination_id: string; slug: string; name: string; region: string | null; country_code: string; timezone: string; currency: string; data_tier: "live"; import: ImportState };
+export type Attribution = { source_name: string; licence: string; attribution_text: string | null; url: string | null };
+export type DestinationDetail = Destination & { data_tier: DataTier; imported_at: string | null; attribution: Attribution[]; import: ImportState | null };
 
 /* ---------------- Errors ---------------- */
 export class ApiError extends Error {
@@ -200,6 +213,12 @@ export const api = {
   restoreVersion: (id: string, vid: string, plan_revision: number) => call<Itinerary>("POST", `/trips/${id}/versions/${vid}/restore`, { plan_revision }),
   summary: (id: string) => call<Summary>("GET", `/trips/${id}/summary`),
   duplicate: (id: string) => call<Trip>("POST", `/trips/${id}/duplicate`),
+
+  // API-76 to API-79: mounted only while the API's any_city_mode is ON (Amendment A2 §5).
+  searchCities: (text: string) => call<{ results: CityCandidate[] }>("GET", "/destinations/search" + q({ q: text.trim() })),
+  resolveCity: (osm_ref: string) => call<LiveDestination>("POST", "/destinations/resolve", { osm_ref }),
+  importStatus: (destinationId: string) => call<LiveDestination>("GET", `/destinations/${destinationId}/import`),
+  destination: (destinationId: string) => call<DestinationDetail>("GET", `/destinations/${destinationId}`),
 
   savedPlaces: (id: string) => call<Place[]>("GET", `/trips/${id}/saved-places`),
   savePlace: (id: string, pid: string) => call<void>("PUT", `/trips/${id}/saved-places/${pid}`),
