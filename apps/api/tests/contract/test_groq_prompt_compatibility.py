@@ -2,7 +2,7 @@
 
 import asyncio
 import json
-from typing import Any
+from typing import Any, Literal
 
 import pytest
 from fixtures.ai import sample_request
@@ -50,6 +50,8 @@ def test_strict_conversion_preserves_the_original_schema_and_its_limits(
 
     def check(node: Any) -> None:
         if isinstance(node, dict):
+            assert "$ref" not in node
+            assert "$defs" not in node
             if node.get("type") == "object":
                 assert node["additionalProperties"] is False
                 assert node["required"] == list(node["properties"])
@@ -60,11 +62,12 @@ def test_strict_conversion_preserves_the_original_schema_and_its_limits(
                 check(value)
 
     check(wire)
-    item = next(value for name, value in wire["$defs"].items() if name.endswith("ItemOutput"))
+    item = wire["properties"]["days"]["items"]["properties"]["items"]["items"]
     assert item["properties"]["duration_min"]["minimum"] == 15
     assert item["properties"]["duration_min"]["maximum"] == 480
     assert item["properties"]["note"]["maxLength"] == 200
     assert item["properties"]["start_time"]["pattern"]
+    assert item["properties"]["slot_type"]["enum"] == ["activity", "meal", "rest"]
 
 
 def test_json_object_mode_for_a_model_without_json_schema_support() -> None:
@@ -85,3 +88,16 @@ def test_best_effort_mode_is_selected_for_the_documented_non_strict_model() -> N
     format_ = json.loads(calls.requests[0].content)["response_format"]
     assert format_["type"] == "json_schema"
     assert format_["json_schema"]["strict"] is False
+
+
+def test_single_value_literals_use_enum_without_changing_the_original_contract() -> None:
+    class TaggedOutput(ItineraryOutput):
+        kind: Literal["itinerary"]
+
+    original = TaggedOutput.model_json_schema()
+    schema = wire_schema(TaggedOutput)
+
+    assert original["properties"]["kind"]["const"] == "itinerary"
+    assert schema["properties"]["kind"]["enum"] == ["itinerary"]
+    assert "const" not in schema["properties"]["kind"]
+    assert TaggedOutput.model_json_schema() == original

@@ -106,6 +106,44 @@ def test_bad_response_envelope_is_invalid_json() -> None:
     assert len(calls.requests) == 1
 
 
+def test_schema_failure_names_the_trusted_field_and_reason_without_output_values() -> None:
+    body = completion()
+    output = json.loads(body["choices"][0]["message"]["content"])
+    output["days"][0]["items"][0]["note"] = "private-output-value " * 20
+    body["choices"][0]["message"]["content"] = json.dumps(output)
+    calls = Calls(httpx.Response(200, json=body))
+
+    with pytest.raises(ProviderInvalidOutput) as raised:
+        asyncio.run(calls.provider().generate_itinerary(sample_request()))
+
+    assert raised.value.kind == "schema_violation"
+    assert "days.0.items.0.note: string_too_long" in str(raised.value)
+    assert "private-output-value" not in str(raised.value)
+    assert raised.value.__cause__ is None
+
+
+def test_schema_failure_does_not_echo_an_untrusted_extra_field_name() -> None:
+    body = completion()
+    output = json.loads(body["choices"][0]["message"]["content"])
+    output["private-field-name"] = "private-output-value"
+    body["choices"][0]["message"]["content"] = json.dumps(output)
+    calls = Calls(httpx.Response(200, json=body))
+
+    with pytest.raises(ProviderInvalidOutput) as raised:
+        asyncio.run(calls.provider().generate_itinerary(sample_request()))
+
+    assert "<field>: extra_forbidden" in str(raised.value)
+    assert "private-field-name" not in str(raised.value)
+    assert "private-output-value" not in str(raised.value)
+
+
+def test_usage_schema_failure_is_identified_separately_from_itinerary_fields() -> None:
+    calls = Calls(httpx.Response(200, json=completion(usage={"prompt_tokens": -1})))
+
+    with pytest.raises(ProviderInvalidOutput, match="input_tokens: greater_than_equal"):
+        asyncio.run(calls.provider().generate_itinerary(sample_request()))
+
+
 def test_retry_after_cannot_outlive_the_allowance() -> None:
     calls = Calls(httpx.Response(429, headers={"retry-after": "120"}))
     with pytest.raises(ProviderRateLimited):
@@ -123,6 +161,52 @@ def test_repair_has_one_attempt_and_a_25_second_timeout() -> None:
         asyncio.run(calls.provider().generate_itinerary(request))
     assert len(calls.requests) == 1
     assert calls.requests[0].extensions["timeout"]["read"] <= 25
+
+
+def test_repair_retries_a_429_once_after_its_header_within_the_same_allowance() -> None:
+    calls = Calls(
+        httpx.Response(429, headers={"retry-after": "2.5"}),
+        httpx.Response(200, json=completion()),
+    )
+    request = sample_request().model_copy(
+        update={"repair_context": RepairContext(invalid_output="", findings=[])}
+    )
+
+    result = asyncio.run(calls.provider().generate_itinerary(request))
+
+    assert result.output.unknown_place_ids(request) == []
+    assert calls.delays == [2.5]
+    assert len(calls.requests) == 2
+    assert calls.requests[1].extensions["timeout"]["read"] == 22.5
+    assert calls.requests[0].content == calls.requests[1].content
+
+
+@pytest.mark.parametrize("retry_after", ["25", "120", "nan", "inf", "-1", "invalid", None])
+def test_repair_does_not_wait_without_a_valid_header_that_fits(retry_after: str | None) -> None:
+    headers = {"retry-after": retry_after} if retry_after is not None else {}
+    calls = Calls(httpx.Response(429, headers=headers))
+    request = sample_request().model_copy(
+        update={"repair_context": RepairContext(invalid_output="", findings=[])}
+    )
+
+    with pytest.raises(ProviderRateLimited):
+        asyncio.run(calls.provider().generate_itinerary(request))
+
+    assert calls.delays == []
+    assert len(calls.requests) == 1
+
+
+def test_repair_does_not_retry_a_second_429() -> None:
+    calls = Calls(httpx.Response(429, headers={"retry-after": "1"}))
+    request = sample_request().model_copy(
+        update={"repair_context": RepairContext(invalid_output="", findings=[])}
+    )
+
+    with pytest.raises(ProviderRateLimited):
+        asyncio.run(calls.provider().generate_itinerary(request))
+
+    assert calls.delays == [1]
+    assert len(calls.requests) == 2
 
 
 @pytest.mark.parametrize(
@@ -162,7 +246,9 @@ def test_absent_usage_stays_null() -> None:
     assert set(result.usage.model_dump().values()) == {None}
 
 
-def test_missing_direct_provider_settings_fail_without_a_network_call() -> None:
+def test_missing_direct_provider_settings_fail_without_a_network_call(
+    clean_settings_env: pytest.MonkeyPatch,
+) -> None:
     assert asyncio.run(GroqProvider(Settings()).health_check()).status == "down"
     with pytest.raises(ProviderAuthError, match="GROQ_API_KEY"):
         asyncio.run(GroqProvider(Settings()).generate_itinerary(sample_request()))

@@ -1,8 +1,8 @@
 """Groq chat completions through httpx (IMD-223); no vendor SDK or prompt changes.
 
 The wire schema alone adapts io-1/io-2 to Groq's strict subset. Pydantic and the pipeline still
-enforce the original contracts. Two transport attempts at most, one on repair; the pipeline
-also bounds a second-provider call by the generation allowance left after Gemini.
+enforce the original contracts. Two transport attempts at most; a repair retries only a 429
+with a Retry-After that fits. The pipeline also bounds calls by its remaining allowance.
 """
 
 import asyncio
@@ -15,7 +15,7 @@ from datetime import UTC, datetime
 from typing import Any, Final, Literal
 
 import httpx
-from pydantic import ValidationError
+from pydantic import BaseModel, ValidationError
 
 from app.ai.errors import (
     ProviderAuthError,
@@ -58,26 +58,49 @@ RETRYABLE: Final = (ProviderTimeout, ProviderRateLimited, ProviderUnavailable)
 def wire_schema(model: type[ItineraryOutput] = ItineraryOutput) -> dict[str, Any]:
     """Strict objects require every property; nullable fields retain their null union.
 
-    Remove defaults, which are annotations rather than output constraints. All original value,
-    length and count limits stay in this adapter's schema and in the unchanged output model.
+    Inline non-recursive definitions so each array item carries its object grammar directly.
+    Remove annotation defaults and express literals with enums. Original value, length and
+    count limits stay in the wire and the unchanged output model.
     """
+    original = model.model_json_schema()
+    definitions = original.get("$defs", {})
 
-    def convert(node: Any, names: bool = False) -> Any:
+    def convert(node: Any, names: bool = False, seen: frozenset[str] = frozenset()) -> Any:
         if isinstance(node, list):
-            return [convert(item) for item in node]
+            return [convert(item, seen=seen) for item in node]
         if not isinstance(node, dict):
             return node
+        if not names and "$ref" in node:
+            reference = node["$ref"]
+            prefix = "#/$defs/"
+            if (
+                not isinstance(reference, str)
+                or not reference.startswith(prefix)
+                or reference in seen
+            ):
+                raise ProviderBadRequest("Groq output schema needs a non-recursive local reference")
+            definition = definitions.get(reference.removeprefix(prefix))
+            if not isinstance(definition, dict):
+                raise ProviderBadRequest("Groq output schema has an unresolved reference")
+            node = definition | {key: value for key, value in node.items() if key != "$ref"}
+            seen = seen | {reference}
         kept = {
-            key: convert(value, not names and key in {"properties", "$defs"})
+            key: convert(value, not names and key == "properties", seen)
             for key, value in node.items()
-            if names or key not in {"default", "$schema", "$id"}
+            if names or key not in {"default", "$schema", "$id", "$defs"}
         }
-        if not names and kept.get("type") == "object":
-            kept["additionalProperties"] = False
-            kept["required"] = list(kept.get("properties", {}))
+        if not names:
+            if "const" in kept:
+                literal = kept.pop("const")
+                if "enum" in kept and literal not in kept["enum"]:
+                    raise ProviderBadRequest("Groq output schema has contradictory literals")
+                kept["enum"] = [literal]
+            if kept.get("type") == "object":
+                kept["additionalProperties"] = False
+                kept["required"] = list(kept.get("properties", {}))
         return kept
 
-    schema: dict[str, Any] = convert(model.model_json_schema())
+    schema: dict[str, Any] = convert(original)
     return schema
 
 
@@ -127,6 +150,30 @@ def map_status_error(response: httpx.Response) -> ProviderError:
     return ProviderBadRequest(f"Groq refused the request: HTTP {status}")
 
 
+def _invalid_schema(error: ValidationError, model: type[BaseModel]) -> ProviderInvalidOutput:
+    """Retain trusted field paths and error codes, never input values or unknown field names."""
+    fields: set[str] = set()
+
+    def collect(node: Any) -> None:
+        if isinstance(node, dict):
+            fields.update(node.get("properties", {}))
+            for value in node.values():
+                collect(value)
+        elif isinstance(node, list):
+            for value in node:
+                collect(value)
+
+    collect(model.model_json_schema())
+    details = []
+    for issue in error.errors(include_input=False, include_context=False, include_url=False)[:3]:
+        path = ".".join(
+            str(part) if isinstance(part, int) or part in fields else "<field>"
+            for part in issue["loc"]
+        )
+        details.append(f"{path or '<root>'}: {issue['type']}")
+    return ProviderInvalidOutput("schema_violation", "schema_violation: " + "; ".join(details))
+
+
 def parse_output(data: Any, model: type[ItineraryOutput]) -> tuple[ItineraryOutput, dict[str, Any]]:
     if not isinstance(data, dict):
         raise ProviderInvalidOutput("schema_violation")
@@ -150,8 +197,8 @@ def parse_output(data: Any, model: type[ItineraryOutput]) -> tuple[ItineraryOutp
         raise ProviderInvalidOutput("malformed_json") from None
     try:
         return model.model_validate(output), choice
-    except ValidationError:
-        raise ProviderInvalidOutput("schema_violation") from None
+    except ValidationError as exc:
+        raise _invalid_schema(exc, model) from None
 
 
 def _usage(data: dict[str, Any]) -> UsageMetadata:
@@ -166,8 +213,8 @@ def _usage(data: dict[str, Any]) -> UsageMetadata:
             thinking_tokens=details.get("reasoning_tokens"),
             total_tokens=usage.get("total_tokens"),
         )
-    except ValidationError:
-        raise ProviderInvalidOutput("schema_violation") from None
+    except ValidationError as exc:
+        raise _invalid_schema(exc, UsageMetadata) from None
 
 
 class GroqProvider:
@@ -259,7 +306,7 @@ class GroqProvider:
         allowance = REPAIR_TIME_ALLOWANCE_S if repair else GEMINI_TIME_ALLOWANCE_S
         deadline = self._clock() + allowance
         started = time.perf_counter()
-        attempts = 1 if repair else 1 + self._max_retries
+        attempts = 2 if repair else 1 + self._max_retries
         try:
             for attempt in range(attempts):
                 left = deadline - self._clock()
@@ -269,9 +316,14 @@ class GroqProvider:
                     response = await self._call_vendor(body, min(self._timeout_s, left))
                     break
                 except RETRYABLE as exc:
-                    delay = 2**attempt * random.uniform(0.75, 1.25)  # noqa: S311
-                    if isinstance(exc, ProviderRateLimited) and exc.retry_after_s is not None:
-                        delay = max(delay, exc.retry_after_s)
+                    if repair:
+                        if not isinstance(exc, ProviderRateLimited) or exc.retry_after_s is None:
+                            raise
+                        delay = exc.retry_after_s
+                    else:
+                        delay = 2**attempt * random.uniform(0.75, 1.25)  # noqa: S311
+                        if isinstance(exc, ProviderRateLimited) and exc.retry_after_s is not None:
+                            delay = max(delay, exc.retry_after_s)
                     if attempt + 1 == attempts or delay >= deadline - self._clock():
                         raise
                     await self._sleep(delay)
@@ -294,8 +346,8 @@ class GroqProvider:
         except ProviderError:
             self._last_state = "degraded"
             raise
-        except ValidationError:
-            raise ProviderInvalidOutput("schema_violation") from None
+        except ValidationError as exc:
+            raise _invalid_schema(exc, ProviderResult[ItineraryOutput]) from None
         self._last_state = "ok"
         return result
 
