@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { AnimatePresence, motion, Reorder, useDragControls } from "motion/react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Citations, LiveAttribution, PriceUnknown, SourceBadge, useLiveDestination } from "@/components/anycity";
 import { useToast } from "@/components/fx";
 import { TripMap } from "@/components/map";
@@ -42,7 +42,8 @@ export default function ItineraryPage() {
     mounted.current = true;
     return () => { mounted.current = false; };
   }, []);
-  useEffect(() => {
+  // Publish the loaded revision before a stop's edit controls can handle an interaction.
+  useLayoutEffect(() => {
     if (data) revRef.current = data.plan_revision;
   }, [data]);
   useEffect(() => { busyRef.current = busy; }, [busy]);
