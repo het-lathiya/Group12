@@ -16,6 +16,7 @@ from contextlib import AbstractAsyncContextManager
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any, Final, Literal
 from uuid import UUID
 
@@ -626,12 +627,26 @@ async def retrieve(
     )
 
 
-async def resolve_sources(session: AsyncSession, chunk_ids: Sequence[UUID]) -> dict[UUID, Row[Any]]:
+async def resolve_sources(session: AsyncSession, chunk_ids: Sequence[UUID]) -> dict[UUID, Any]:
     """The SourceRef fields of each chunk that still exists, by chunk ID, in one query (A1 §7.1)."""
     if not chunk_ids:
         return {}
     rows = await repository.source_rows(session, set(chunk_ids))
-    return {row.chunk_id: row for row in rows}
+    return {row.chunk_id: _page_attribution(row) for row in rows}
+
+
+def _page_attribution(row: Row[Any]) -> Any:
+    """A live guide shares its source row with curated guides (RUN-121), so its citation carries
+    its own page's A2 §9.3 text, from the document title as in API-79. Others are unchanged."""
+    if (
+        row.data_tier != "live"
+        or row.kind != "guide"
+        or row.source_name not in live_guides.SOURCE_URLS
+    ):
+        return row
+    page = live_guides.page_title(row.source_name, row.title)
+    text = live_guides.attribution_text(row.source_name, page or None)
+    return SimpleNamespace(**{**row._asdict(), "attribution_text": text})
 
 
 async def document_keys(session: AsyncSession, document_ids: Sequence[UUID]) -> dict[UUID, str]:

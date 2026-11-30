@@ -29,6 +29,7 @@ from app.ai.errors import ProviderRateLimited, ProviderUnavailable
 from app.ai.providers.mock import EMBED_MODEL_ID, MockProvider
 from app.core.config import Settings
 from app.db.models import DataSource, Destination, RagChunk, RagDocument
+from app.itinerary.schemas import SourceRef
 from app.livedata.factory import LiveProviders
 from app.livedata.providers.base import LiveDataTimeout, WikiSection
 from app.livedata.providers.fake import LIVETON, FakeGeocoder, FakeGuides, FakePlaces
@@ -490,3 +491,49 @@ async def test_d3_queued_chunks_give_lexical_until_the_re_embed_round_fills_them
     assert all(c.embedding is not None for c in await chunks(db_session, destination_id))
     full = await rag_service.retrieve(context, provider=embedder(), sessions=sessions)
     assert full.mode == "vector"
+
+
+async def test_run_121_live_import_next_to_a_curated_wikivoyage_source(
+    db_session: AsyncSession, sessions: Sessions
+) -> None:
+    """RUN-121: curated guides already created "Wikivoyage" with their own attribution text and
+    the same licence. The live import reuses that row instead of failing, and each live guide
+    citation (the itinerary read path) shows its own page's A2 §9.3 text."""
+    curated_text = 'Adapted from the Wikivoyage article "Ahmedabad", CC BY-SA 4.0'
+    curated = DataSource(
+        name="Wikivoyage",
+        source_type="other",
+        licence="CC BY-SA 4.0",
+        url="https://en.wikivoyage.org/wiki/Ahmedabad",
+        attribution_text=curated_text,
+    )
+    db_session.add(curated)
+    await db_session.flush()
+    destination_id = await queued(db_session)
+
+    assert await run(destination_id, sessions, StubGuides(RICH)) == "completed"
+
+    guides = await documents(db_session, destination_id, "guide")
+    voyage = [d for d in guides if d.title.startswith("Wikivoyage: ")]
+    assert len(voyage) == 2
+    assert all(d.is_active for d in guides)
+    assert {d.source_id for d in voyage} == {curated.id}
+    await db_session.refresh(curated)
+    assert curated.attribution_text == curated_text  # the curated row is left as it is
+
+    guide_chunks = [
+        c
+        for c in await chunks(db_session, destination_id)
+        if c.document_id in {d.id for d in guides}
+    ]
+    resolved = await rag_service.resolve_sources(db_session, [c.id for c in guide_chunks])
+    refs = [SourceRef.model_validate(row, from_attributes=True) for row in resolved.values()]
+    assert {(r.source_name, r.attribution_text) for r in refs} == {
+        (
+            name,
+            f"Guide text from {name} (Liveton (SAMPLE)), by its contributors, under CC BY-SA 4.0; "
+            "excerpts, some sections left out",
+        )
+        for name in ("Wikivoyage", "Wikipedia")
+    }
+    assert all(r.kind == "guide" and r.licence == "CC BY-SA 4.0" for r in refs)

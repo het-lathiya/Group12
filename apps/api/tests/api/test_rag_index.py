@@ -374,7 +374,7 @@ async def test_tc_448_a_stored_source_with_other_terms_is_a_gate_error(
 
 
 @pytest.mark.asyncio
-async def test_ensure_data_source_upserts_by_name_and_refuses_other_terms(
+async def test_ensure_data_source_upserts_by_name_and_refuses_another_licence(
     db_session: AsyncSession,
 ) -> None:
     def ensure(url: str, licence: str = "CC BY-SA 4.0", attribution: str = "Adapted.") -> Any:
@@ -388,8 +388,10 @@ async def test_ensure_data_source_upserts_by_name_and_refuses_other_terms(
     assert await count(db_session, DataSource, DataSource.name == "A source") == 1
     with pytest.raises(places_service.DataSourceConflictError):
         await ensure("https://example.org/one", licence="CC0")
-    with pytest.raises(places_service.DataSourceConflictError):
-        await ensure("https://example.org/one", attribution="Other.")
+    # RUN-121: the same licence with another attribution reuses the row and leaves it as it is.
+    assert await ensure("https://example.org/one", attribution="Other.") == first
+    row = (await db_session.scalars(select(DataSource).where(DataSource.name == "A source"))).one()
+    assert row.attribution_text == "Adapted."
 
 
 @pytest.mark.asyncio

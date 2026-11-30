@@ -9,6 +9,7 @@ claim and end state of a live destination, the shared OpenStreetMap source and t
 upserted and deactivated in the job's one transaction (section at the end of this file).
 """
 
+import logging
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date, datetime
@@ -26,9 +27,11 @@ from app.places import repository
 from app.places.schemas import Destination, PlaceOut, PlaceSummary
 from app.schemas.common import ErrorDetail, Page
 
+logger = logging.getLogger(__name__)
+
 
 class DataSourceConflictError(Exception):
-    """A source name already exists with another licence or attribution text (a gate error)."""
+    """A source name already exists with another licence (a gate error)."""
 
 
 async def list_destinations(session: AsyncSession) -> list[Destination]:
@@ -166,7 +169,9 @@ async def ensure_data_source(
     """The id of the source called ``name``, created if missing (A1 §5.1, §6.3).
 
     Several pages of one source share this row, and each page URL stays on its own document, so
-    an existing row is left as it is. Different terms raise ``DataSourceConflictError``.
+    an existing row is left as it is. The licence is the gate: another licence raises
+    ``DataSourceConflictError``. Another attribution text with the same licence reuses the row,
+    because the page attribution is per document (a live guide next to curated guides, RUN-121).
     """
     rows = await repository.data_sources_by_name(session, [name])
     if not rows:
@@ -180,9 +185,12 @@ async def ensure_data_source(
             attribution_text=attribution_text,
         )
         return row.id
-    if (rows[0].licence, rows[0].attribution_text) != (licence, attribution_text):
+    row = rows[0]
+    if row.licence != licence:
         raise DataSourceConflictError(name)
-    return rows[0].id
+    if row.attribution_text != attribution_text:
+        logger.info("data source %s reused: same licence, attribution kept per document", name)
+    return row.id
 
 
 # ---------- Live import store (Amendment A2 §6.2 steps 3, 4 and 6; IMP-725 job runner) ----------

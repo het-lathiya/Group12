@@ -52,6 +52,11 @@ def attribution_text(source_name: str, page_title: str | None = None) -> str:
     )
 
 
+def page_title(source_name: str, document_title: str) -> str:
+    """The page title in a live guide document title "<Source>: <page title> — <section>"."""
+    return document_title.removeprefix(f"{source_name}: ").rsplit(" — ", 1)[0].strip()
+
+
 def flagged(paragraph: str) -> bool:
     """True when a guide content check of ``app.rag.guides`` matches any line of the paragraph."""
     return any(

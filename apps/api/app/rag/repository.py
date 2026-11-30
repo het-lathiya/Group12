@@ -300,9 +300,11 @@ async def source_rows(session: AsyncSession, chunk_ids: Collection[UUID]) -> lis
             DataSource.attribution_text,
             func.coalesce(RagDocument.url, DataSource.url).label("url"),
             RagDocument.retrieved_on,
+            DestinationRow.data_tier,
         )
         .join(RagDocument, RagDocument.id == RagChunk.document_id)
         .join(DataSource, DataSource.id == RagDocument.source_id)
+        .join(DestinationRow, DestinationRow.id == RagDocument.destination_id)
         .where(RagChunk.id.in_(list(chunk_ids)))
     )
     return list(await session.execute(query))
