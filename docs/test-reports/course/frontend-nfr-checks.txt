@@ -1,0 +1,24 @@
+RUN-122B · Part 3 · Krrish Kamani · 0 points
+Source inspection at product revision d87fccc (lint-only comments over base e9424c9).
+The V8 development dependency is the only dependency addition in this run.
+
+Commands/evidence:
+- node -p 'require("./node_modules/next/package.json").version' (apps/demo-web)
+- npm audit --json > <temporary-dir>/demo-web-audit.json (apps/demo-web)
+- Python reads the API/config assignments and checks the tracked demo-web env file list
+- git show 1319aae -- apps/demo-web/app/globals.css (token before/after)
+- git show e255a52 -- apps/demo-web/package.json apps/demo-web/next.config.ts (patch/host change)
+
+npm audit exit: 1; the low findings are recorded, not silently repaired or treated as a clean audit.
+Source checks verify the named API/auth assignments; they are not a scan claiming that all
+external asset URLs have been removed. No raw key or real environment file was read.
+
+PASS source: API base and auth URL/key derive from NEXT_PUBLIC_*; server API origin derives from API_ORIGIN with a local development fallback
+Tracked demo-web env files: apps/demo-web/.env.example
+Installed Next.js: 16.4.5
+npm audit vulnerabilities: {"info":0,"low":2,"moderate":0,"high":0,"critical":0,"total":2}
+Affected package names: @supabase/auth-js, @supabase/supabase-js
+Next.js advisory in this report: false
+Contrast token muted: #64748b -> #57637a (git show 1319aae -- apps/demo-web/app/globals.css)
+Contrast token coral: #ff5a36 -> #c93816 (git show 1319aae -- apps/demo-web/app/globals.css)
+Contrast token mint: #059669 -> #047857 (git show 1319aae -- apps/demo-web/app/globals.css)

@@ -1,0 +1,16 @@
+RUN-122B · Part 3 · Krrish Kamani · 0 points
+
+Command: python3 /tmp/group12-r122b-evidence/check_links.py
+Scope: Markdown links in docs/course/05-unit-testing.md, 07-gui-testing.md and
+09-non-functional-testing.md, plus GitHub URLs in the final-frontend raw CI evidence.
+Local targets must exist. GitHub Actions run/job endpoints are read with gh api;
+job metadata must identify the run named in its URL. Repeated external links are deduplicated.
+
+Link check: 38 local references and 13 unique external links checked; 0 broken
+
+Command: git diff --check
+Result: exit 0, no output.
+
+Changed-file scope check: only apps/demo-web/, docs/course/05-*, 07-*, 09-* and
+reports under docs/test-reports/course/. No files owned by RUN-122A were changed.
+No Docker command, deployment or repository variable update was performed.

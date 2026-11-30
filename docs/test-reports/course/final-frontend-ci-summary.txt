@@ -1,0 +1,55 @@
+RUN-122B · Part 3 · Krrish Kamani · 0 points
+Final frontend browser and current reference-CI evidence.
+Logs were fetched from the linked GitHub Actions jobs during this run; ANSI styling was removed.
+Result lines retain the original job timestamps. Do not add repeated suites as independent cases.
+
+E2E 46416770340; workflow_dispatch; conclusion success; demo-web job success.
+Revision: a118b15ac77f34a4b8a0e024422580c32dc6b964
+https://github.com/het-lathiya/Group12/actions/runs/46416770340/job/141841366399
+2026-11-30T12:18:28.1886002Z Running 5 tests using 2 workers
+2026-11-30T12:18:35.6204923Z   ✓  2 e2e/any-city.spec.ts:43:3 › @live any-city mode › a city with too few places suggests a nearby city (5.0s)
+2026-11-30T12:18:35.6674877Z   ✓  3 e2e/smoke.spec.ts:6:1 › GET /health/ready is proxied to the API and is ready (30ms)
+2026-11-30T12:18:40.4772676Z   ✓  4 e2e/smoke.spec.ts:12:1 › landing page has no serious or critical axe violations (4.8s)
+2026-11-30T12:18:46.9927129Z   ✓  1 e2e/any-city.spec.ts:12:3 › @live any-city mode › search → import → completed → selected, then live labels and attribution on the itinerary (16.3s)
+2026-11-30T12:18:51.0584750Z   ✓  5 e2e/smoke.spec.ts:18:1 › sign in → dashboard → new trip with a curated city → generate → itinerary (10.6s)
+2026-11-30T12:18:51.1152355Z   5 passed (23.1s)
+
+E2E 46422938449; workflow_dispatch; conclusion success; demo-web job success.
+Revision: e9424c9be352dc67c53d273ec4503c029f2f7fd6
+https://github.com/het-lathiya/Group12/actions/runs/46422938449/job/141862490453
+2026-11-30T12:56:45.8739710Z Running 5 tests using 2 workers
+2026-11-30T12:56:52.5469846Z   ✓  2 e2e/any-city.spec.ts:43:3 › @live any-city mode › a city with too few places suggests a nearby city (5.6s)
+2026-11-30T12:56:52.6169134Z   ✓  3 e2e/smoke.spec.ts:6:1 › GET /health/ready is proxied to the API and is ready (46ms)
+2026-11-30T12:56:58.6390590Z   ✓  4 e2e/smoke.spec.ts:12:1 › landing page has no serious or critical axe violations (6.0s)
+2026-11-30T12:57:06.5090122Z   ✓  1 e2e/any-city.spec.ts:12:3 › @live any-city mode › search → import → completed → selected, then live labels and attribution on the itinerary (19.6s)
+2026-11-30T12:57:11.7947490Z   ✓  5 e2e/smoke.spec.ts:18:1 › sign in → dashboard → new trip with a curated city → generate → itinerary (13.1s)
+2026-11-30T12:57:11.8661014Z   5 passed (26.2s)
+
+These demo-web jobs use the CI-local stack, AI_PROVIDER=MOCK and LIVE_DATA_PROVIDER=FAKE,
+with any_city_mode ON. The @live title marker does not mean real provider access.
+The staging job was skipped in both runs. Axe rejects serious/critical findings with layout
+rules enabled; these results do not claim every page/state or a manual accessibility audit.
+
+Reference application/API CI at a118b15ac77f34a4b8a0e024422580c32dc6b964:
+https://github.com/het-lathiya/Group12/actions/runs/46420054968
+
+guards; conclusion success.
+https://github.com/het-lathiya/Group12/actions/runs/46420054968/job/141852593097
+2026-11-30T12:35:18.2684892Z 12:35PM INF 570 commits scanned.
+2026-11-30T12:35:18.2685813Z 12:35PM INF no leaks found
+
+api; conclusion success.
+https://github.com/het-lathiya/Group12/actions/runs/46420054968/job/141852592997
+2026-11-30T12:43:53.7847730Z ================== 699 passed, 1 warning in 443.17s (0:07:23) ==================
+2026-11-30T12:45:00.9315457Z ================== 91 passed, 14 skipped, 1 warning in 54.01s ==================
+2026-11-30T12:45:47.9122995Z ======================= 2046 passed, 1 warning in 42.18s =======================
+
+unit; conclusion success.
+https://github.com/het-lathiya/Group12/actions/runs/46420054968/job/141852593285
+2026-11-30T12:36:33.6480281Z ======================= 2046 passed, 1 warning in 21.22s =======================
+2026-11-30T12:36:56.6949806Z ================ 126 passed, 2 deselected, 1 warning in 20.40s =================
+2026-11-30T12:37:29.9778568Z  Test Files  51 passed (51)
+2026-11-30T12:37:29.9779689Z       Tests  376 passed (376)
+
+No local full E2E run, Docker command, hosted GUI session or live provider call was performed
+by RUN-122B. The later PR checks cover the new branch; these logs are explicitly earlier evidence.
