@@ -1,0 +1,214 @@
+"use client";
+
+import { AnimatePresence, motion } from "motion/react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useToast } from "@/components/fx";
+import { TripMap } from "@/components/map";
+import { useTrip } from "@/components/shell";
+import { ErrorBox, Skeleton } from "@/components/states";
+import { Icon } from "@/components/ui";
+import { api, ApiError, categoryIcon, formatApiError, money, placePhoto, range, type Place } from "@/lib/api";
+import { useLoad } from "@/lib/session";
+
+const cats = [
+  ["", "All"],
+  ["sight", "Sights"],
+  ["museum", "Museums"],
+  ["food", "Food"],
+  ["nature", "Nature"],
+  ["shopping", "Shopping"],
+  ["entertainment", "Entertainment"],
+  ["religious", "Religious"],
+  ["activity", "Activities"],
+  ["saved", "Saved"],
+];
+
+export default function Explore() {
+  const { tripId, trip, reloadTrip } = useTrip();
+  const toast = useToast();
+  const [cat, setCat] = useState("");
+  const [q, setQ] = useState("");
+  const [dq, setDq] = useState("");
+  const [sel, setSel] = useState<Place | null>(null);
+  const [targetDay, setTargetDay] = useState(1);
+  const [addingId, setAddingId] = useState<string | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
+
+  useEffect(() => { const t = setTimeout(() => setDq(q), 300); return () => clearTimeout(t); }, [q]);
+
+  const cleanQ = dq.trim() || undefined;
+  const queryKey = `${trip?.destination_id ?? ""}|${cleanQ ?? ""}|${cat}`;
+  const queryKeyRef = useRef(queryKey);
+  useEffect(() => { queryKeyRef.current = queryKey; }, [queryKey]);
+
+  const places = useLoad(
+    trip && cat !== "saved" ? () => api.places({ destination_id: trip.destination_id, q: cleanQ, category: cat || undefined, limit: 50, offset: 0 }) : null,
+    [trip?.destination_id, cleanQ, cat],
+  );
+  const saved = useLoad(tripId ? () => api.savedPlaces(tripId) : null, [tripId]);
+  const it = useLoad(trip?.has_itinerary ? () => api.itinerary(tripId) : null, [tripId, trip?.has_itinerary]);
+
+  const savedIds = useMemo(() => new Set((saved.data ?? []).map((p) => p.id)), [saved.data]);
+  const plannedIds = useMemo(() => new Set((it.data?.days ?? []).flatMap((d) => d.items.map((x) => x.place.id))), [it.data]);
+  const list = cat === "saved" ? (saved.data ?? []).filter((p) => p.name.toLowerCase().includes(q.toLowerCase())) : places.data?.items ?? [];
+  const loading = cat === "saved" ? saved.loading : (!trip || places.loading);
+  const current = sel && list.find((p) => p.id === sel.id) ? sel : list[0];
+  const dayNumbers = useMemo(() => Array.from({ length: trip?.num_days ?? 0 }, (_, i) => i + 1), [trip?.num_days]);
+  const activeDay = dayNumbers.includes(targetDay) ? targetDay : (dayNumbers[0] ?? 1);
+  const hasMore = cat !== "saved" && !!places.data && places.data.items.length < places.data.total;
+
+  const toggle = async (p: Place) => {
+    const was = savedIds.has(p.id);
+    saved.setData((s) => was ? (s ?? []).filter((x) => x.id !== p.id) : [...(s ?? []), p]);
+    try {
+      if (was) await api.unsavePlace(tripId, p.id); else await api.savePlace(tripId, p.id);
+      toast({ text: was ? `Removed ${p.name}` : `Saved ${p.name}`, icon: "bookmark" });
+    } catch (e) {
+      saved.reload();
+      toast({ text: formatApiError(e), icon: "error" });
+    }
+  };
+
+  const addToDay = async (p: Place) => {
+    if (!trip?.has_itinerary || addingId) return;
+    setAddingId(p.id);
+    try {
+      const rev = it.data?.plan_revision ?? trip.plan_revision;
+      const res = await api.addItem(tripId, { day_number: activeDay, place_id: p.id, plan_revision: rev });
+      it.setData((d) => {
+        if (!d) return d;
+        const byNum = new Map(d.days.map((day) => [day.day_number, day]));
+        res.changed_days.forEach((c) => byNum.set(c.day_number, c));
+        return { ...d, plan_revision: res.plan_revision, totals: res.totals, findings: res.findings, days: [...byNum.values()].sort((a, b) => a.day_number - b.day_number) };
+      });
+      reloadTrip();
+      toast({ text: `Added ${p.name} to Day ${activeDay}`, icon: "add_location_alt" });
+    } catch (e) {
+      const a = e as ApiError;
+      if (a.code === "STALE_PLAN") {
+        reloadTrip();
+        it.reload();
+        toast({ text: "Plan changed elsewhere. Reloaded the latest — please try again.", icon: "error" });
+      } else {
+        toast({ text: formatApiError(e), icon: "error" });
+      }
+    } finally {
+      setAddingId(null);
+    }
+  };
+
+  const loadMore = async () => {
+    if (!trip || !places.data || loadingMore) return;
+    const reqKey = queryKey;
+    setLoadingMore(true);
+    try {
+      const next = await api.places({
+        destination_id: trip.destination_id,
+        q: cleanQ,
+        category: cat || undefined,
+        limit: 50,
+        offset: places.data.items.length,
+      });
+      if (queryKeyRef.current !== reqKey) return;
+      places.setData((prev) => prev ? { ...next, items: [...prev.items, ...next.items] } : next);
+    } catch (e) {
+      if (queryKeyRef.current === reqKey) toast({ text: formatApiError(e), icon: "error" });
+    } finally {
+      if (queryKeyRef.current === reqKey) setLoadingMore(false);
+    }
+  };
+
+  return (
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+      <div className="min-w-0">
+        <div className="relative">
+          <Icon name="search" className="absolute left-4 top-3.5 text-muted" />
+          <input value={q} onChange={(e) => setQ(e.target.value)} maxLength={80} placeholder={`Search curated places in ${trip?.destination.name ?? "…"}`} className="input pl-11" />
+          {places.loading && cat !== "saved" && <span className="absolute right-4 top-4 h-4 w-4 animate-spin rounded-full border-2 border-coral/30 border-t-coral" />}
+        </div>
+        <div className="no-scrollbar mt-4 flex gap-2 overflow-x-auto">
+          {cats.map(([v, l]) => (
+            <button key={v} onClick={() => setCat(v)} className={`relative shrink-0 rounded-full border px-3 py-1 text-xs font-semibold ${cat === v ? "border-slate text-white" : "border-line bg-white text-body"}`}>
+              {cat === v && <motion.span layoutId="excat" className="absolute inset-0 rounded-full bg-slate" />}
+              <span className="relative">{l}{v === "saved" && ` (${savedIds.size})`}</span>
+            </button>
+          ))}
+        </div>
+        {places.error && cat !== "saved" && <div className="mt-4"><ErrorBox error={places.error} onRetry={places.reload} /></div>}
+        {saved.error && cat === "saved" && <div className="mt-4"><ErrorBox error={saved.error} onRetry={saved.reload} /></div>}
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+          <p className="text-xs text-muted">{loading ? "Searching…" : `${list.length} place${list.length === 1 ? "" : "s"}${cat !== "saved" && places.data ? ` of ${places.data.total}` : ""}`}</p>
+          {trip?.has_itinerary && dayNumbers.length > 0 && (
+            <div className="flex items-center gap-2">
+              <span className="text-xs text-muted">Add places to</span>
+              <select value={activeDay} onChange={(e) => setTargetDay(+e.target.value)} className="input !h-8 !w-28 !text-xs" aria-label="Target day for adding places">
+                {dayNumbers.map((n) => <option key={n} value={n}>Day {n}</option>)}
+              </select>
+            </div>
+          )}
+        </div>
+        <motion.div layout className="mt-3 grid gap-4 sm:grid-cols-2">
+          {loading && list.length === 0 && [0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-60" />)}
+          <AnimatePresence mode="popLayout">
+            {list.map((p, i) => {
+              const inItinerary = plannedIds.has(p.id);
+              return (
+                <motion.article key={p.id} layout initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95 }} transition={{ delay: Math.min(i, 8) * 0.03 }}
+                  onClick={() => setSel(p)} whileHover={{ y: -4 }} className={`card cursor-pointer overflow-hidden ${current?.id === p.id ? "ring-2 ring-coral/40" : ""}`}>
+                  <div className="group relative h-36 overflow-hidden">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={placePhoto(p.category, p.id)} alt="" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110" />
+                    <motion.button whileTap={{ scale: 1.4 }} onClick={(e) => { e.stopPropagation(); toggle(p); }} className="glass absolute right-2 top-2 grid h-8 w-8 place-items-center rounded-full" aria-label="Save place">
+                      <Icon name="bookmark" fill={savedIds.has(p.id)} className={`!text-[16px] ${savedIds.has(p.id) ? "text-coral" : ""}`} />
+                    </motion.button>
+                    {p.verification_status === "curated_checked" && <span className="absolute left-2 top-2 badge-mint !bg-white">✓ Curated</span>}
+                  </div>
+                  <div className="p-4">
+                    <p className="label flex items-center gap-1 text-coral"><Icon name={categoryIcon[p.category] ?? "place"} className="!text-[13px]" />{p.category}</p>
+                    <p className="mt-1 font-semibold">{p.name}</p>
+                    <div className="mt-2 flex items-center justify-between text-xs text-body">
+                      <span>{p.typical_duration_min} min{p.suitability.step_free ? " • step-free" : ""}{p.suitability.child_friendly ? " • kids" : ""}</span>
+                      <span>{p.price ? (p.price.max && p.price.max !== p.price.min ? range(p.price.min, p.price.max, p.price.currency) : money(p.price.min, p.price.currency)) : "—"}</span>
+                    </div>
+                    {trip?.has_itinerary && p.category !== "stay" && (
+                      <div className="mt-3 flex items-center justify-between border-t border-hair pt-3">
+                        {inItinerary ? <span className="badge-mint">In itinerary</span> : <span className="text-[11px] text-muted">Not in plan yet</span>}
+                        <motion.button whileTap={{ scale: 0.92 }} disabled={addingId !== null} onClick={(e) => { e.stopPropagation(); addToDay(p); }}
+                          className="flex items-center gap-1 rounded-lg border border-line px-2.5 py-1 text-[11px] font-semibold text-coral hover:bg-coral-wash disabled:opacity-40">
+                          {addingId === p.id ? "Adding…" : <><Icon name="add" className="!text-[14px]" />Add to Day {activeDay}</>}
+                        </motion.button>
+                      </div>
+                    )}
+                  </div>
+                </motion.article>
+              );
+            })}
+          </AnimatePresence>
+        </motion.div>
+        {hasMore && (
+          <div className="mt-5 flex justify-center">
+            <button type="button" disabled={loadingMore} onClick={loadMore} className="btn-soft disabled:opacity-50">
+              {loadingMore ? "Loading more…" : `Load more places (${places.data!.total - places.data!.items.length} remaining)`}
+            </button>
+          </div>
+        )}
+        {!loading && !(cat === "saved" && saved.error) && !(cat !== "saved" && places.error) && list.length === 0 && (
+          <p className="py-10 text-center text-muted">{cat === "saved" ? "No saved places yet. Tap the bookmark on any place." : "No places match."}</p>
+        )}
+      </div>
+      <aside className="card h-[420px] overflow-hidden p-0 lg:sticky lg:top-20 lg:h-[calc(100vh-7rem)]">
+        <div className="relative h-full">
+          <TripMap route={false} pins={list.map((p) => ({ id: p.id, lat: p.lat, lon: p.lon, color: savedIds.has(p.id) ? "#b52603" : "#ff5a36" }))} selected={current?.id} onSelect={(id) => setSel(list.find((x) => x.id === id) ?? null)} />
+          {current && (
+            <AnimatePresence mode="wait">
+              <motion.div key={current.id} initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="glass absolute left-3 right-14 top-3 rounded-xl p-3 shadow-lg">
+                <p className="text-sm font-bold">{current.name}</p>
+                <p className="text-xs capitalize text-muted">{current.category} • {current.tags.slice(0, 3).join(", ")}</p>
+              </motion.div>
+            </AnimatePresence>
+          )}
+        </div>
+      </aside>
+    </div>
+  );
+}
