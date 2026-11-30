@@ -42,3 +42,28 @@ valid io-1: not verified; latency: not measured. No extra account or key was use
 Acceptance: shared result/error contract, unchanged prompts/io-1/io-2, and the MOCK evaluation are
 verified by the tests above. Live compatibility remains unverified. Full checks/E2E deferred to CI
 under operator fast mode. Blockers: none. Proposed decisions: none.
+
+## Live verification (RUN-111b, 30 November 2026)
+
+One Groq generation for Pushkar (2 days, balanced pace, prompt v5) on the local stack, same API
+set-up and data as the IMD-224 gate (`docs/test-reports/prompt-v5-eval-2026-11-29.md`).
+No MOCK switch fails Gemini alone (MOCK scenarios apply only to `AI_PROVIDER=MOCK`, which never
+reaches Groq), so an operator wrapper outside the repository made each Gemini generation vendor
+call raise `ProviderUnavailable` without sending it; embeddings were untouched. No repository code
+changed. The local environment sets no `GEMINI_FALLBACK_MODEL_ID`, so only the primary was
+attempted (one injected failure) before the existing chain called Groq. The key is not recorded.
+
+| Item | Observed |
+| --- | --- |
+| Provider GROQ used | yes (`provider: GROQ` on the generation record) |
+| model_id | `openai/gpt-oss-20b` |
+| Valid io | no: first call `ProviderInvalidOutput`, logged as `schema_violation` (3076 ms) |
+| Repair call | one, also on Groq: `ProviderRateLimited` (429) after 129 ms |
+| Usable | no model plan; outcome `fallback_rule_based`, fallback reason `invalid_output`, 8 items |
+| Latency | 8838 ms (generation `latency_ms`) |
+| Citations | 0 guide, 0 place (rule-based plan); no invented IDs observed |
+| Label shown | "Built by rules because the AI service was unavailable or its answer failed checks" |
+
+Result: the chain Gemini unavailable → Groq → one repair → labelled rule-based plan works live.
+Groq's answer did not pass io-2 validation for this request. Machine record:
+`eval/results/run111b-live-v5/run.json` (`groq_probe`).
