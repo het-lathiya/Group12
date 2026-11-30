@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Deploy the demo frontend to AWS Amplify Hosting (manual zip deploy, no Git connection).
-#   /api/*            -> proxied to the staging API (same origin for the browser, so CORS is untouched)
+#   /api/*            -> proxied to API_ORIGIN (same origin for the browser, so CORS is untouched)
 #   /trips/<id>/...   -> served from the prerendered /trips/_/... pages (the page reads the id from the URL)
 # Re-running uploads a new build to the same app/branch.
 # Tagged Project=group12-demo_test; aws-teardown.sh removes it.
@@ -9,7 +9,8 @@ set -euo pipefail
 REGION=ap-south-1
 NAME=group12-demo-test
 BRANCH=demo
-API_HOST=<staging-api-host>
+API_ORIGIN="${API_ORIGIN:?Set API_ORIGIN to the API base URL, for example https://<api-host> (no trailing slash)}"
+API_ORIGIN="${API_ORIGIN%/}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 APP="$(cd "$HERE/.." && pwd)"
 STATE="$HERE/.aws-demo-state"
@@ -20,7 +21,7 @@ echo "==> Building static site"
 
 RULES=$(cat <<JSON
 [
-  {"source": "/api/<*>", "target": "https://$API_HOST/api/<*>", "status": "200"},
+  {"source": "/api/<*>", "target": "$API_ORIGIN/api/<*>", "status": "200"},
   {"source": "/trips/new/<*>", "target": "/trips/new/<*>", "status": "200"},
   {"source": "/trips/_/<*>", "target": "/trips/_/<*>", "status": "200"},
   {"source": "/trips/<id>/<*>", "target": "/trips/_/<*>", "status": "200"},

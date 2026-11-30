@@ -1,13 +1,13 @@
-# Demo frontend (demo_test)
+# Final design front-end (apps/demo-web)
 
-Alternative UI for the AI Travel Planner, built from the Stitch design and **connected to the staging API** (real Supabase sign-in, trips, AI generation, itinerary edits, costs, versions, saved places). Not the production app (`apps/web` is unchanged).
+`apps/web` is the deployed product; `demo-web` is the team's final design front-end. It talks to the same API (Supabase sign-in, trips, AI generation, itinerary edits, costs, versions, saved places). It has no any-city screens.
 
 ## How it talks to the backend
 
-The browser only calls same-origin `/api/v1/...`, so the staging API's `ALLOWED_ORIGINS` needs no change:
+The browser only calls same-origin `/api/v1/...`, so the API's `ALLOWED_ORIGINS` needs no change:
 
-- `npm run dev`: `next.config.ts` rewrites `/api/*` to the staging API.
-- AWS Amplify: a 200 rewrite rule proxies `/api/*` to the staging API (see `deploy/aws-deploy.sh`).
+- `npm run dev`: `next.config.ts` rewrites `/api/*` to `API_ORIGIN` (default `http://localhost:8000`).
+- AWS Amplify: a 200 rewrite rule proxies `/api/*` to `API_ORIGIN` (see `deploy/aws-deploy.sh`).
 
 Trip pages are prerendered once as `/trips/_/...`; the hosting rewrites every real trip id to it and the page reads the id from the address bar (`lib/session.tsx` → `useTripId`).
 
@@ -15,19 +15,22 @@ Trip pages are prerendered once as `/trips/_/...`; the hosting rewrites every re
 
 ```bash
 cd apps/demo-web
-cp .env.example .env.local   # fill in the public STAGING_SUPABASE_* values from the repo variables
-npm install
+cp .env.example .env.local   # fill in the public Supabase URL and anon key
+npm ci
 npm run dev                  # http://localhost:3000
 ```
+
+- Against the local API: start it with `make api` from the repository root (port 8000) and leave `API_ORIGIN` empty.
+- Against the production API: set `API_ORIGIN=<production API URL>` in `.env.local` and use the production Supabase values.
 
 ## Deploy / turn off on AWS (account owner only)
 
 ```bash
-./deploy/aws-deploy.sh       # builds out/, creates or updates the Amplify app, prints the URL
-./deploy/aws-teardown.sh     # deletes the Amplify app (stops all cost)
+API_ORIGIN=<production API URL> ./deploy/aws-deploy.sh   # builds out/, creates or updates the Amplify app, prints the URL
+./deploy/aws-teardown.sh                                  # deletes the Amplify app (stops all cost)
 ```
 
-Resources are tagged `Project=group12-demo_test`.
+`aws-deploy.sh` stops with an error if `API_ORIGIN` is unset. Resources are tagged `Project=group12-demo_test`.
 
 ## Pages
 

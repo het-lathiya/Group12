@@ -1,8 +1,8 @@
 import type { NextConfig } from "next";
 
-// Staging API. The browser always calls same-origin /api/v1, so the API's CORS list is untouched:
-// `next dev` proxies it with the rewrite below; on AWS, CloudFront routes /api/* to this origin.
-const API_ORIGIN = process.env.API_ORIGIN ?? "https://<staging-api-host>";
+// The browser always calls same-origin /api/v1, so the API's CORS list is untouched:
+// `next dev` proxies it with the rewrite below; on AWS, Amplify routes /api/* to API_ORIGIN.
+const API_ORIGIN = process.env.API_ORIGIN || "http://localhost:8000";
 const isStatic = process.env.STATIC_EXPORT === "1";
 
 const nextConfig: NextConfig = isStatic
