@@ -85,6 +85,8 @@ The release task runs with the service's **current** environment, because its re
 
 **Rollback.** Redeploy the previous tag's images: run `deploy-production.yml` with that tag, or on staging rerun the earlier commit's deploy. Production migrations are forward only: the `down` files exist for tests, so a rollback never reverses a migration, and the older image must work with the newer schema.
 
+**Prompt template (IMD-224).** Staging and production templates set `PROMPT_TEMPLATE_VERSION` to `v5` (live gate evidence in RUN-111b). Rollback: set it back to `v2` in `api.staging.json.tmpl` or `api.production.json.tmpl` and deploy; no data or schema changes.
+
 ## 7. First-request time (NFR-005), not measured yet
 
 Express Mode keeps one task running, so there is no sleep (A1 §9.2). After a deploy, Kirtan records the time of the first request with `curl -s -o /dev/null -w '%{time_total}\n' <staging API URL>/health`.
