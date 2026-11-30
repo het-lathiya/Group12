@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import logging
 
 import httpx
 import pytest
@@ -24,7 +25,7 @@ from app.ai.providers.base import ModelProvider
 from app.ai.providers.groq import GroqProvider
 from app.ai.providers.mock import MockProvider
 from app.core.config import ConfigError, Settings, check_settings
-from app.schemas.ai import RepairContext
+from app.schemas.ai import ItineraryOutput, RepairContext
 
 
 def test_success_reports_actual_model_usage_and_shared_interface() -> None:
@@ -106,35 +107,220 @@ def test_bad_response_envelope_is_invalid_json() -> None:
     assert len(calls.requests) == 1
 
 
-def test_schema_failure_names_the_trusted_field_and_reason_without_output_values() -> None:
+@pytest.mark.parametrize(
+    "template",
+    [
+        "```json\n%s\n```",
+        "```\n%s\n```",
+        "Here is your plan:\n%s\nEnjoy the trip.",
+        "Here is your plan:\n```json\n%s\n```\nEnjoy the trip.",
+    ],
+)
+def test_one_fenced_or_surrounded_json_plan_still_passes_the_original_validator(
+    template: str,
+) -> None:
+    body = completion()
+    original = json.loads(body["choices"][0]["message"]["content"])
+    body["choices"][0]["message"]["content"] = template % json.dumps(original)
+    calls = Calls(httpx.Response(200, json=body))
+
+    result = asyncio.run(calls.provider().generate_itinerary(sample_request()))
+
+    assert result.output == ItineraryOutput.model_validate(original)
+    assert len(calls.requests) == 1
+
+
+@pytest.mark.parametrize("wrapper", ["itinerary", "result"])
+def test_one_extra_top_level_wrapper_is_unwrapped_before_strict_validation(wrapper: str) -> None:
+    body = completion()
+    original = json.loads(body["choices"][0]["message"]["content"])
+    body["choices"][0]["message"]["content"] = json.dumps({wrapper: original})
+    calls = Calls(httpx.Response(200, json=body))
+
+    result = asyncio.run(calls.provider().generate_itinerary(sample_request()))
+
+    assert result.output == ItineraryOutput.model_validate(original)
+    assert len(calls.requests) == 1
+
+
+def test_numeric_strings_keep_the_existing_validator_coercion_in_a_wrapped_fenced_plan() -> None:
     body = completion()
     output = json.loads(body["choices"][0]["message"]["content"])
-    output["days"][0]["items"][0]["note"] = "private-output-value " * 20
-    body["choices"][0]["message"]["content"] = json.dumps(output)
+    output["days"][0]["day_number"] = "1"
+    output["days"][0]["items"][0]["duration_min"] = "60"
+    wrapped = json.dumps({"itinerary": output})
+    body["choices"][0]["message"]["content"] = f"Your plan:\n```json\n{wrapped}\n```\nEnjoy."
+    calls = Calls(httpx.Response(200, json=body))
+
+    result = asyncio.run(calls.provider().generate_itinerary(sample_request()))
+
+    assert result.output.days[0].day_number == 1
+    assert result.output.days[0].items[0].duration_min == 60
+    assert result.output.unknown_place_ids(sample_request()) == []
+    assert len(calls.requests) == 1
+
+
+@pytest.mark.parametrize("value", ["14", "481", "60.5", "sixty", "60 minutes"])
+def test_tolerated_formatting_does_not_relax_numeric_bounds_or_types(value: str) -> None:
+    body = completion()
+    output = json.loads(body["choices"][0]["message"]["content"])
+    output["days"][0]["items"][0]["duration_min"] = value
+    wrapped = json.dumps({"itinerary": output})
+    body["choices"][0]["message"]["content"] = f"```json\n{wrapped}\n```"
+    calls = Calls(httpx.Response(200, json=body))
+
+    with pytest.raises(ProviderInvalidOutput, match=r"days\.0\.items\.0\.duration_min"):
+        asyncio.run(calls.provider().generate_itinerary(sample_request()))
+
+    assert len(calls.requests) == 1
+
+
+@pytest.mark.parametrize("deviation", ["extra_field", "invalid_enum", "missing_field"])
+def test_a_wrapped_plan_still_rejects_extra_missing_and_invalid_fields(deviation: str) -> None:
+    body = completion()
+    output = json.loads(body["choices"][0]["message"]["content"])
+    item = output["days"][0]["items"][0]
+    if deviation == "extra_field":
+        item["cost"] = "12.00"
+    elif deviation == "invalid_enum":
+        item["slot_type"] = "sightseeing"
+    else:
+        del item["start_time"]
+    body["choices"][0]["message"]["content"] = json.dumps({"itinerary": output})
     calls = Calls(httpx.Response(200, json=body))
 
     with pytest.raises(ProviderInvalidOutput) as raised:
         asyncio.run(calls.provider().generate_itinerary(sample_request()))
 
     assert raised.value.kind == "schema_violation"
+    assert len(calls.requests) == 1
+
+
+@pytest.mark.parametrize(
+    "deviation", ["multiple_documents", "broken_json", "nested_wrapper", "metadata"]
+)
+def test_ambiguous_or_malformed_outputs_are_not_guessed_into_valid_plans(deviation: str) -> None:
+    body = completion()
+    content = body["choices"][0]["message"]["content"]
+    output = json.loads(content)
+    if deviation == "multiple_documents":
+        content = f"{content}\n{content}"
+    elif deviation == "broken_json":
+        content = f"```json\n{content[:-1]}\n```"
+    elif deviation == "nested_wrapper":
+        content = json.dumps({"result": {"itinerary": output}})
+    else:
+        content = json.dumps({"itinerary": output, "metadata": "unexpected"})
+    body["choices"][0]["message"]["content"] = content
+    calls = Calls(httpx.Response(200, json=body))
+
+    with pytest.raises(ProviderInvalidOutput):
+        asyncio.run(calls.provider().generate_itinerary(sample_request()))
+
+    assert len(calls.requests) == 1
+
+
+def test_schema_failure_names_and_logs_the_trusted_field_and_reason_without_output_values(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    body = completion()
+    output = json.loads(body["choices"][0]["message"]["content"])
+    output["days"][0]["items"][0]["note"] = "private-output-value " * 20
+    body["choices"][0]["message"]["content"] = json.dumps(output)
+    calls = Calls(httpx.Response(200, json=body))
+
+    with (
+        caplog.at_level(logging.WARNING, logger="app.ai.providers.groq"),
+        pytest.raises(ProviderInvalidOutput) as raised,
+    ):
+        asyncio.run(calls.provider().generate_itinerary(sample_request()))
+
+    assert raised.value.kind == "schema_violation"
     assert "days.0.items.0.note: string_too_long" in str(raised.value)
     assert "private-output-value" not in str(raised.value)
     assert raised.value.__cause__ is None
+    assert "days.0.items.0.note: string_too_long" in caplog.text
+    assert "private-output-value" not in caplog.text
+    assert "unit-test-key-not-real" not in caplog.text
+    assert not any(record.exc_info for record in caplog.records)
 
 
-def test_schema_failure_does_not_echo_an_untrusted_extra_field_name() -> None:
+def test_schema_failure_does_not_echo_or_log_an_untrusted_extra_field_name(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
     body = completion()
     output = json.loads(body["choices"][0]["message"]["content"])
     output["private-field-name"] = "private-output-value"
     body["choices"][0]["message"]["content"] = json.dumps(output)
     calls = Calls(httpx.Response(200, json=body))
 
-    with pytest.raises(ProviderInvalidOutput) as raised:
+    with (
+        caplog.at_level(logging.WARNING, logger="app.ai.providers.groq"),
+        pytest.raises(ProviderInvalidOutput) as raised,
+    ):
         asyncio.run(calls.provider().generate_itinerary(sample_request()))
 
     assert "<field>: extra_forbidden" in str(raised.value)
     assert "private-field-name" not in str(raised.value)
     assert "private-output-value" not in str(raised.value)
+    assert "<field>: extra_forbidden" in caplog.text
+    assert "private-field-name" not in caplog.text
+    assert "private-output-value" not in caplog.text
+
+
+def test_all_pydantic_locations_and_types_are_logged_without_prompt_or_output_text(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    body = completion()
+    output = json.loads(body["choices"][0]["message"]["content"])
+    output["days"][0]["day_number"] = 0
+    item = output["days"][0]["items"][0]
+    item["duration_min"] = "private-invalid-duration"
+    item["slot_type"] = "private-invalid-slot"
+    item["note"] = "private-output-value " * 20
+    output["summary"] = "private-summary"
+    body["choices"][0]["message"]["content"] = json.dumps(output)
+    calls = Calls(httpx.Response(200, json=body))
+    request = sample_request()
+    request.preferences.notes_quoted = "private-prompt-text"
+
+    with (
+        caplog.at_level(logging.WARNING, logger="app.ai.providers.groq"),
+        pytest.raises(ProviderInvalidOutput),
+    ):
+        asyncio.run(calls.provider().generate_itinerary(request))
+
+    assert "days.0.day_number: greater_than_equal" in caplog.text
+    assert "days.0.items.0.duration_min: int_parsing" in caplog.text
+    assert "days.0.items.0.slot_type: literal_error" in caplog.text
+    assert "days.0.items.0.note: string_too_long" in caplog.text
+    assert "private-" not in caplog.text
+    assert "unit-test-key-not-real" not in caplog.text
+    assert not any(record.exc_info for record in caplog.records)
+
+
+def test_vendor_invalid_output_logs_only_the_safe_kind(caplog: pytest.LogCaptureFixture) -> None:
+    calls = Calls(
+        httpx.Response(
+            400,
+            json={
+                "error": {
+                    "code": "json_validate_failed",
+                    "message": "private-vendor-message",
+                    "failed_generation": "private-vendor-output",
+                }
+            },
+        )
+    )
+
+    with (
+        caplog.at_level(logging.WARNING, logger="app.ai.providers.groq"),
+        pytest.raises(ProviderInvalidOutput),
+    ):
+        asyncio.run(calls.provider().generate_itinerary(sample_request()))
+
+    assert "Groq invalid output: schema_violation" in caplog.text
+    assert "private-" not in caplog.text
 
 
 def test_usage_schema_failure_is_identified_separately_from_itinerary_fields() -> None:

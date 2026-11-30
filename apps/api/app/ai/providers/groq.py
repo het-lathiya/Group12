@@ -7,6 +7,7 @@ with a Retry-After that fits. The pipeline also bounds calls by its remaining al
 
 import asyncio
 import json
+import logging
 import math
 import random
 import time
@@ -53,6 +54,7 @@ STRICT_MODELS: Final = frozenset(
 )
 SCHEMA_MODELS: Final = STRICT_MODELS | {"openai/gpt-oss-safeguard-20b"}
 RETRYABLE: Final = (ProviderTimeout, ProviderRateLimited, ProviderUnavailable)
+logger = logging.getLogger(__name__)
 
 
 def wire_schema(model: type[ItineraryOutput] = ItineraryOutput) -> dict[str, Any]:
@@ -165,13 +167,32 @@ def _invalid_schema(error: ValidationError, model: type[BaseModel]) -> ProviderI
 
     collect(model.model_json_schema())
     details = []
-    for issue in error.errors(include_input=False, include_context=False, include_url=False)[:3]:
+    for issue in error.errors(include_input=False, include_context=False, include_url=False):
         path = ".".join(
             str(part) if isinstance(part, int) or part in fields else "<field>"
             for part in issue["loc"]
         )
         details.append(f"{path or '<root>'}: {issue['type']}")
-    return ProviderInvalidOutput("schema_violation", "schema_violation: " + "; ".join(details))
+    logger.warning("Groq validation failed (%s): %s", model.__name__, "; ".join(details))
+    return ProviderInvalidOutput("schema_violation", "schema_violation: " + "; ".join(details[:3]))
+
+
+def _output_json(content: str) -> Any:
+    """Accept one JSON document with a fence or surrounding prose, never repair its syntax."""
+    try:
+        return json.loads(content)
+    except ValueError:
+        starts = [pos for char in ("{", "[") if (pos := content.find(char)) >= 0]
+        if not starts:
+            raise ProviderInvalidOutput("malformed_json") from None
+        try:
+            output, end = json.JSONDecoder().raw_decode(content, min(starts))
+        except ValueError:
+            raise ProviderInvalidOutput("malformed_json") from None
+        # Reject multiple/ambiguous documents instead of selecting whichever one validates.
+        if any(char in content[end:] for char in ("{", "[")):
+            raise ProviderInvalidOutput("malformed_json") from None
+        return output
 
 
 def parse_output(data: Any, model: type[ItineraryOutput]) -> tuple[ItineraryOutput, dict[str, Any]]:
@@ -191,10 +212,16 @@ def parse_output(data: Any, model: type[ItineraryOutput]) -> tuple[ItineraryOutp
     content = message.get("content") if isinstance(message, dict) else None
     if not isinstance(content, str) or not content.strip():
         raise ProviderInvalidOutput("empty")
-    try:
-        output = json.loads(content)
-    except ValueError:
-        raise ProviderInvalidOutput("malformed_json") from None
+    output = _output_json(content)
+    # A single unknown envelope key is harmless; schema fields and extra metadata stay strict.
+    if (
+        isinstance(output, dict)
+        and len(output) == 1
+        and not model.model_fields.keys() & output.keys()
+    ):
+        wrapped = next(iter(output.values()))
+        if isinstance(wrapped, dict):
+            output = wrapped
     try:
         return model.model_validate(output), choice
     except ValidationError as exc:
@@ -343,10 +370,15 @@ class GroqProvider:
         except ProviderAuthError:
             self._last_state = "down"
             raise
+        except ProviderInvalidOutput as exc:
+            self._last_state = "degraded"
+            logger.warning("Groq invalid output: %s", exc.kind)
+            raise
         except ProviderError:
             self._last_state = "degraded"
             raise
         except ValidationError as exc:
+            self._last_state = "degraded"
             raise _invalid_schema(exc, ProviderResult[ItineraryOutput]) from None
         self._last_state = "ok"
         return result

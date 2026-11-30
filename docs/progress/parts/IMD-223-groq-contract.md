@@ -92,7 +92,10 @@ delimiter for the second day (intended location `$.days[1]`). `json.loads` repor
 **`Expecting ',' delimiter`, line 1, column 558, offset 557**. It is a JSON syntax failure,
 not an identified Pydantic field violation: no io-2 validation can run on that text. The
 RUN-111b record contains no raw response/field reason, so its exact cause cannot be equated
-with this capture merely because both use `schema_violation`.
+with this capture merely because both use `schema_violation`. The operator confirmed that
+the original driver's logs are gone and no field path/reason was captured. Treat the original
+failure as **intermittent / not reproduced**: the one authorised reproduction was valid.
+The later HTTP 400 above is a separate capture. No further live calls are authorised or made.
 
 ### Adapter changes
 
@@ -102,9 +105,17 @@ with this capture merely because both use `schema_violation`.
   Literal `const` values become single-value enums. Canonical schemas are not modified.
   This is compatibility hardening; the captures do **not** establish that references are
   unsupported by Groq or caused the vendor's malformed JSON.
-- Keep value-free Pydantic diagnostics: trusted field path plus error code, with unknown
-  field names masked. Do not include output values, vendor text or validation context in
-  exceptions. This avoids discarding the field reason if a future response fails locally.
+- Log value-free Pydantic diagnostics at warning level: every trusted field path plus error
+  type, with unknown field names masked. Exceptions retain the first three safe diagnostics.
+  Other invalid outputs log only the fixed failure kind. Logs contain no output values, prompt
+  text, vendor text, validation context or exception traceback. This makes the next local
+  validation failure diagnosable without retaining traveller content.
+- Accept a single JSON document wrapped in a code fence or surrounding prose, and unwrap
+  one extra top-level key when it encloses the plan. Pass the result through the unchanged
+  io-1/io-2 validator. Numeric strings for numeric fields already coerce through that validator;
+  no new coercion or schema relaxation is added. Reject malformed JSON, ambiguous multiple
+  documents, nested wrappers, extra fields, invalid enums and invalid/out-of-range numbers.
+  These are **synthetic test cases**, not established causes of RUN-111b.
 - A repair may retry **one HTTP 429** when a finite, non-negative `retry-after` delay fits
   inside its existing 25-second allowance. Reuse the same repair body and reduce the next
   request timeout by time spent waiting. Missing/invalid/too-long headers, a second 429,
@@ -117,8 +128,9 @@ required fields, closed objects, nullable unions and enums, including GPT-OSS 20
 It does not publish numeric nesting/enum-size caps on that page; no other provider's limits
 are assumed here. Our io-2 wire has three object levels and three slot-type enum values.
 [Groq rate-limit headers](https://console.groq.com/docs/rate-limits) defines `retry-after`
-in seconds on 429 responses. Final wire inlining and repair recovery are **not live-verified**
-after the two-call allowance was used; no successful post-final-fix live result is claimed.
+in seconds on 429 responses. Final wire inlining, response normalisation, logging and repair
+recovery are **not live-verified** after the two-call allowance was used; no successful
+post-final-fix live result is claimed.
 
 ### Recorded tests and checks
 
@@ -131,10 +143,15 @@ after the two-call allowance was used; no successful post-final-fix live result 
 - The repair regressions first gave `2 failed, 8 passed, 30 deselected`; they failed because
   the old repair path made no retry. The missing-settings test now uses the existing
   `clean_settings_env` fixture so copied local credentials cannot satisfy its missing-key case.
+- Synthetic unit responses cover fenced/prose JSON, one wrapper key and numeric strings,
+  including combined deviations. Negative cases preserve all numeric bounds, required fields,
+  enums and extra-field rejection. Captured logs verify all four simultaneous validation
+  locations/types are present while private input, output, unknown names and credentials are
+  absent; vendor failure text is not logged.
 
 | Final check | Result |
 | --- | --- |
-| `pytest tests/unit/ai tests/unit/generation/test_provider_chain.py tests/contract -m 'not live' -q` | `549 passed, 2 deselected, 1 warning in 50.25s` |
+| `pytest tests/unit/ai tests/unit/generation/test_provider_chain.py tests/contract -m 'not live' -q` | `570 passed, 2 deselected, 1 warning in 49.66s` |
 | Updated recorded-response replay file | `3 passed`; both actual responses remain unchanged apart from documented sanitisation. |
 | `ruff check .` / `ruff format --check .` (API) | `All checks passed!`; `285 files already formatted` |
 | `mypy app` | `Success: no issues found in 140 source files` |
@@ -146,6 +163,8 @@ validation, value limits, provider errors and one pipeline repair remain covered
 or database was used by these targeted checks. No contract, prompt, environment example or
 dependency manifest changed. Commit attribution and PR checks are checked before hand-off.
 
-**Live status:** before yes/yes; authorised post-change probe no/no. Final inlined wire and
-bounded recovery require a later authorised live check. The original RUN-111b field reason
-remains unrecorded, and no successful fix is inferred from an offline replay.
+**Live status:** original RUN-111b intermittent / not reproduced; one reproduction valid and
+usable, 2,440 ms adapter / 2,562 ms wall. The later post-change probe separately returned
+HTTP 400, invalid/unusable, 2,627 ms wall. Final hardening is offline-verified only; no further
+live call was made after the operator's clarification. The original field reason remains
+unrecorded, and no successful live fix is inferred from an offline replay.
