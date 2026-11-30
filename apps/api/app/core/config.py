@@ -101,6 +101,12 @@ class Settings(BaseSettings):
     overpass_base_url: str = "https://overpass-api.de/api/interpreter"
     nominatim_timeout_s: float = Field(default=10, gt=0)
     overpass_timeout_s: float = Field(default=90, gt=0)
+    # IMD-226: retry the main endpoint for this long, then try each backup once.
+    overpass_retry_budget_s: float = Field(default=120, gt=0)
+    overpass_fallback_urls: Annotated[list[str], NoDecode] = [
+        "https://overpass.private.coffee/api/interpreter"
+    ]
+    overpass_fallback_timeout_s: float = Field(default=45, gt=0)
     mediawiki_timeout_s: float = Field(default=10, gt=0)
     live_min_usable_places: int = Field(default=40, gt=0)
     live_data_ttl_days: int = Field(default=30, gt=0)
@@ -119,6 +125,21 @@ class Settings(BaseSettings):
         if not value.startswith("https://"):
             raise ValueError("must start with https://")
         return value.rstrip("/")
+
+    @field_validator("overpass_fallback_urls", mode="before")
+    @classmethod
+    def _split_fallback_urls(cls, value: object) -> object:
+        # Comma-separated; "none" turns the backups off (an empty value keeps the default, as
+        # env_ignore_empty does for every setting).
+        if isinstance(value, str):
+            urls = [url.strip() for url in value.split(",") if url.strip()]
+            return [] if [u.casefold() for u in urls] == ["none"] else urls
+        return value
+
+    @field_validator("overpass_fallback_urls")
+    @classmethod
+    def _https_only_list(cls, value: list[str]) -> list[str]:
+        return [cls._https_only(url) for url in value]
 
     @field_validator("allowed_origins", mode="before")
     @classmethod

@@ -64,6 +64,9 @@ IMPORT_QUEUED_STALE_AFTER_S: Final = 600  # A2 §6.2: queued rows older than 10 
 REAPER_INTERVAL_S: Final = 60
 EMBED_CALL_MARGIN_S: Final = 75  # one Gemini call's 70 s allowance and the completion write
 NEARBY_CITY_RADIUS_KM: Final = 150
+# IMD-226: Overpass (retries and backups) must end this long before the import's timeout, so the
+# guides, the store and the embedding round still fit and Overpass never ends an import in timeout.
+OVERPASS_JOB_MARGIN_S: Final = 120
 
 ImportOutcome = str  # completed, insufficient_data or failed
 
@@ -162,7 +165,11 @@ async def _import(
     deadline: float,
 ) -> ImportOutcome:
     destination = claimed.destination
-    elements = await places.fetch(claimed.bbox)
+    try:
+        async with asyncio.timeout_at(deadline - OVERPASS_JOB_MARGIN_S):
+            elements = await places.fetch(claimed.bbox)
+    except TimeoutError:
+        raise LiveDataUnavailable("overpass over its share of the import time") from None
     result = normalise(
         elements,
         destination_external_ref=claimed.external_ref,
@@ -173,7 +180,7 @@ async def _import(
     now = datetime.now(UTC)
     expires_at = now + timedelta(days=settings.live_data_ttl_days)
     if not gate.passed:
-        nearby = await _nearby_city(places, claimed)
+        nearby = await _nearby_city(places, claimed, deadline - OVERPASS_JOB_MARGIN_S)
         async with sessions() as session:
             changed = await places_service.record_live_insufficient_data(
                 session,
@@ -241,7 +248,7 @@ async def _import(
     return "completed"
 
 
-async def _nearby_city(places: PlacesProvider, claimed: _Claimed) -> str | None:
+async def _nearby_city(places: PlacesProvider, claimed: _Claimed, until: float) -> str | None:
     """A2 §6.4 / RUN-105B D6: a city within 150 km; never an unbounded capital fallback.
 
     The extra lookup is best effort: an error leaves the suggestion empty and never fails the
@@ -250,9 +257,10 @@ async def _nearby_city(places: PlacesProvider, claimed: _Claimed) -> str | None:
     destination = claimed.destination
     found: str | None = None
     try:
-        found = await places.largest_city_near(
-            destination.center.lat, destination.center.lon, NEARBY_CITY_RADIUS_KM
-        )
+        async with asyncio.timeout_at(until):
+            found = await places.largest_city_near(
+                destination.center.lat, destination.center.lon, NEARBY_CITY_RADIUS_KM
+            )
     except Exception as exc:  # best effort by A2 §6.4: no unverified-distance fallback
         logger.warning(
             "live import %s nearby-city lookup failed: %s", destination.id, type(exc).__name__

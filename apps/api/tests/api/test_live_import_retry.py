@@ -1,5 +1,6 @@
 """RUN-105B D2: retries under the real per-request transaction context, with offline providers."""
 
+import asyncio
 import uuid
 from collections.abc import AsyncIterator, Callable
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
@@ -179,3 +180,45 @@ async def test_failed_refresh_retry_preserves_active_destination_and_places(
                 )
                 == count
             )
+
+
+class HangingPlaces:
+    """An Overpass that never answers (retries and backups still running)."""
+
+    async def fetch(self, bbox: object) -> list[object]:
+        await asyncio.Event().wait()
+        return []
+
+    async def largest_city_near(self, lat: float, lon: float, radius_km: float) -> str | None:
+        await asyncio.Event().wait()
+        return None
+
+
+async def test_overpass_never_ends_an_import_in_timeout(
+    transactions: Sessions, auth_user: AuthUser, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # IMD-226: the Overpass phase is cut before the import's own timeout, so a stuck Overpass
+    # ends as provider_unavailable (the web offers Try again), never timeout.
+    monkeypatch.setattr(live_jobs, "IMPORT_TIMEOUT_S", 0.6)
+    monkeypatch.setattr(live_jobs, "OVERPASS_JOB_MARGIN_S", 0.4)
+    submitted: list[uuid.UUID] = []
+    async with client(transactions, submitted) as api:
+        first = await api.post(RESOLVE, json={"osm_ref": OSM_REF}, headers=auth_user.headers)
+        destination_id = uuid.UUID(first.json()["destination_id"])
+        outcome = await live_jobs.run_import(
+            destination_id,
+            sessions=transactions,
+            providers=LiveProviders(
+                geocoder=FakeGeocoder("ok", app_env="test"),
+                places=HangingPlaces(),
+                guides=FakeGuides("ok", app_env="test"),
+            ),
+            settings=auth_test_settings(),
+            embedder=MockProvider("ok", app_env="test"),
+        )
+        assert outcome == "failed"
+        state = await api.get(
+            f"/api/v1/destinations/{destination_id}/import", headers=auth_user.headers
+        )
+        assert state.json()["import"]["status"] == "failed"
+        assert state.json()["import"]["failure_reason"] == "provider_unavailable"

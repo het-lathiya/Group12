@@ -457,10 +457,19 @@ async def test_tc_475_overall_timeout_fails_with_timeout(
     db_session: AsyncSession, sessions: Sessions, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(live_jobs, "IMPORT_TIMEOUT_S", 0.05)
+    monkeypatch.setattr(live_jobs, "OVERPASS_JOB_MARGIN_S", 0.01)  # scaled with the timeout
     destination_id = await queued(db_session)
-    slow = StubPlaces(liveton_elements, delay_s=1.0)
+    places = StubPlaces(liveton_elements)
 
-    assert await run(destination_id, sessions, with_places(slow)) == "failed"
+    class SlowGuides:
+        """A slow step after Overpass: Overpass itself is cut earlier (IMD-226)."""
+
+        async def fetch(self, name: str, lat: float, lon: float) -> list[WikiSection]:
+            await asyncio.sleep(1.0)
+            return []
+
+    providers = LiveProviders(geocoder=fakes().geocoder, places=places, guides=SlowGuides())
+    assert await run(destination_id, sessions, providers) == "failed"
 
     row = await row_of(db_session, destination_id)
     assert (row.import_status, row.import_failure_reason) == ("failed", "timeout")

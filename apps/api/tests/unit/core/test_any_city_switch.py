@@ -83,6 +83,9 @@ def test_any_city_switch_settings_defaults(env: pytest.MonkeyPatch) -> None:
     assert settings.overpass_base_url == "https://overpass-api.de/api/interpreter"
     assert settings.nominatim_timeout_s == 10
     assert settings.overpass_timeout_s == 90
+    assert settings.overpass_retry_budget_s == 120
+    assert settings.overpass_fallback_urls == ["https://overpass.private.coffee/api/interpreter"]
+    assert settings.overpass_fallback_timeout_s == 45
     assert settings.mediawiki_timeout_s == 10
     assert settings.live_min_usable_places == 40
     assert settings.live_data_ttl_days == 30
@@ -91,7 +94,9 @@ def test_any_city_switch_settings_defaults(env: pytest.MonkeyPatch) -> None:
     assert settings.wiki_user_agent == ""
 
 
-@pytest.mark.parametrize("name", ["NOMINATIM_BASE_URL", "OVERPASS_BASE_URL"])
+@pytest.mark.parametrize(
+    "name", ["NOMINATIM_BASE_URL", "OVERPASS_BASE_URL", "OVERPASS_FALLBACK_URLS"]
+)
 def test_any_city_switch_base_urls_are_https_only(env: pytest.MonkeyPatch, name: str) -> None:
     env.setenv(name, "http://mirror.example.test")
     with pytest.raises(ConfigError) as caught:
@@ -101,11 +106,38 @@ def test_any_city_switch_base_urls_are_https_only(env: pytest.MonkeyPatch, name:
 
 
 @pytest.mark.parametrize(
+    ("value", "urls"),
+    [
+        ("none", []),
+        (" None ", []),
+        (
+            "https://a.example.test/i/, https://b.example.test",
+            [
+                "https://a.example.test/i",
+                "https://b.example.test",
+            ],
+        ),
+    ],
+)
+def test_overpass_fallback_urls_parse(env: pytest.MonkeyPatch, value: str, urls: list[str]) -> None:
+    env.setenv("OVERPASS_FALLBACK_URLS", value)
+    assert load_settings().overpass_fallback_urls == urls
+
+
+def test_overpass_fallback_urls_refuse_one_plain_http_entry(env: pytest.MonkeyPatch) -> None:
+    env.setenv("OVERPASS_FALLBACK_URLS", "https://a.example.test,http://b.example.test")
+    with pytest.raises(ConfigError):
+        load_settings()
+
+
+@pytest.mark.parametrize(
     ("name", "value"),
     [
         ("LIVE_DATA_PROVIDER", "REAL"),
         ("NOMINATIM_TIMEOUT_S", "0"),
         ("OVERPASS_TIMEOUT_S", "-1"),
+        ("OVERPASS_RETRY_BUDGET_S", "0"),
+        ("OVERPASS_FALLBACK_TIMEOUT_S", "0"),
         ("MEDIAWIKI_TIMEOUT_S", "0"),
         ("LIVE_MIN_USABLE_PLACES", "0"),
         ("LIVE_DATA_TTL_DAYS", "0"),

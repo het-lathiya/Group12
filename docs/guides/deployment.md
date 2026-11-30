@@ -299,6 +299,9 @@ Any-city mode is OFF by default, and its routes answer 404 then. Turning it on f
 | `OVERPASS_BASE_URL` | `https://overpass-api.de/api/interpreter` | default (`https://` only) |
 | `NOMINATIM_TIMEOUT_S` | 10 | default |
 | `OVERPASS_TIMEOUT_S` | 90 | default |
+| `OVERPASS_RETRY_BUDGET_S` | 120 | default (IMD-226) |
+| `OVERPASS_FALLBACK_URLS` | `https://overpass.private.coffee/api/interpreter` | default (`https://` only; `none` turns the backups off; IMD-226) |
+| `OVERPASS_FALLBACK_TIMEOUT_S` | 45 | default (IMD-226) |
 | `MEDIAWIKI_TIMEOUT_S` | 10 | default |
 | `LIVE_MIN_USABLE_PLACES` | 40 | default |
 | `LIVE_DATA_TTL_DAYS` | 30 | default |

@@ -6,6 +6,7 @@ from email.utils import format_datetime
 from typing import Any
 from urllib.parse import parse_qs
 
+import httpx
 import pytest
 import respx
 
@@ -42,7 +43,12 @@ def guarded(
     monkeypatch.setattr(throttle, "overpass_throttle", lambda: spacing)
     return (
         throttle.GuardedPlaces(
-            OverpassPlaces(OVERPASS, 90, USER_AGENT), spacing, CircuitBreaker(clock=clock)
+            # A budget below the first wait: one attempt per call, so the deferral alone is tested.
+            OverpassPlaces(
+                OVERPASS, 90, USER_AGENT, retry_budget_s=1, sleep=clock.sleep, clock=clock
+            ),
+            spacing,
+            CircuitBreaker(clock=clock),
         ),
         clock,
         spacing,
@@ -69,7 +75,7 @@ async def test_overpass_defers_later_calls_without_retrying_the_failed_query(
         route = router.post(OVERPASS).respond(
             status, text="Service busy", headers={"Retry-After": header} if header else {}
         )
-        with pytest.raises(LiveDataUnavailable if status == 504 else LiveDataRateLimited):
+        with pytest.raises(LiveDataUnavailable, match=rf"^overpass unavailable \(http {status}\)$"):
             await places.fetch(BBOX)
         assert route.call_count == 1
         assert spacing.retry_after_s == delay
@@ -95,7 +101,7 @@ async def test_overpass_honours_retry_after_http_date(monkeypatch: pytest.Monkey
     date = format_datetime(datetime.now(UTC) + timedelta(seconds=1200), usegmt=True)
     with respx.mock() as router:
         route = router.post(OVERPASS).respond(429, headers={"Retry-After": date})
-        with pytest.raises(LiveDataRateLimited):
+        with pytest.raises(LiveDataUnavailable):
             await places.fetch(BBOX)
     assert 1199 <= spacing.retry_after_s <= 1200
     assert route.call_count == 1
@@ -108,7 +114,7 @@ async def test_repeated_504_backoff_then_breaker_and_success_reset(
     with respx.mock() as router:
         route = router.post(OVERPASS).respond(504)
         for calls, delay in enumerate((2, 4, 8, 16, 60), 1):
-            with pytest.raises(LiveDataUnavailable, match="http 504"):
+            with pytest.raises(LiveDataUnavailable, match=r"\(http 504\)"):
                 await places.fetch(BBOX)
             assert route.call_count == calls
             assert spacing.retry_after_s == delay
@@ -155,8 +161,8 @@ async def test_overpass_failure_logs_status_and_a_bounded_redacted_body(
     )
     with respx.mock() as router, caplog.at_level(logging.WARNING, logger="app.livedata"):
         route = router.post(OVERPASS).respond(status, text=body)
-        with pytest.raises(LiveDataUnavailable if status != 429 else LiveDataRateLimited):
-            await OverpassPlaces(OVERPASS, 90, USER_AGENT).fetch(BBOX)
+        with pytest.raises(LiveDataUnavailable):
+            await OverpassPlaces(OVERPASS, 90, USER_AGENT, retry_budget_s=1).fetch(BBOX)
     messages = [r.getMessage() for r in caplog.records if r.name == "app.livedata.providers.osm"]
     assert len(messages) == 1
     message = messages[0]
@@ -250,51 +256,167 @@ async def test_nearby_nodes_without_coordinates_are_not_suggestions() -> None:
         assert await OverpassPlaces(OVERPASS, 90, USER_AGENT).largest_city_near(0, 0, 150) is None
 
 
-class Sleeps:
+class FakeTime:
+    """Fake monotonic clock: sleeps and slow fake responses move it; nothing really waits."""
+
     def __init__(self) -> None:
+        self.now = 0.0
         self.waits: list[float] = []
 
-    async def __call__(self, seconds: float) -> None:
+    def __call__(self) -> float:
+        return self.now
+
+    async def sleep(self, seconds: float) -> None:
         self.waits.append(seconds)
+        self.now += seconds
 
 
-@pytest.mark.parametrize("status", [502, 503])
-async def test_busy_overpass_is_retried_after_a_short_wait(status: int) -> None:
-    sleeps = Sleeps()
+def client(time: FakeTime, *backups: str) -> OverpassPlaces:
+    return OverpassPlaces(
+        OVERPASS,
+        90,
+        USER_AGENT,
+        retry_budget_s=120,
+        fallback_urls=backups,
+        fallback_timeout_s=45,
+        sleep=time.sleep,
+        clock=time,
+    )
+
+
+def hangs(time: FakeTime) -> Any:
+    """A server that never answers: the request uses its whole read timeout, then fails."""
+
+    def respond(request: httpx.Request) -> httpx.Response:
+        time.now += request.extensions["timeout"]["read"]
+        raise httpx.ReadTimeout("slow", request=request)
+
+    return respond
+
+
+BACKUP = "https://backup.sample.test/api/interpreter"
+FULL_SCHEDULE = [5.0, 10.0, 20.0, 30.0, 30.0]  # 95 s of waits; one more 30 s would pass 120 s
+
+
+@pytest.mark.parametrize("status", [429, 502, 503, 504])
+async def test_busy_overpass_is_retried_until_it_answers(status: int) -> None:
+    time = FakeTime()
     with respx.mock() as router:
         route = router.post(OVERPASS)
         route.side_effect = [
             respx.MockResponse(status, text="at capacity"),
+            respx.MockResponse(status, text="at capacity"),
             respx.MockResponse(200, json={"elements": []}),
         ]
-        assert await OverpassPlaces(OVERPASS, 90, USER_AGENT, sleep=sleeps).fetch(BBOX) == []
-    assert route.call_count == 2
-    assert sleeps.waits == [5.0]
+        assert await client(time).fetch(BBOX) == []
+    assert route.call_count == 3
+    assert time.waits == [5.0, 10.0]
 
 
-async def test_busy_overpass_fails_after_two_retries_with_bounded_waits(
+async def test_main_timeouts_are_retried_inside_the_budget() -> None:
+    time = FakeTime()
+    with respx.mock() as router:
+        route = router.post(OVERPASS)
+        slow = hangs(time)
+        route.side_effect = [slow, respx.MockResponse(200, json={"elements": []})]
+        assert await client(time).fetch(BBOX) == []
+    # The first attempt used its 95 s timeout; the second fits in the 25 s left after a 5 s wait.
+    assert time.waits == [5.0]
+    assert route.calls[1].request.extensions["timeout"]["read"] == 20.0
+
+
+async def test_busy_overpass_fails_after_the_budget_without_backups(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    sleeps = Sleeps()
+    time = FakeTime()
     with respx.mock() as router, caplog.at_level(logging.WARNING, logger="app.livedata"):
         route = router.post(OVERPASS).respond(502, text="Server at capacity")
-        with pytest.raises(LiveDataUnavailable, match="http 502"):
-            await OverpassPlaces(OVERPASS, 90, USER_AGENT, sleep=sleeps).fetch(BBOX)
-    assert route.call_count == 3
-    assert sleeps.waits == [5.0, 15.0]
+        with pytest.raises(LiveDataUnavailable, match=r"^overpass unavailable \(http 502\)$"):
+            await client(time).fetch(BBOX)
+    assert route.call_count == 6
+    assert time.waits == FULL_SCHEDULE
+    assert time.now <= 120
     messages = [r.getMessage() for r in caplog.records if r.name == "app.livedata.providers.osm"]
-    assert len(messages) == 3
+    assert len(messages) == 6
     assert all("status=502" in m and "at capacity" in m for m in messages)
 
 
-@pytest.mark.parametrize(("header", "wait"), [("7", 7.0), ("3600", 30.0)])
+async def test_backup_answers_after_the_main_budget_and_its_host_is_logged(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    time = FakeTime()
+    with respx.mock() as router, caplog.at_level(logging.INFO, logger="app.livedata"):
+        main = router.post(OVERPASS).respond(502, text="at capacity")
+        backup = router.post(BACKUP).respond(200, json={"elements": [city(1, "B (SAMPLE)", 0)]})
+        assert len(await client(time, BACKUP).fetch(BBOX)) == 1
+    assert main.call_count == 6
+    assert backup.call_count == 1
+    assert backup.calls.last.request.headers["User-Agent"] == USER_AGENT
+    assert backup.calls.last.request.extensions["timeout"]["read"] == 45
+    answered = [r.getMessage() for r in caplog.records if r.levelno == logging.INFO]
+    assert answered == ["overpass host=backup.sample.test elements=1 kept=1"]
+    assert all(BACKUP not in r.getMessage() for r in caplog.records)
+
+
+async def test_slow_backups_end_unavailable_within_the_bound() -> None:
+    time = FakeTime()
+    other = "https://backup2.sample.test/api/interpreter"
+    with respx.mock() as router:
+        router.post(OVERPASS).respond(503)
+        first = router.post(BACKUP)
+        first.side_effect = hangs(time)
+        second = router.post(other)
+        second.side_effect = hangs(time)
+        with pytest.raises(LiveDataUnavailable, match=r"^overpass unavailable \(http 503\)$"):
+            await client(time, BACKUP, other).fetch(BBOX)
+    assert first.call_count == second.call_count == 1  # each backup once
+    # main budget + one fallback timeout per backup, well inside the import's 300 s timeout
+    assert time.now <= 120 + 2 * 45
+    assert time.now == 95 + 2 * 45
+
+
+async def test_main_hanging_for_the_whole_budget_then_backup_times_out() -> None:
+    time = FakeTime()
+    with respx.mock() as router:
+        main = router.post(OVERPASS)
+        main.side_effect = hangs(time)
+        backup = router.post(BACKUP)
+        backup.side_effect = hangs(time)
+        with pytest.raises(LiveDataUnavailable, match=r"\(timeout\)$"):
+            await client(time, BACKUP).fetch(BBOX)
+    assert main.call_count == 2  # 95 s, wait 5 s, the last 20 s
+    assert time.now == 120 + 45
+
+
+async def test_backups_are_not_tried_for_a_non_retryable_failure() -> None:
+    time = FakeTime()
+    with respx.mock(assert_all_called=False) as router:  # the backup must stay uncalled
+        router.post(OVERPASS).respond(400, text="bad query")
+        backup = router.post(BACKUP).respond(200, json={"elements": []})
+        with pytest.raises(LiveDataUnavailable, match=r"^http 400$"):
+            await client(time, BACKUP).fetch(BBOX)
+    assert backup.call_count == 0
+    assert time.waits == []
+
+
+@pytest.mark.parametrize(("header", "wait"), [("7", 7.0), ("3600", 30.0), ("0", 0.0)])
 async def test_busy_overpass_honours_a_capped_retry_after(header: str, wait: float) -> None:
-    sleeps = Sleeps()
+    time = FakeTime()
     with respx.mock() as router:
         route = router.post(OVERPASS)
         route.side_effect = [
             respx.MockResponse(503, headers={"Retry-After": header}),
             respx.MockResponse(200, json={"elements": []}),
         ]
-        await OverpassPlaces(OVERPASS, 90, USER_AGENT, sleep=sleeps).fetch(BBOX)
-    assert sleeps.waits == [wait]
+        await client(time).fetch(BBOX)
+    assert time.waits == [wait]
+
+
+async def test_a_long_retry_after_still_ends_inside_the_budget() -> None:
+    time = FakeTime()
+    with respx.mock() as router:
+        route = router.post(OVERPASS).respond(429, headers={"Retry-After": "3600"})
+        with pytest.raises(LiveDataUnavailable):
+            await client(time).fetch(BBOX)
+    assert time.waits == [30.0, 30.0, 30.0]  # a fourth 30 s wait would leave under 5 s
+    assert route.call_count == 4

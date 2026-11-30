@@ -333,6 +333,9 @@ Nominatim and Overpass each get a `CircuitBreaker` from `app/ai/breaker.py` (5 c
 | `OVERPASS_BASE_URL` | str, default `https://overpass-api.de/api/interpreter` | `https://` only |
 | `NOMINATIM_TIMEOUT_S` | float > 0, default 10 | |
 | `OVERPASS_TIMEOUT_S` | float > 0, default 90 | also written into the query's `[timeout:]` |
+| `OVERPASS_RETRY_BUDGET_S` | float > 0, default 120 | IMD-226: the main endpoint is retried on 429, 502, 503, 504, a timeout or a connection failure, after waits of 5, 10, 20, then 30 s (a `Retry-After`, capped at 30 s, wins) until this budget is spent |
+| `OVERPASS_FALLBACK_URLS` | comma-separated list, default `https://overpass.private.coffee/api/interpreter` | IMD-226: `https://` only; each is tried once after the budget; `none` turns the backups off (an empty value keeps the default). The answering host is logged |
+| `OVERPASS_FALLBACK_TIMEOUT_S` | float > 0, default 45 | IMD-226: the timeout of each backup request. The import job also cuts the Overpass phase 120 s before its own timeout, so Overpass ends an import as `provider_unavailable`, never `timeout` |
 | `MEDIAWIKI_TIMEOUT_S` | float > 0, default 10 | |
 | `LIVE_MIN_USABLE_PLACES` | int > 0, default 40 | §6.4 |
 | `LIVE_DATA_TTL_DAYS` | int > 0, default 30 | §4.1 `expires_at` |

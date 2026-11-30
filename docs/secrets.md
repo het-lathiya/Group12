@@ -58,6 +58,8 @@ These are GitHub Actions **variables, not secrets**: none of them is a secret, s
 | `STAGING_WIKI_USER_AGENT`, `PRODUCTION_WIKI_USER_AGENT` | `WIKI_USER_AGENT` of the API (app name + team contact, A2 §7.2); required when any-city mode is ON, may be empty when OFF |
 | The `PRODUCTION_*` equivalents | Set in IMP-801; checked by `scripts/predeploy_check.sh production <tag>` |
 
+`OVERPASS_RETRY_BUDGET_S`, `OVERPASS_FALLBACK_URLS` and `OVERPASS_FALLBACK_TIMEOUT_S` (IMD-226) are not secrets and not repository variables: the service templates do not set them, so the defaults in `.env.example` apply.
+
 ## Rules for every secret
 
 - Never commit, print, log or paste a value: not in code, tests, fixtures, issues, pull requests, progress records or chat. Redact keys in any pasted command output.

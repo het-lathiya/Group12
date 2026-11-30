@@ -5,18 +5,22 @@ The only Nominatim and Overpass HTTP calls. They follow the ORS client conventio
 ``User-Agent`` on every request, and every failure raised as a live-data error with a safe message.
 The search text travels only as a URL-encoded query parameter; the Overpass query is built in
 ``base`` from numbers and the fixed tag list. Overpass HTTP failures log a bounded, redacted body
-snippet and defer later calls; they never retry a query within an import. Nominatim logs counts.
+snippet and defer later calls; a busy main endpoint is retried within a time budget, then each
+backup endpoint is tried once (IMD-226). Nominatim logs counts.
 """
 
 import asyncio
+import itertools
 import logging
 import math
 import re
-from collections.abc import Awaitable, Callable
+import time
+from collections.abc import Awaitable, Callable, Sequence
 from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
 from html import unescape
 from typing import Any, Final
+from urllib.parse import urlsplit
 
 import httpx
 
@@ -29,6 +33,7 @@ from app.livedata.providers.base import (
     BBox,
     GeoCandidate,
     GeoPlace,
+    LiveDataError,
     LiveDataRateLimited,
     LiveDataTimeout,
     LiveDataUnavailable,
@@ -284,65 +289,76 @@ def _population(tags: dict[str, str]) -> int | None:
         return None
 
 
-# N1: a 502 or 503 means the instance is busy; the query is retried after these waits.
-OVERPASS_BUSY_STATUSES: Final = (502, 503)
-OVERPASS_BUSY_WAITS_S: Final = (5.0, 15.0)
-OVERPASS_BUSY_MAX_WAIT_S: Final = 30.0  # caps a server Retry-After, so the import stays bounded
+# IMD-226: a busy, rate-limited, timed-out or unreachable main endpoint is retried after growing
+# waits (a server Retry-After, capped) until the retry budget is spent; then each backup once.
+OVERPASS_RETRY_STATUSES: Final = (429, 502, 503, 504)
+OVERPASS_RETRY_WAITS_S: Final = (5.0, 10.0, 20.0)  # then OVERPASS_MAX_WAIT_S each
+OVERPASS_MAX_WAIT_S: Final = 30.0
+OVERPASS_MIN_ATTEMPT_S: Final = 5.0  # an attempt shorter than this is not worth sending
+_RETRYABLE: Final = frozenset(
+    {"timeout", "connection", *(f"http {status}" for status in OVERPASS_RETRY_STATUSES)}
+)
 
 
 class OverpassPlaces:
-    """``PlacesProvider`` over the Overpass API interpreter endpoint."""
+    """``PlacesProvider`` over the Overpass API interpreter endpoint, with backup endpoints.
+
+    One call takes at most ``retry_budget_s`` on the main endpoint plus ``fallback_timeout_s`` per
+    backup (and the throttle's spacing); requests are sent one at a time.
+    """
 
     def __init__(
         self,
         base_url: str,
         timeout_s: float,
         user_agent: str,
+        *,
+        retry_budget_s: float = 120.0,
+        fallback_urls: Sequence[str] = (),
+        fallback_timeout_s: float = 45.0,
         sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
+        clock: Callable[[], float] = time.monotonic,
     ) -> None:
         self._base_url = base_url
         self._timeout_s = timeout_s
         self._user_agent = user_agent
+        self._retry_budget_s = retry_budget_s
+        self._fallback_urls = tuple(fallback_urls)
+        self._fallback_timeout_s = fallback_timeout_s
         self._backoff_s = throttle.OVERPASS_SPACING_S
         self._sleep = sleep
-        self._busy_retry_after_s: float | None = None
+        self._clock = clock
+        self._retry_hint_s: float | None = None
 
     def _http_failure(self, response: httpx.Response, query: str) -> float:
         delay = 0.0
-        if response.status_code in OVERPASS_BUSY_STATUSES:
-            self._busy_retry_after_s = _retry_after_s(response.headers.get("Retry-After"))
+        retry_after = _retry_after_s(response.headers.get("Retry-After"))
+        if response.status_code in OVERPASS_RETRY_STATUSES:
+            self._retry_hint_s = retry_after
         if response.status_code in (429, 504):
             minimum = QUOTA_COOL_DOWN_S if response.status_code == 429 else self._backoff_s
-            delay = max(minimum, _retry_after_s(response.headers.get("Retry-After")) or 0.0)
+            delay = max(minimum, retry_after or 0.0)
             if response.status_code == 504:
                 self._backoff_s = min(TRANSIENT_COOL_DOWN_S, self._backoff_s * 2)
         logger.warning(
-            "overpass http failure status=%d body=%s retry_after_s=%d",
+            "overpass http failure host=%s status=%d body=%s retry_after_s=%d",
+            response.request.url.host,
             response.status_code,
             _failure_snippet(response, query),
             math.ceil(delay),
         )
         return delay
 
-    async def _elements(self, query: str) -> list[OsmElement]:
-        busy = {f"http {status}" for status in OVERPASS_BUSY_STATUSES}
-        for wait_s in (*OVERPASS_BUSY_WAITS_S, None):
-            self._busy_retry_after_s = None
-            try:
-                body = await _send(
-                    "POST",
-                    self._base_url,
-                    timeout_s=self._timeout_s + OVERPASS_HTTP_MARGIN_S,
-                    user_agent=self._user_agent,
-                    data={"data": query},
-                    on_http_failure=lambda response: self._http_failure(response, query),
-                )
-                break
-            except LiveDataUnavailable as exc:
-                if wait_s is None or str(exc) not in busy:
-                    raise
-                hint = self._busy_retry_after_s
-                await self._sleep(min(OVERPASS_BUSY_MAX_WAIT_S, wait_s if hint is None else hint))
+    async def _attempt(self, url: str, query: str, timeout_s: float) -> list[OsmElement]:
+        self._retry_hint_s = None
+        body = await _send(
+            "POST",
+            url,
+            timeout_s=timeout_s,
+            user_agent=self._user_agent,
+            data={"data": query},
+            on_http_failure=lambda response: self._http_failure(response, query),
+        )
         try:
             if _has_error_note(body):
                 raise LiveDataUnavailable("error note")
@@ -352,9 +368,39 @@ class OverpassPlaces:
             elements = [e for e in (_element(item) for item in raw) if e is not None]
         except (ValueError, LookupError, TypeError):
             raise LiveDataUnavailable("malformed response") from None
-        logger.info("overpass elements=%d kept=%d", len(raw), len(elements))
+        logger.info(
+            "overpass host=%s elements=%d kept=%d", urlsplit(url).hostname, len(raw), len(elements)
+        )
         self._backoff_s = throttle.OVERPASS_SPACING_S
         return elements
+
+    async def _elements(self, query: str) -> list[OsmElement]:
+        deadline = self._clock() + self._retry_budget_s
+        for attempt in itertools.count():
+            remaining = deadline - self._clock()
+            try:
+                return await self._attempt(
+                    self._base_url, query, min(self._timeout_s + OVERPASS_HTTP_MARGIN_S, remaining)
+                )
+            except LiveDataError as exc:
+                if str(exc) not in _RETRYABLE:
+                    raise
+                last = exc
+            schedule = OVERPASS_RETRY_WAITS_S[attempt : attempt + 1] or (OVERPASS_MAX_WAIT_S,)
+            hint = self._retry_hint_s
+            wait_s = min(OVERPASS_MAX_WAIT_S, schedule[0] if hint is None else hint)
+            if self._clock() + wait_s + OVERPASS_MIN_ATTEMPT_S > deadline:
+                break
+            await self._sleep(wait_s)
+        for url in self._fallback_urls:
+            try:
+                return await self._attempt(url, query, self._fallback_timeout_s)
+            except LiveDataError as exc:
+                logger.warning("overpass backup host=%s failed: %s", urlsplit(url).hostname, exc)
+        # The main endpoint's cooldown still defers later calls through the throttle.
+        raise LiveDataUnavailable(
+            f"overpass unavailable ({last})", retry_after_s=last.retry_after_s
+        )
 
     async def fetch(self, bbox: BBox) -> list[OsmElement]:
         """Named places of the fixed tag list inside ``bbox``; elements without a point dropped."""

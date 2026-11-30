@@ -52,7 +52,14 @@ def _build_live(settings: Settings) -> LiveProviders:
             NominatimGeocoder(settings.nominatim_base_url, settings.nominatim_timeout_s, user_agent)
         ),
         places=guard_places(
-            OverpassPlaces(settings.overpass_base_url, settings.overpass_timeout_s, user_agent)
+            OverpassPlaces(
+                settings.overpass_base_url,
+                settings.overpass_timeout_s,
+                user_agent,
+                retry_budget_s=settings.overpass_retry_budget_s,
+                fallback_urls=settings.overpass_fallback_urls,
+                fallback_timeout_s=settings.overpass_fallback_timeout_s,
+            )
         ),
         guides=guard_guides(MediaWikiGuides(settings.mediawiki_timeout_s, user_agent)),
     )

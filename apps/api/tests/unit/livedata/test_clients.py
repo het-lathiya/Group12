@@ -47,12 +47,22 @@ def geocoder() -> NominatimGeocoder:
     return NominatimGeocoder(NOMINATIM, 10, USER_AGENT)
 
 
-async def no_wait(_: float) -> None:
-    return None
+class FakeTime:
+    """A monotonic clock that only moves when the client sleeps."""
+
+    def __init__(self) -> None:
+        self.now = 0.0
+
+    def __call__(self) -> float:
+        return self.now
+
+    async def sleep(self, seconds: float) -> None:
+        self.now += seconds
 
 
 def overpass() -> OverpassPlaces:
-    return OverpassPlaces(OVERPASS, 90, USER_AGENT, sleep=no_wait)
+    time = FakeTime()
+    return OverpassPlaces(OVERPASS, 90, USER_AGENT, sleep=time.sleep, clock=time)
 
 
 def guides() -> MediaWikiGuides:
@@ -258,6 +268,11 @@ async def test_livedata_failures_map_to_safe_errors_after_one_attempt(
     message: str,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
+    # IMD-226: Overpass retries timeouts, 429, 503 and connection failures for its 120 s budget
+    # (waits 5, 10, 20, 30, 30 s: six attempts), then ends unavailable; other clients try once.
+    retried = method == "POST" and label != "malformed"
+    if retried:
+        error, message = LiveDataUnavailable, f"overpass unavailable ({message})"
     with respx.mock() as router, caplog.at_level(logging.DEBUG, logger="app.livedata"):
         route = router.route(method=method, url__startswith=url)
         if isinstance(outcome, Exception):
@@ -270,8 +285,7 @@ async def test_livedata_failures_map_to_safe_errors_after_one_attempt(
     assert type(raised.value) is error
     assert str(raised.value) == message
     assert raised.value.__cause__ is None
-    # N1: a busy Overpass (503) is retried twice; every other failure is one attempt.
-    assert route.call_count == (3 if method == "POST" and label == "503" else 1)
+    assert route.call_count == (6 if retried else 1)
     if method == "POST" and label in ("429", "503"):
         assert BODY_MARKER in caplog.text
     else:
