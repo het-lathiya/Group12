@@ -31,15 +31,15 @@ result lines. Build output reloads with python-pptx and verifies titles, speaker
 | S1 | Title | `01-requirements.md`, `docs/srs.md` §1; course/year/group from RUN-102 |
 | S2 | Group leader and detailed task assignment | Role table in specification; TASK_REGISTER owner/part rows; Nidhi's course leadership from RUN-102; detailed ledger in `15-contribution.md` |
 | S3 | Objectives | Requirements FR-007–010, FR-024–076, FR-136–139; IMD-46 exclusions |
-| S4 | Milestones | Recorded gate dates in [gates.md](../../progress/gates.md): SG-1 2 Nov, SG-2 6 Nov, SG-3 7 Nov, SG-4 14 Nov, SG-5 15 Nov, SG-6 16 Nov, SG-7 22 Nov 2026 provisional; SG-8 not run |
+| S4 | Milestones | Recorded gate dates in [gates.md](../../progress/gates.md): SG-1 2 Nov, SG-2 6 Nov, SG-3 7 Nov, SG-4 14 Nov, SG-5 15 Nov, SG-6 16 Nov, SG-7 22 Nov provisional and 29 Nov pre-close not passed; merged work to 30 Nov (PRs #294–#328); SG-8 not run |
 | S5 | Use case diagram / user story backlog by sprint | `01-requirements.md` §4.3 and §5. UC IDs are local course identifiers; unrecorded story sentences are not invented |
 | S6 | Lessons learnt | RUN-099 mutation setup correction and mutant/control check; RUN-104 live-provider failures |
-| S7 | Achievements | CI API/web lines 93.71%/88.62%; scoped local mutation 92.22%/93.18%; RUN-104/RUN-107 city results; merged D1–D7 fixes with partial live verification; optional Groq chain |
-| S8 | Mistakes | Recorded ORS HTTP 410, embedding quota, Next.js advisory and Overpass capacity failures, with record links in notes |
+| S7 | Achievements | Final frontend `apps/demo-web` (IMD-225, PR #327: 18 unit tests, 5 E2E tests, axe); prompt v5 3/3 live guide citations (RUN-111b); RUN-104/RUN-107 city results; CI lines 93.71%/88.62%; Groq chain; fixes from live tests (ORS endpoint, Wikivoyage source conflict, route-cache deadlock) |
+| S8 | Mistakes | Recorded ORS HTTP 410, embedding quota, Overpass capacity and Next.js advisory failures; the late frontend switch (IMD-225) and its risk; design colours darkened for contrast |
 | S9 | Rating of software artefacts (0–5) | RUN-102 course scale; every value remains `[team to fill]` |
 | S10 | Overall project rating (out of 10) | RUN-102 course scale; value remains `[team to fill]`; Stage 2 remains conditional and not done |
 
-The current source snapshot is `dcf18e1`; `slides.json.source_main` pins the full commit.
+The current source snapshot is `e9424c9` (RUN-122A; S1–S3, S5, S6, S9 and S10 notes still link `dcf18e1`); `slides.json.source_main` pins the full commit.
 Coverage was measured at `b3248cf` in
 [Course reports 46124142747](https://github.com/het-lathiya/Group12/actions/runs/46124142747).
 Mutation values are bounded **local** runs, with the command/result lines in PR #302's
