@@ -135,3 +135,43 @@ Verification: `pytest tests/unit/ai tests/unit/generation tests/unit/validation 
 → **966 passed, 2 deselected**, one dependency deprecation warning. Ruff check and format passed;
 mypy: 140 source files, no issues; `make imports`: 8 kept / 0 broken;
 `make openapi-check`: contracts and web types unchanged. Attribution checked before push.
+
+## RUN-111b live gate, 30 November 2026 (Pushkar only)
+
+Owner: Manya Rana. Evaluated commit: `44ea00b188e9611b7e4f718b40a998fac60559c2` (main; v5 present,
+not yet active). **PASS.** The machine record is `eval/results/run111b-live-v5/run.json`.
+
+Setup: blank compose `db` with the auth stub at Alembic **0009 (head)**; local Supabase Auth for a
+throwaway account; API `AI_PROVIDER=GEMINI`, `LIVE_DATA_PROVIDER=LIVE`, any-city ON, and
+`PROMPT_TEMPLATE_VERSION=v5` only in the local API process environment. Embeddings
+`gemini-embedding-001`, as in RUN-111. `GEMINI_MAX_RETRIES=0`; Groq was switched off for the gate
+by the operator wrapper, so every plan is a Gemini answer. Vendor generation cap 6; 3 calls used,
+no repair call. Overpass: `https://overpass-api.de/api/interpreter`.
+
+Pushkar import: completed, 88 places found / 87 usable; guide chunks **31/31** and place chunks
+**87/87** embedded (118/118) after 127.34 s. No embedding rate limit or quota error.
+
+Trip frame: from 14 December 2026, one adult, INR 10,000 per trip day, default preferences except
+pace (`relaxed`, `busy` for packed, `balanced` for moderate).
+
+| Plan | Valid io | Usable | Warnings | Guide citations | Place citations | All IDs in prompt | Latency (ms) | model_id |
+| --- | --- | --- | ---: | ---: | ---: | --- | ---: | --- |
+| Pushkar, 2 days relaxed | yes | yes | 1 | 2 | 6 | yes | 8201 | gemini-3.5-flash-lite |
+| Pushkar, 2 days packed | yes | yes | 1 | 1 | 5 | yes | 8256 | gemini-3.5-flash-lite |
+| Pushkar, 3 days moderate | yes | yes | 1 | 2 | 6 | yes | 6786 | gemini-3.5-flash-lite |
+
+All three outcomes are `model` (no repair, no fallback), retrieval mode `vector`, 12 passages in
+each prompt. Each plan's one warning is `COST_INCOMPLETE`; `HOURS_UNVERIFIED` is info.
+Latency is the generation's `latency_ms`; Gemini call time was 3286–3964 ms.
+
+| Requirement | Observed | Result |
+| --- | --- | --- |
+| 3/3 valid io and usable | 3/3 valid, 3/3 usable | met |
+| At least 2/3 plans have a guide citation | 3/3 | met |
+| No invented IDs | 0 across 3 plans | met |
+| Warnings at most baseline + 1 per plan (limit 2) | 1, 1, 1 | met |
+
+**PASS** — v5 may be activated (IMD-224). The causal limits stated for RUN-111 still apply: the
+baseline RUN-107 used `gemini-embedding-2` and different trips, and this gate covers one city.
+Cleanup: account globally signed out (204) and deleted (200); credentials existed only in memory;
+API stopped.

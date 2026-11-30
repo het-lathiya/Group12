@@ -1,0 +1,398 @@
+{
+  "cleanup": {
+    "api_stopped": true,
+    "delete_user_status": 200,
+    "global_signout_status": 204
+  },
+  "embedding_model_id": "gemini-embedding-001",
+  "ended_at": "2026-11-30T06:18:31.735986+00:00",
+  "gate_vendor_call_cap": 6,
+  "git_commit": "44ea00b188e9611b7e4f718b40a998fac60559c2",
+  "groq_probe": {
+    "all_cited_ids_in_prompt": false,
+    "failure_reason": null,
+    "fallback_reason": "invalid_output",
+    "finding_codes": {
+      "COST_INCOMPLETE": 1,
+      "HOURS_UNVERIFIED": 8
+    },
+    "guide_citations": 0,
+    "invented_ids": 0,
+    "items": 8,
+    "label_shown": "Built by rules because the AI service was unavailable or its answer failed checks",
+    "latency_ms": 8838,
+    "model_id": "openai/gpt-oss-20b",
+    "outcome": "fallback_rule_based",
+    "pace": "balanced",
+    "place_citations": 0,
+    "plan": "Pushkar, 2 days groq probe",
+    "prompt_version": "v5",
+    "provider": "GROQ",
+    "repair_attempts": 1,
+    "retrieval_mode": "vector",
+    "status": "completed",
+    "usable": false,
+    "valid_io": false,
+    "vendor_calls": [
+      {
+        "call": 0,
+        "destination_id": "e5811c7f-1af7-4353-9ae5-977c00be4bec",
+        "error_type": "ProviderUnavailable (injected)",
+        "invented_ids": [],
+        "model_id": "gemini-3.5-flash-lite",
+        "num_days": 2,
+        "prompt_passage_count": 12,
+        "prompt_version": "v5",
+        "provider": "GEMINI",
+        "provider_latency_ms": 0,
+        "raw_source_ids": [],
+        "repair": false,
+        "valid_io": false
+      },
+      {
+        "call": 1,
+        "destination_id": "e5811c7f-1af7-4353-9ae5-977c00be4bec",
+        "error_type": "ProviderInvalidOutput",
+        "invented_ids": [],
+        "model_id": "openai/gpt-oss-20b",
+        "num_days": 2,
+        "prompt_passage_count": 12,
+        "prompt_version": "v5",
+        "provider": "GROQ",
+        "provider_latency_ms": 3076,
+        "raw_source_ids": [],
+        "repair": false,
+        "valid_io": false
+      },
+      {
+        "call": 2,
+        "destination_id": "e5811c7f-1af7-4353-9ae5-977c00be4bec",
+        "error_type": "ProviderRateLimited",
+        "invented_ids": [],
+        "model_id": "openai/gpt-oss-20b",
+        "num_days": 2,
+        "prompt_passage_count": 12,
+        "prompt_version": "v5",
+        "provider": "GROQ",
+        "provider_latency_ms": 129,
+        "raw_source_ids": [],
+        "repair": true,
+        "valid_io": false
+      }
+    ],
+    "warnings": 1
+  },
+  "imports": [
+    {
+      "chunks": [
+        [
+          "guide",
+          31,
+          31
+        ],
+        [
+          "place",
+          87,
+          87
+        ]
+      ],
+      "city": "Pushkar",
+      "destination_id": "e5811c7f-1af7-4353-9ae5-977c00be4bec",
+      "places_found": 88,
+      "places_usable": 87,
+      "status": "completed",
+      "wait_seconds": 127.34
+    }
+  ],
+  "pass": true,
+  "plans": [
+    {
+      "all_cited_ids_in_prompt": true,
+      "failure_reason": null,
+      "fallback_reason": null,
+      "finding_codes": {
+        "COST_INCOMPLETE": 1,
+        "HOURS_UNVERIFIED": 6
+      },
+      "guide_citations": 2,
+      "invented_ids": 0,
+      "items": 6,
+      "label_shown": "no notice (AI-written plan)",
+      "latency_ms": 8201,
+      "model_id": "gemini-3.5-flash-lite",
+      "outcome": "model",
+      "pace": "relaxed",
+      "place_citations": 6,
+      "plan": "Pushkar, 2 days relaxed",
+      "prompt_version": "v5",
+      "provider": "GEMINI",
+      "repair_attempts": 0,
+      "retrieval_mode": "vector",
+      "status": "completed",
+      "usable": true,
+      "valid_io": true,
+      "vendor_calls": [
+        {
+          "call": 1,
+          "destination_id": "e5811c7f-1af7-4353-9ae5-977c00be4bec",
+          "invented_ids": [],
+          "model_id": "gemini-3.5-flash-lite",
+          "num_days": 2,
+          "prompt_passage_count": 12,
+          "prompt_version": "v5",
+          "provider": "GEMINI",
+          "provider_latency_ms": 3310,
+          "raw_guide_citations": 2,
+          "raw_items": 6,
+          "raw_place_citations": 6,
+          "raw_source_ids": [
+            "99a00ab0-4cfa-4a13-8460-ba4c1e69d962",
+            "3ebabc5c-1c4b-4ba0-97ee-b68ca995c136",
+            "9728ac87-550a-4ad9-8fdb-ee1f5a844ea1",
+            "8e3346f2-2b47-4381-8eda-09f5d361deca",
+            "c4068348-05ad-427b-8315-41478ddf4b70",
+            "8e3346f2-2b47-4381-8eda-09f5d361deca",
+            "a1aaae3c-6aa7-45dd-805b-264daf33ed1c",
+            "2a503c7d-85ba-4481-98d6-47fc3c9561b2"
+          ],
+          "repair": false,
+          "valid_io": true
+        }
+      ],
+      "warnings": 1
+    },
+    {
+      "all_cited_ids_in_prompt": true,
+      "failure_reason": null,
+      "fallback_reason": null,
+      "finding_codes": {
+        "COST_INCOMPLETE": 1,
+        "HOURS_UNVERIFIED": 10
+      },
+      "guide_citations": 1,
+      "invented_ids": 0,
+      "items": 10,
+      "label_shown": "no notice (AI-written plan)",
+      "latency_ms": 8256,
+      "model_id": "gemini-3.5-flash-lite",
+      "outcome": "model",
+      "pace": "busy",
+      "place_citations": 5,
+      "plan": "Pushkar, 2 days packed",
+      "prompt_version": "v5",
+      "provider": "GEMINI",
+      "repair_attempts": 0,
+      "retrieval_mode": "vector",
+      "status": "completed",
+      "usable": true,
+      "valid_io": true,
+      "vendor_calls": [
+        {
+          "call": 2,
+          "destination_id": "e5811c7f-1af7-4353-9ae5-977c00be4bec",
+          "invented_ids": [],
+          "model_id": "gemini-3.5-flash-lite",
+          "num_days": 2,
+          "prompt_passage_count": 12,
+          "prompt_version": "v5",
+          "provider": "GEMINI",
+          "provider_latency_ms": 3286,
+          "raw_guide_citations": 1,
+          "raw_items": 10,
+          "raw_place_citations": 5,
+          "raw_source_ids": [
+            "99a00ab0-4cfa-4a13-8460-ba4c1e69d962",
+            "2a503c7d-85ba-4481-98d6-47fc3c9561b2",
+            "3ebabc5c-1c4b-4ba0-97ee-b68ca995c136",
+            "9728ac87-550a-4ad9-8fdb-ee1f5a844ea1",
+            "24bc9937-e7b6-4708-8682-1821b378151f",
+            "a1aaae3c-6aa7-45dd-805b-264daf33ed1c"
+          ],
+          "repair": false,
+          "valid_io": true
+        }
+      ],
+      "warnings": 1
+    },
+    {
+      "all_cited_ids_in_prompt": true,
+      "failure_reason": null,
+      "fallback_reason": null,
+      "finding_codes": {
+        "COST_INCOMPLETE": 1,
+        "HOURS_UNVERIFIED": 9
+      },
+      "guide_citations": 2,
+      "invented_ids": 0,
+      "items": 9,
+      "label_shown": "no notice (AI-written plan)",
+      "latency_ms": 6786,
+      "model_id": "gemini-3.5-flash-lite",
+      "outcome": "model",
+      "pace": "balanced",
+      "place_citations": 6,
+      "plan": "Pushkar, 3 days moderate",
+      "prompt_version": "v5",
+      "provider": "GEMINI",
+      "repair_attempts": 0,
+      "retrieval_mode": "vector",
+      "status": "completed",
+      "usable": true,
+      "valid_io": true,
+      "vendor_calls": [
+        {
+          "call": 3,
+          "destination_id": "e5811c7f-1af7-4353-9ae5-977c00be4bec",
+          "invented_ids": [],
+          "model_id": "gemini-3.5-flash-lite",
+          "num_days": 3,
+          "prompt_passage_count": 12,
+          "prompt_version": "v5",
+          "provider": "GEMINI",
+          "provider_latency_ms": 3964,
+          "raw_guide_citations": 2,
+          "raw_items": 9,
+          "raw_place_citations": 6,
+          "raw_source_ids": [
+            "99a00ab0-4cfa-4a13-8460-ba4c1e69d962",
+            "3ebabc5c-1c4b-4ba0-97ee-b68ca995c136",
+            "9728ac87-550a-4ad9-8fdb-ee1f5a844ea1",
+            "c4068348-05ad-427b-8315-41478ddf4b70",
+            "24bc9937-e7b6-4708-8682-1821b378151f",
+            "a1aaae3c-6aa7-45dd-805b-264daf33ed1c",
+            "2a503c7d-85ba-4481-98d6-47fc3c9561b2",
+            "24bc9937-e7b6-4708-8682-1821b378151f"
+          ],
+          "repair": false,
+          "valid_io": true
+        }
+      ],
+      "warnings": 1
+    }
+  ],
+  "prompt_version": "v5",
+  "started_at": "2026-11-30T06:15:33.652605+00:00",
+  "traces": [
+    {
+      "call": 1,
+      "destination_id": "e5811c7f-1af7-4353-9ae5-977c00be4bec",
+      "invented_ids": [],
+      "model_id": "gemini-3.5-flash-lite",
+      "num_days": 2,
+      "prompt_passage_count": 12,
+      "prompt_version": "v5",
+      "provider": "GEMINI",
+      "provider_latency_ms": 3310,
+      "raw_guide_citations": 2,
+      "raw_items": 6,
+      "raw_place_citations": 6,
+      "raw_source_ids": [
+        "99a00ab0-4cfa-4a13-8460-ba4c1e69d962",
+        "3ebabc5c-1c4b-4ba0-97ee-b68ca995c136",
+        "9728ac87-550a-4ad9-8fdb-ee1f5a844ea1",
+        "8e3346f2-2b47-4381-8eda-09f5d361deca",
+        "c4068348-05ad-427b-8315-41478ddf4b70",
+        "8e3346f2-2b47-4381-8eda-09f5d361deca",
+        "a1aaae3c-6aa7-45dd-805b-264daf33ed1c",
+        "2a503c7d-85ba-4481-98d6-47fc3c9561b2"
+      ],
+      "repair": false,
+      "valid_io": true
+    },
+    {
+      "call": 2,
+      "destination_id": "e5811c7f-1af7-4353-9ae5-977c00be4bec",
+      "invented_ids": [],
+      "model_id": "gemini-3.5-flash-lite",
+      "num_days": 2,
+      "prompt_passage_count": 12,
+      "prompt_version": "v5",
+      "provider": "GEMINI",
+      "provider_latency_ms": 3286,
+      "raw_guide_citations": 1,
+      "raw_items": 10,
+      "raw_place_citations": 5,
+      "raw_source_ids": [
+        "99a00ab0-4cfa-4a13-8460-ba4c1e69d962",
+        "2a503c7d-85ba-4481-98d6-47fc3c9561b2",
+        "3ebabc5c-1c4b-4ba0-97ee-b68ca995c136",
+        "9728ac87-550a-4ad9-8fdb-ee1f5a844ea1",
+        "24bc9937-e7b6-4708-8682-1821b378151f",
+        "a1aaae3c-6aa7-45dd-805b-264daf33ed1c"
+      ],
+      "repair": false,
+      "valid_io": true
+    },
+    {
+      "call": 3,
+      "destination_id": "e5811c7f-1af7-4353-9ae5-977c00be4bec",
+      "invented_ids": [],
+      "model_id": "gemini-3.5-flash-lite",
+      "num_days": 3,
+      "prompt_passage_count": 12,
+      "prompt_version": "v5",
+      "provider": "GEMINI",
+      "provider_latency_ms": 3964,
+      "raw_guide_citations": 2,
+      "raw_items": 9,
+      "raw_place_citations": 6,
+      "raw_source_ids": [
+        "99a00ab0-4cfa-4a13-8460-ba4c1e69d962",
+        "3ebabc5c-1c4b-4ba0-97ee-b68ca995c136",
+        "9728ac87-550a-4ad9-8fdb-ee1f5a844ea1",
+        "c4068348-05ad-427b-8315-41478ddf4b70",
+        "24bc9937-e7b6-4708-8682-1821b378151f",
+        "a1aaae3c-6aa7-45dd-805b-264daf33ed1c",
+        "2a503c7d-85ba-4481-98d6-47fc3c9561b2",
+        "24bc9937-e7b6-4708-8682-1821b378151f"
+      ],
+      "repair": false,
+      "valid_io": true
+    },
+    {
+      "call": 0,
+      "destination_id": "e5811c7f-1af7-4353-9ae5-977c00be4bec",
+      "error_type": "ProviderUnavailable (injected)",
+      "invented_ids": [],
+      "model_id": "gemini-3.5-flash-lite",
+      "num_days": 2,
+      "prompt_passage_count": 12,
+      "prompt_version": "v5",
+      "provider": "GEMINI",
+      "provider_latency_ms": 0,
+      "raw_source_ids": [],
+      "repair": false,
+      "valid_io": false
+    },
+    {
+      "call": 1,
+      "destination_id": "e5811c7f-1af7-4353-9ae5-977c00be4bec",
+      "error_type": "ProviderInvalidOutput",
+      "invented_ids": [],
+      "model_id": "openai/gpt-oss-20b",
+      "num_days": 2,
+      "prompt_passage_count": 12,
+      "prompt_version": "v5",
+      "provider": "GROQ",
+      "provider_latency_ms": 3076,
+      "raw_source_ids": [],
+      "repair": false,
+      "valid_io": false
+    },
+    {
+      "call": 2,
+      "destination_id": "e5811c7f-1af7-4353-9ae5-977c00be4bec",
+      "error_type": "ProviderRateLimited",
+      "invented_ids": [],
+      "model_id": "openai/gpt-oss-20b",
+      "num_days": 2,
+      "prompt_passage_count": 12,
+      "prompt_version": "v5",
+      "provider": "GROQ",
+      "provider_latency_ms": 129,
+      "raw_source_ids": [],
+      "repair": true,
+      "valid_io": false
+    }
+  ]
+}
