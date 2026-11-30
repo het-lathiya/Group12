@@ -91,6 +91,7 @@ export default function Costs() {
         <div className="space-y-2">{d.alerts.map((a) => <p key={a.id} className={`flex gap-2 rounded-xl p-3 text-sm ${a.severity === "error" ? "bg-coral-wash text-coral-deep" : "bg-amber-50 text-amber-800"}`}><Icon name="warning" className="!text-[16px]" />{a.message}</p>)}</div>
       )}
       {!d.complete && <p className="flex gap-2 rounded-xl bg-sky p-3 text-[13px] text-body"><Icon name="info" className="!text-[16px]" />{d.incomplete_items.length} item(s) have no price, so the total may be higher.</p>}
+      <p className="text-[12px] text-muted"><b>Price sources:</b> curated = checked by our team · estimate = an estimate, or on a live city an entry fee listed on OpenStreetMap (not checked) · unavailable = price unknown, not in the total · traveller input = your own figures.</p>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <section className="card p-6">

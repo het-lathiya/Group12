@@ -10,6 +10,7 @@ import { useTrip } from "@/components/shell";
 import { Empty, ErrorBox, LoadingCards } from "@/components/states";
 import { Icon } from "@/components/ui";
 import { api, ApiError, categoryIcon, fmtDate, fmtTime, formatApiError, legIcon, money, placePhoto, range, type Day, type EditResult, type Finding, type Item, type Itinerary as It, type Place } from "@/lib/api";
+import { priceText } from "@/lib/price-label";
 import { useLoad } from "@/lib/session";
 
 // White "Day N" text sits on these, so each meets AA 4.5:1.
@@ -330,7 +331,7 @@ function StopCard({ x, i, color, cur, live, busy, active, expanded, findings, on
           </AnimatePresence>
           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-body">
             <span>{fmtTime(x.start_time)} – {fmtTime(x.end_time)}</span>
-            {!x.cost || x.cost.label === "unavailable" ? <PriceUnknown /> : <span>{range(x.cost.min, x.cost.max, x.cost.currency || cur)}{x.cost.label === "estimate" ? " (est.)" : ""}</span>}
+            {!x.cost || x.cost.label === "unavailable" ? <PriceUnknown /> : <span>{live ? priceText(x.cost.min, x.cost.max, x.cost.currency || cur, true) : `${range(x.cost.min, x.cost.max, x.cost.currency || cur)}${x.cost.label === "estimate" ? " (est.)" : ""}`}</span>}
             <span className="ml-auto flex items-center gap-1">
               <button onClick={(e) => { e.stopPropagation(); onToggle(); }} className="rounded-md bg-sky px-2 py-1 text-[11px] font-semibold">{expanded ? "Less" : "Details"}</button>
               <button onClick={(e) => { e.stopPropagation(); onRemove(); }} disabled={x.is_locked || busy} className="rounded-md p-1 text-muted hover:bg-coral-wash hover:text-coral disabled:opacity-30" aria-label={`Remove ${x.place.name}`}><Icon name="delete" className="!text-[16px]" /></button>

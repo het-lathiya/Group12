@@ -10,7 +10,7 @@ import { useLoad } from "@/lib/session";
 // Any-city mode in demo-web (Amendment A2 §9): city search, import progress, live labels and
 // attribution. Everything here renders nothing while any_city_mode is OFF.
 
-export const LIVE_DATA_HINT = "Live data comes from OpenStreetMap and Wikivoyage. It is not checked by our team: opening hours and prices are unknown.";
+export const LIVE_DATA_HINT = "Live data comes from OpenStreetMap and Wikivoyage. It is not checked by our team: opening hours are unknown, and a price shows only where OpenStreetMap lists an entry fee.";
 export const SEARCH_ATTRIBUTION = "Search by Nominatim · © OpenStreetMap contributors";
 export const CC_BY_SA_URL = "https://creativecommons.org/licenses/by-sa/4.0/";
 const MIN_CHARS = 2;

@@ -8,7 +8,8 @@ import { TripMap } from "@/components/map";
 import { useTrip } from "@/components/shell";
 import { ErrorBox, Skeleton } from "@/components/states";
 import { Icon } from "@/components/ui";
-import { api, ApiError, categoryIcon, formatApiError, money, placePhoto, range, type Place } from "@/lib/api";
+import { api, ApiError, categoryIcon, formatApiError, placePhoto, type Place } from "@/lib/api";
+import { priceText } from "@/lib/price-label";
 import { useLoad } from "@/lib/session";
 
 const cats = [
@@ -170,7 +171,7 @@ export default function Explore() {
                     <p className="mt-1 flex flex-wrap items-center gap-2 font-semibold">{p.name}<SourceBadge live={live} sourceName={p.source_name} /></p>
                     <div className="mt-2 flex items-center justify-between text-xs text-body">
                       <span>{p.typical_duration_min} min{p.suitability.step_free ? " • step-free" : ""}{p.suitability.child_friendly ? " • kids" : ""}</span>
-                      {!p.price || p.price_label === "unavailable" ? <PriceUnknown /> : <span>{p.price.max && p.price.max !== p.price.min ? range(p.price.min, p.price.max, p.price.currency) : money(p.price.min, p.price.currency)}</span>}
+                      {!p.price || p.price_label === "unavailable" ? <PriceUnknown /> : <span>{priceText(p.price.min, p.price.max, p.price.currency, p.verification_status === "imported_osm")}</span>}
                     </div>
                     {trip?.has_itinerary && p.category !== "stay" && (
                       <div className="mt-3 flex items-center justify-between border-t border-hair pt-3">
