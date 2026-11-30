@@ -141,58 +141,98 @@ Generated declarations and tool/test configuration are outside that executable s
 
 ## Final frontend (apps/demo-web)
 
-RUN-122B · IMD-225 · owner: Junaid. The `apps/web` measurements above remain historical reference
-evidence. They do not measure the final frontend. This local run measured product revision
-`d87fccc` (the lint-only change over `e9424c9`) with this change's coverage configuration:
+RUN-124 · IMD-225 · owner: Krrish. The `apps/web` measurements above remain historical reference
+evidence. This local run measures final-frontend source and tests at `d8673d4`.
+Reproduce from that revision:
 
 ```sh
 cd apps/demo-web
+npm ci
 NO_COLOR=1 npm test -- --coverage
 ```
 
-Vitest and the newly added V8 coverage provider both resolve to `5.1.2`; the provider is an exact
-development dependency in the updated lockfile. `vitest.config.mts` explicitly includes executable
-TypeScript/TSX under `app/`, `components/` and `lib/`, including files never imported by a test.
-Declarations, tests, tool configuration, generated output and dependencies are outside this scope.
-No coverage threshold or additional tests were introduced. Exact result lines:
+Vitest and `@vitest/coverage-v8` both resolve to `5.1.2`. Component/page tests use jsdom and
+Testing Library; the added dependency versions match the installed `apps/web` lockfile.
+`vitest.config.mts` still includes executable TypeScript/TSX under `app/`, `components/` and
+`lib/`, including files never imported by a test. Only declarations are excluded from those
+paths; tests, tool configuration, generated output and dependencies are outside product scope.
+No coverage threshold or product-file exclusions were added. Exact result lines:
 
 ```text
-Test Files  3 passed (3)
-     Tests  18 passed (18)
-Statements   : 3.96% ( 75/1890 )
-Branches     : 3.26% ( 56/1713 )
-Functions    : 3.38% ( 21/621 )
-Lines        : 4.74% ( 66/1392 )
+Test Files  11 passed (11)
+     Tests  152 passed (152)
+Statements   : 61.53% ( 1136/1846 )
+Branches     : 57.1% ( 968/1695 )
+Functions    : 62.06% ( 378/609 )
+Lines        : 65.33% ( 899/1376 )
 ```
+
+The RUN-122B baseline was **4.74% lines (66/1392)** and **3.26% branches (56/1713)**,
+with **18 tests**. Its raw evidence is preserved in commit `36d1af1`
+(`git show 36d1af1:docs/test-reports/course/coverage-demo-web.txt`). The new run exceeds
+RUN-124's line-coverage target. Denominators differ because the landing, sign-in and map
+source changed and main added IMD-227 price labels; both measurements include all product files
+in the same three source areas.
 
 The table is aggregated from `coverage/coverage-summary.json`, using the reporter's two-decimal
 truncation. Detail rows overlap their parent area and are not added to the total again.
 
 | Scope | Lines covered/total (%) | Branches covered/total (%) |
 | --- | --- | --- |
-| `app/` | 0/773 (0.00%) | 0/1072 (0.00%) |
-| `components/` | 0/400 (0.00%) | 0/443 (0.00%) |
-| `lib/` | 66/219 (30.13%) | 56/198 (28.28%) |
-| **Total final frontend** | 66/1392 (4.74%) | 56/1713 (3.26%) |
-| `lib/api.ts` (detail) | 48/120 (40.00%) | 36/98 (36.73%) |
-| `lib/flags.ts` (detail) | 3/3 (100.00%) | 5/5 (100.00%) |
+| `app/` | 348/773 (45.01%) | 430/1070 (40.18%) |
+| `components/` | 330/380 (86.84%) | 347/415 (83.61%) |
+| `lib/` | 221/223 (99.10%) | 191/210 (90.95%) |
+| **Total final frontend** | 899/1376 (65.33%) | 968/1695 (57.10%) |
+| `lib/api.ts` (detail) | 120/120 (100.00%) | 93/98 (94.89%) |
+| `lib/session.tsx` (detail) | 69/70 (98.57%) | 64/77 (83.11%) |
+| `lib/flags.ts` (detail) | 3/3 (100.00%) | 4/5 (80.00%) |
 | `lib/import-progress.ts` (detail) | 15/15 (100.00%) | 15/15 (100.00%) |
-| `lib/session.tsx` (detail) | 0/70 (0.00%) | 0/77 (0.00%) |
+| `components/anycity.tsx` (detail) | 80/82 (97.56%) | 114/120 (95.00%) |
+| `components/states.tsx` (detail) | 8/8 (100.00%) | 8/8 (100.00%) |
+| `components/ui.tsx` (detail) | 53/57 (92.98%) | 65/71 (91.54%) |
+| `components/map.tsx` (detail) | 64/65 (98.46%) | 27/31 (87.09%) |
+| `app/(app)/trips/new/page.tsx` (detail) | 101/106 (95.28%) | 147/173 (84.97%) |
+| `app/(app)/trips/[tripId]/itinerary/page.tsx` (detail) | 136/171 (79.53%) | 173/256 (67.57%) |
+| `app/(app)/trips/[tripId]/costs/page.tsx` (detail) | 52/53 (98.11%) | 60/76 (78.94%) |
+| `app/(app)/trips/[tripId]/summary/page.tsx` (detail) | 30/30 (100.00%) | 26/32 (81.25%) |
 
 [coverage-demo-web.txt](../test-reports/course/coverage-demo-web.txt) preserves these counters,
-the per-file table and the terminal report. The Node tests are `tests/unit/flags.test.ts`,
-`import-progress.test.ts` and `api-any-city.test.ts`: switch parsing, import-state messages/polling,
-and API-76 to API-79 with mocked session/fetch boundaries.
+every product file and the raw terminal report. The tests exercise user-visible behavior:
 
-**Honest gap:** pages and components have no executed unit-test lines in this run. Authentication
-and session hooks, most API methods and their failure branches, form interactions, editing,
-costs and version screens need direct tests. The [Playwright/axe evidence](07-gui-testing.md)
-is a separate browser measurement and does not contribute to these unit counters. Full course
-coverage has not been achieved.
+- `api.test.ts`: every API method's request/response contract, bearer sessions, structured and
+  unreadable failures, refresh/retry, concurrent refresh, expired sessions and cache invalidation.
+- `session.test.tsx`: session loading/configuration/error states, auth events, cleanup, sign-out,
+  route changes and stale/cancelled/retried loads. `flags.test.ts`, `import-progress.test.ts`
+  and `api-any-city.test.ts` retain switch parsing and import/API contract coverage. The inherited
+  `price-label.test.ts` also exercises the IMD-227 OpenStreetMap price chips.
+- `anycity.test.tsx`: search debounce and Enter, curated/live selection, queued/running polling,
+  completed/failed/insufficient-data states, retries, nearby choices and safe citation links.
+- `states-ui.test.tsx`, `marketing-auth.test.tsx` and `map.test.tsx`: loading/empty/error/retry
+  states, navigation/account/dialog controls, supported marketing copy, sign-in/sign-up/magic
+  link/reset outcomes, map selection/fit and unavailable-graphics/style-error fallbacks.
+- `pages.test.tsx`: new-trip inputs/validation/retry, itinerary filters/removal/undo/locked stops/
+  additions/regeneration/stale plans, cost settings/unknown prices/budget states and summary
+  copy/print/duplicate actions. The removal regression exposed an immediate-edit race; the
+  itinerary now publishes its loaded plan revision before edit controls accept interaction.
 
-The same frontend's lint-only validation reports `ESLint: 0 problems (0 errors, 0 warnings)`;
-`npx tsc --noEmit`, the unit suite and the production build pass. Commands and fixture-only
-build scope are recorded in [lint-demo-web.txt](../test-reports/course/lint-demo-web.txt).
+**Honest gap:** dashboard, profile, dedicated edit/explore/generate/versions pages, route wrappers
+and layouts still have no directly executed unit lines. Some covered components retain untested
+failure/interaction branches. Auth, API, clipboard/print, navigation, motion and the MapLibre engine
+use controlled boundaries; these tests do not establish a real provider, network, graphics, CSS,
+drag gesture or browser accessibility result. The [Playwright/axe evidence](07-gui-testing.md)
+is separate and does not contribute to these counters. Full course coverage is not achieved.
+
+Local validation at the same revision: `npm run lint -- --max-warnings 0` exits successfully
+with **0 problems**; `npx tsc --noEmit`, the unit suite and `npm run build` pass. From the repo
+root, the complete target also passes with fixture-only configuration:
+
+```sh
+NEXT_PUBLIC_SUPABASE_URL=https://placeholder.invalid \
+NEXT_PUBLIC_SUPABASE_ANON_KEY=placeholder-anon-key \
+NEXT_PUBLIC_API_BASE_URL=/api/v1 \
+NEXT_PUBLIC_FEATURES_DISABLED='!any_city_mode' \
+API_ORIGIN=http://127.0.0.1:8000 make demo-web-check
+```
 
 ## Gaps against the course's full-coverage target
 
