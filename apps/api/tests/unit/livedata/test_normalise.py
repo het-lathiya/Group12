@@ -5,15 +5,20 @@ Inputs are SAMPLE-style OSM elements built inline; no network and no database.
 
 import itertools
 import random
+from decimal import Decimal
+from types import SimpleNamespace
+from uuid import uuid4
 
 import pytest
 
+from app.budget import engine
 from app.livedata.normalise import (
     LIVE_MAX_PLACES,
     MAX_FOOD_PLACES,
     LivePlace,
     choose_nearby_city,
     evaluate_gate,
+    live_price,
     map_tags,
     normalise,
 )
@@ -45,7 +50,7 @@ def el(
 
 
 def run(elements: list[OsmElement]) -> tuple[LivePlace, ...]:
-    return normalise(elements, destination_external_ref=REF, bbox=BBOX).places
+    return normalise(elements, destination_external_ref=REF, bbox=BBOX, currency="INR").places
 
 
 def one(tags: dict[str, str], *, name: str | None = "Sample Place") -> LivePlace:
@@ -176,6 +181,7 @@ def test_tc465_unmapped_dropped_and_counted(tags: dict[str, str]) -> None:
         [el(1, tags), el(2, {"tourism": "museum"}, name="Other")],
         destination_external_ref=REF,
         bbox=BBOX,
+        currency="INR",
     )
     assert result.dropped_unmapped == 1
     assert result.found == 2
@@ -212,12 +218,12 @@ def test_tc465_stay_never_and_only_vocabulary_values() -> None:
 # ---------------------------------------------------------------- TC-465 field rules
 
 
-def test_tc465_price_hours_description_always_unknown() -> None:
+def test_tc465_hours_description_unknown_and_a_foreign_charge_unknown() -> None:
     place = one(
         {
             "tourism": "museum",
             "fee": "yes",
-            "charge": "100 INR",
+            "charge": "100 USD",
             "opening_hours": "Mo-Su 09:00-17:00",
             "description": "A free text description",
             "wikidata": "Q1",
@@ -244,7 +250,10 @@ def test_tc465_external_ref_and_name() -> None:
 @pytest.mark.parametrize("name", [None, "", "   ", "x" * 161])
 def test_tc465_bad_name_dropped_and_counted(name: str | None) -> None:
     result = normalise(
-        [el(1, {"tourism": "museum"}, name=name)], destination_external_ref=REF, bbox=BBOX
+        [el(1, {"tourism": "museum"}, name=name)],
+        destination_external_ref=REF,
+        bbox=BBOX,
+        currency="INR",
     )
     assert result.places == ()
     assert result.dropped_invalid == 1
@@ -312,7 +321,10 @@ def test_tc465_indoor_flag() -> None:
 @pytest.mark.parametrize(("lat", "lon"), [(9.99, LON), (10.21, LON), (LAT, 19.9), (LAT, 20.3)])
 def test_tc465_outside_bbox_dropped_and_counted(lat: float, lon: float) -> None:
     result = normalise(
-        [el(1, {"tourism": "museum"}, lat=lat, lon=lon)], destination_external_ref=REF, bbox=BBOX
+        [el(1, {"tourism": "museum"}, lat=lat, lon=lon)],
+        destination_external_ref=REF,
+        bbox=BBOX,
+        currency="INR",
     )
     assert result.places == ()
     assert result.dropped_outside == 1
@@ -329,6 +341,7 @@ def test_tc466_same_name_within_75m_merged_keeps_richer() -> None:
         ],
         destination_external_ref=REF,
         bbox=BBOX,
+        currency="INR",
     )
     assert [p.osm_id for p in result.places] == [9]
     assert result.duplicates_merged == 1
@@ -373,6 +386,7 @@ def test_tc466_accent_case_whitespace_variants_merged() -> None:
         ],
         destination_external_ref=REF,
         bbox=BBOX,
+        currency="INR",
     )
     assert [p.osm_id for p in result.places] == [1]
     assert result.duplicates_merged == 2
@@ -410,17 +424,19 @@ def _sample_elements(count: int, seed: int) -> list[OsmElement]:
 
 def test_tc466_deterministic_under_shuffle() -> None:
     elements = _sample_elements(400, seed=7)
-    baseline = normalise(elements, destination_external_ref=REF, bbox=BBOX)
+    baseline = normalise(elements, destination_external_ref=REF, bbox=BBOX, currency="INR")
     assert baseline.duplicates_merged > 0
     for seed in range(5):
         shuffled = list(elements)
         random.Random(seed).shuffle(shuffled)  # noqa: S311  # seeded test order
-        assert normalise(shuffled, destination_external_ref=REF, bbox=BBOX) == baseline
+        assert (
+            normalise(shuffled, destination_external_ref=REF, bbox=BBOX, currency="INR") == baseline
+        )
 
 
 def test_tc466_repeated_element_counted_once() -> None:
     element = el(1, {"tourism": "museum"})
-    result = normalise([element, element], destination_external_ref=REF, bbox=BBOX)
+    result = normalise([element, element], destination_external_ref=REF, bbox=BBOX, currency="INR")
     assert len(result.places) == 1
     assert result.found == 2
 
@@ -447,7 +463,7 @@ def test_tc466_cap_300_by_richness_with_food_share() -> None:
         if i <= 300:
             tags.update({"wikidata": "Q", "wikipedia": "en:S", "website": "https://s.example"})
         elements.append(el(i, tags, name=f"Sample Sight {i}", lat=lat, lon=lon))
-    result = normalise(elements, destination_external_ref=REF, bbox=BBOX)
+    result = normalise(elements, destination_external_ref=REF, bbox=BBOX, currency="INR")
     places = result.places
     assert len(places) == LIVE_MAX_PLACES
     assert result.capped == 550 - LIVE_MAX_PLACES
@@ -461,7 +477,7 @@ def test_tc466_cap_300_by_richness_with_food_share() -> None:
     assert non_food_ids == list(range(251, 251 + 195))
     shuffled = list(elements)
     random.Random(3).shuffle(shuffled)  # noqa: S311  # seeded test order
-    assert normalise(shuffled, destination_external_ref=REF, bbox=BBOX) == result
+    assert normalise(shuffled, destination_external_ref=REF, bbox=BBOX, currency="INR") == result
 
 
 def test_tc466_richness_scores() -> None:
@@ -539,3 +555,92 @@ def test_tc467_nearby_city_never_the_settlement(
     assert chosen == expected
     if chosen is not None:
         assert chosen.casefold() != settlement.casefold()
+
+
+# ---------------------------------------------------------------- IMD-227 fee and charge tags
+
+
+def test_imd227_fee_no_is_a_known_free_price() -> None:
+    place = one({"tourism": "museum", "fee": "no"})
+    assert place.price_min == Decimal("0.00")
+    assert place.price_currency == "INR"
+    assert place.price_label is SourceLabel.ESTIMATE
+    assert place.verification_status is VerificationStatus.IMPORTED_OSM
+
+
+@pytest.mark.parametrize("charge", ["INR 50", "50 INR", "₹50", "₹ 50", "50.00 INR"])
+def test_imd227_a_charge_in_the_trip_currency_is_a_known_price(charge: str) -> None:
+    place = one({"tourism": "museum", "fee": "yes", "charge": charge})
+    assert place.price_min == Decimal("50.00")
+    assert place.price_max is None
+    assert place.price_currency == "INR"
+    assert place.price_label is SourceLabel.ESTIMATE
+
+
+@pytest.mark.parametrize(
+    "tags",
+    [
+        {"fee": "yes"},
+        {"charge": "10-50 INR"},
+        {"charge": "yes"},
+        {"charge": "USD 5"},
+        {"charge": "$5"},
+        {"charge": "50 INR; 100 INR"},
+        {"charge": "50 INR (foreigners 500 INR)"},
+        {"charge": "50"},
+        {"fee": "no", "charge": "50 INR"},
+        {"fee:conditional": "no @ (Mo)"},
+        {"fee": "no @ (Su)"},
+        {},
+    ],
+)
+def test_imd227_anything_ambiguous_stays_unknown(tags: dict[str, str]) -> None:
+    place = one({"tourism": "museum", **tags})
+    assert place.price_min is None
+    assert place.price_currency is None
+    assert place.price_label is SourceLabel.UNAVAILABLE
+
+
+def test_imd227_the_currency_is_the_destination_currency() -> None:
+    assert live_price({"charge": "€5"}, "EUR") == Decimal("5.00")
+    assert live_price({"charge": "€5"}, "INR") is None
+    assert live_price({"fee": "no"}, "EUR") == Decimal("0.00")
+
+
+def test_imd227_costs_count_osm_prices_as_known_and_the_rest_incomplete() -> None:
+    places = normalise(
+        [
+            el(1, {"tourism": "museum", "fee": "no"}, name="Free Museum"),
+            el(2, {"tourism": "museum", "charge": "INR 50"}, name="Paid Museum"),
+            el(3, {"tourism": "museum", "charge": "10-50 INR"}, name="Range Museum"),
+        ],
+        destination_external_ref=REF,
+        bbox=BBOX,
+        currency="INR",
+    ).places
+    items = []
+    for place in places:
+        row = SimpleNamespace(
+            price_min=place.price_min,
+            price_max=place.price_max,
+            price_currency=place.price_currency,
+            price_label=place.price_label.value,
+            tags=[tag.value for tag in place.tags],
+        )
+        given = engine.item_cost(row, adults=2, children=0, currency="INR")
+        items.append(engine.CostedItem(uuid4(), 1, "museum", given.lo, given.hi, given.label))
+    summary = engine.compute_costs(
+        items,
+        engine.CostInputs(
+            num_days=1,
+            adults=2,
+            children=0,
+            currency="INR",
+            budget=None,
+            transport_per_day=None,
+            stay_per_night=None,
+            contingency_pct=0,
+        ),
+    )
+    assert len(summary.incomplete_items) == 1
+    assert summary.estimate_lo == summary.estimate_hi == 10000  # 2 adults x 50.00 INR, in paise

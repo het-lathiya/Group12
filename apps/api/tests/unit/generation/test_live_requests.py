@@ -67,7 +67,10 @@ DATA_BLOCK = re.compile(r"<request_json>\n(.*)\n</request_json>", re.DOTALL)
 def live_places() -> list[PlaceSummary]:
     """The SAMPLE Liveton places as the import stores them, read back as API summaries."""
     result = normalise(
-        liveton_elements(LIVETON.bbox), destination_external_ref=LIVETON.osm_ref, bbox=LIVETON.bbox
+        liveton_elements(LIVETON.bbox),
+        destination_external_ref=LIVETON.osm_ref,
+        bbox=LIVETON.bbox,
+        currency="INR",
     )
     destination_id, source_id = uuid.uuid4(), uuid.uuid4()
     rows = [

@@ -226,7 +226,8 @@ def _coordinate(value: float) -> Decimal:
 def _live_place_values(
     place: LivePlace, destination_id: UUID, source_id: UUID
 ) -> dict[str, object]:
-    """The places columns of one normalised place: no price, no hours, no description (§6.3)."""
+    """The places columns of one normalised place: no hours, no description (§6.3); a price only
+    from OSM fee/charge tags (IMD-227)."""
     return {
         "destination_id": destination_id,
         "source_id": source_id,
@@ -239,9 +240,9 @@ def _live_place_values(
         "lat": _coordinate(place.lat),
         "lon": _coordinate(place.lon),
         "typical_duration_min": place.typical_duration_min,
-        "price_min": None,
+        "price_min": place.price_min,
         "price_max": None,
-        "price_currency": None,
+        "price_currency": place.price_currency,
         "price_label": place.price_label.value,
         "hours_label": place.hours_label.value,
         "hours_checked_on": None,

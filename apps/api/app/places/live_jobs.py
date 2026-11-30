@@ -163,7 +163,12 @@ async def _import(
 ) -> ImportOutcome:
     destination = claimed.destination
     elements = await places.fetch(claimed.bbox)
-    result = normalise(elements, destination_external_ref=claimed.external_ref, bbox=claimed.bbox)
+    result = normalise(
+        elements,
+        destination_external_ref=claimed.external_ref,
+        bbox=claimed.bbox,
+        currency=destination.currency,
+    )
     gate = evaluate_gate(result.places, min_usable=settings.live_min_usable_places)
     now = datetime.now(UTC)
     expires_at = now + timedelta(days=settings.live_data_ttl_days)

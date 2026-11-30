@@ -6,13 +6,16 @@ them. ``evaluate_gate`` decides whether a live destination has enough places, an
 ``choose_nearby_city`` names the larger city the "not enough data" message suggests.
 
 Pure: no I/O, no settings, no database. The output depends only on the input set, never on its
-order. Prices and opening hours are always unknown and OSM free text is never stored.
+order. Opening hours are always unknown and OSM free text is never stored. A price is known only
+from an explicit ``fee=no`` or a single ``charge`` amount in the destination currency (IMD-227).
 """
 
 import math
+import re
 import unicodedata
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
+from decimal import Decimal
 from typing import Final, Literal
 
 from app.livedata.providers.base import BBox, OsmElement
@@ -50,6 +53,13 @@ _FOOD_AMENITIES: Final[frozenset[str]] = frozenset(
     {"restaurant", "fast_food", "food_court", "cafe"}
 )
 _ADDRESS_LOCALITY_KEYS: Final[tuple[str, ...]] = ("addr:suburb", "addr:city")
+# Only symbols that name one currency; "$" or "¥" alone are ambiguous and stay unknown.
+_CURRENCY_SYMBOLS: Final[Mapping[str, str]] = {"₹": "INR", "€": "EUR", "£": "GBP"}
+_AMOUNT: Final = r"(\d{1,7}(?:\.\d{1,2})?)"
+_CHARGE_PATTERNS: Final[tuple[re.Pattern[str], ...]] = (
+    re.compile(rf"{_AMOUNT} ?([A-Z]{{3}}|[₹€£])"),
+    re.compile(rf"([A-Z]{{3}}|[₹€£]) ?{_AMOUNT}"),
+)
 
 
 @dataclass(frozen=True)
@@ -83,9 +93,9 @@ class LivePlace:
     child_friendly: None = None
     booking_url: None = None
     description: None = None
-    price_min: None = None
+    price_min: Decimal | None = None
     price_max: None = None
-    price_currency: None = None
+    price_currency: str | None = None
     price_label: SourceLabel = SourceLabel.UNAVAILABLE
     hours_label: SourceLabel = SourceLabel.UNAVAILABLE
     hours_checked_on: None = None
@@ -192,6 +202,31 @@ def website_url(tags: Mapping[str, str]) -> str | None:
     return None
 
 
+def live_price(tags: Mapping[str, str], currency: str) -> Decimal | None:
+    """IMD-227: ``fee=no`` is 0; one ``charge`` amount in ``currency`` is that amount.
+
+    Anything else (ranges, lists, ``yes``, another currency, conditional text) is unknown.
+    ``fee:conditional`` is ignored; nothing is inferred from the category.
+    """
+    fee = (tags.get("fee") or "").strip().lower()
+    charge = (tags.get("charge") or "").strip()
+    amount: Decimal | None = None
+    if charge:
+        for pattern in _CHARGE_PATTERNS:
+            match = pattern.fullmatch(charge)
+            if match is None:
+                continue
+            first, second = match.groups()
+            number, code = (first, second) if first[0].isdigit() else (second, first)
+            if _CURRENCY_SYMBOLS.get(code, code) == currency:
+                amount = Decimal(number).quantize(Decimal("0.01"))
+            break
+        if amount is None or (fee == "no" and amount != 0):
+            return None
+        return amount
+    return Decimal("0.00") if fee == "no" else None
+
+
 def step_free(tags: Mapping[str, str]) -> bool | None:
     value = tags.get("wheelchair")
     if value == "yes":
@@ -271,7 +306,11 @@ class _Counts:
 
 
 def _to_place(
-    element: OsmElement, destination_external_ref: str, bbox: BBox, counts: _Counts
+    element: OsmElement,
+    destination_external_ref: str,
+    bbox: BBox,
+    currency: str,
+    counts: _Counts,
 ) -> LivePlace | None:
     tags = element.tags
     if (
@@ -302,6 +341,7 @@ def _to_place(
         indoor = True
     elif mapped.category is Category.NATURE:
         indoor = False
+    price = live_price(tags, currency)
     return LivePlace(
         external_ref=f"{destination_external_ref}:{element.osm_type}{element.osm_id}",
         osm_type=element.osm_type,
@@ -318,6 +358,10 @@ def _to_place(
         indoor=indoor,
         richness=richness(tags),
         preference=dedupe_preference(tags),
+        price_min=price,
+        price_currency=None if price is None else currency,
+        # "estimate" with verification_status imported_osm is shown as "OpenStreetMap (not checked)".
+        price_label=SourceLabel.UNAVAILABLE if price is None else SourceLabel.ESTIMATE,
     )
 
 
@@ -361,7 +405,11 @@ def cap(
 
 
 def normalise(
-    elements: Iterable[OsmElement], *, destination_external_ref: str, bbox: BBox
+    elements: Iterable[OsmElement],
+    *,
+    destination_external_ref: str,
+    bbox: BBox,
+    currency: str,
 ) -> NormaliseResult:
     """Map, dedupe and cap Overpass elements; the result does not depend on the input order."""
     unique: dict[tuple[str, int], OsmElement] = {}
@@ -373,7 +421,8 @@ def normalise(
     candidates = [
         place
         for element in unique.values()
-        if (place := _to_place(element, destination_external_ref, bbox, counts)) is not None
+        if (place := _to_place(element, destination_external_ref, bbox, currency, counts))
+        is not None
     ]
     deduped, merged = dedupe(candidates)
     merged += found - len(unique)
