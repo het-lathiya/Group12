@@ -159,6 +159,7 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
       await supabase().auth.signOut({ scope: "local" });
       if (typeof window !== "undefined") {
         const next = location.pathname + location.search;
+        // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- A document reload clears private client state after session expiry.
         window.location.assign(`/sign-in/?next=${encodeURIComponent(next)}`);
       }
       throw new ApiError(401, "UNAUTHENTICATED", "Please sign in again.");

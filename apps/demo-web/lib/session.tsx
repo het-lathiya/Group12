@@ -42,6 +42,7 @@ export function useSession() {
 
   const signOut = useCallback(async () => {
     if (!configError) await supabase().auth.signOut();
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- A document reload clears private client state after sign-out.
     window.location.assign("/sign-in/");
   }, [configError]);
 

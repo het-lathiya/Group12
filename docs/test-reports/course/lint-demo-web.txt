@@ -1,0 +1,43 @@
+RUN-122B · Part 1 · Manasvi Rathore · 0 points
+Base: e9424c9be352dc67c53d273ec4503c029f2f7fd6
+Scope: apps/demo-web; no application behavior change.
+
+Both sign-out/session-expiry redirects deliberately reload the document so private client
+state is discarded. Each retains its original window.location.assign call and now explains
+its single-line exception to @next/next/no-location-assign-relative-destination.
+
+Commands run from apps/demo-web:
+
+npm ci
+  exit 0; dependencies installed from the committed lockfile.
+
+npm run lint -- --format json --output-file <temporary-dir>/lint-before.json
+  Parsed ESLint totals: {"errors":0,"warnings":2}
+
+npm run lint -- --max-warnings 0 --format json --output-file <temporary-dir>/lint-after.json
+  ESLint: 0 problems (0 errors, 0 warnings)
+  exit 0; totals computed from the ESLint JSON errorCount and warningCount fields.
+
+npx tsc --noEmit
+  TypeScript: npx tsc --noEmit passed (exit 0)
+
+npm test
+  RUN  v5.1.2
+  Test Files  3 passed (3)
+       Tests  18 passed (18)
+    Duration  465ms (transform 60%, tests 23%, import 13%, worker 4%)
+
+NEXT_PUBLIC_SUPABASE_URL=https://placeholder.invalid \
+NEXT_PUBLIC_SUPABASE_ANON_KEY=placeholder-anon-key \
+NEXT_PUBLIC_API_BASE_URL=/api/v1 NEXT_PUBLIC_FEATURES_DISABLED='!any_city_mode' \
+API_ORIGIN=http://127.0.0.1:8000 npm run build
+  Compiled successfully in 5.3s
+  Finished TypeScript in 11.4s
+  Next.js: npm run build passed (exit 0)
+  Public fixture build values only; this is not a deployed-provider check.
+
+git diff --check
+  exit 0, no output.
+
+No Docker command or local full E2E run was performed. Browser execution is documented
+separately from the cited E2E workflow runs in 07-gui-testing.md.
