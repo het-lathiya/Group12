@@ -1,0 +1,136 @@
+RUN-122B · Part 2 · Mohammad Junaid Kureshi · 0 points
+Source revision: d87fccc (RUN-122B lint comments; product behavior matches base e9424c9).
+Coverage-only changes: matching @vitest/coverage-v8 dev dependency and vitest.config.mts.
+Vitest 5.1.2; @vitest/coverage-v8 5.1.2.
+
+Command (from apps/demo-web): NO_COLOR=1 npm test -- --coverage
+Provider: v8. Scope: app/**/*.{ts,tsx}, components/**/*.{ts,tsx}, lib/**/*.{ts,tsx}.
+Declarations excluded. Tests, tool configuration, generated output and dependencies are outside
+the product source scope. Unimported product files are included. No threshold was added.
+Counters below come from coverage/coverage-summary.json; percentages follow the reporter's
+two-decimal truncation. A denominator of zero is n/a.
+
+| Scope | Lines covered/total (%) | Branches covered/total (%) |
+| --- | --- | --- |
+| `app/` | 0/773 (0.00%) | 0/1072 (0.00%) |
+| `components/` | 0/400 (0.00%) | 0/443 (0.00%) |
+| `lib/` | 66/219 (30.13%) | 56/198 (28.28%) |
+| **Total final frontend** | 66/1392 (4.74%) | 56/1713 (3.26%) |
+| `lib/api.ts` (detail) | 48/120 (40.00%) | 36/98 (36.73%) |
+| `lib/flags.ts` (detail) | 3/3 (100.00%) | 5/5 (100.00%) |
+| `lib/import-progress.ts` (detail) | 15/15 (100.00%) | 15/15 (100.00%) |
+| `lib/session.tsx` (detail) | 0/70 (0.00%) | 0/77 (0.00%) |
+
+Per-file counters:
+| Product file | Lines covered/total (%) | Branches covered/total (%) |
+| --- | --- | --- |
+| app/(app)/dashboard/page.tsx | 0/48 (0.00%) | 0/59 (0.00%) |
+| app/(app)/layout.tsx | 0/1 (0.00%) | 0/0 (n/a) |
+| app/(app)/profile/page.tsx | 0/60 (0.00%) | 0/47 (0.00%) |
+| app/(app)/trips/[tripId]/costs/page.tsx | 0/53 (0.00%) | 0/76 (0.00%) |
+| app/(app)/trips/[tripId]/edit/page.tsx | 0/51 (0.00%) | 0/54 (0.00%) |
+| app/(app)/trips/[tripId]/explore/page.tsx | 0/79 (0.00%) | 0/157 (0.00%) |
+| app/(app)/trips/[tripId]/generate/page.tsx | 0/89 (0.00%) | 0/146 (0.00%) |
+| app/(app)/trips/[tripId]/itinerary/page.tsx | 0/171 (0.00%) | 0/252 (0.00%) |
+| app/(app)/trips/[tripId]/layout.tsx | 0/2 (0.00%) | 0/0 (n/a) |
+| app/(app)/trips/[tripId]/page.tsx | 0/5 (0.00%) | 0/2 (0.00%) |
+| app/(app)/trips/[tripId]/summary/page.tsx | 0/30 (0.00%) | 0/32 (0.00%) |
+| app/(app)/trips/[tripId]/versions/page.tsx | 0/40 (0.00%) | 0/46 (0.00%) |
+| app/(app)/trips/new/page.tsx | 0/106 (0.00%) | 0/173 (0.00%) |
+| app/layout.tsx | 0/3 (0.00%) | 0/0 (n/a) |
+| app/page.tsx | 0/33 (0.00%) | 0/28 (0.00%) |
+| app/sign-in/page.tsx | 0/1 (0.00%) | 0/0 (n/a) |
+| app/sign-up/page.tsx | 0/1 (0.00%) | 0/0 (n/a) |
+| components/anycity.tsx | 0/82 (0.00%) | 0/120 (0.00%) |
+| components/auth.tsx | 0/93 (0.00%) | 0/132 (0.00%) |
+| components/fx.tsx | 0/58 (0.00%) | 0/35 (0.00%) |
+| components/map.tsx | 0/84 (0.00%) | 0/59 (0.00%) |
+| components/shell.tsx | 0/18 (0.00%) | 0/18 (0.00%) |
+| components/states.tsx | 0/8 (0.00%) | 0/8 (0.00%) |
+| components/ui.tsx | 0/57 (0.00%) | 0/71 (0.00%) |
+| lib/api.ts | 48/120 (40.00%) | 36/98 (36.73%) |
+| lib/data.ts | 0/11 (0.00%) | 0/3 (0.00%) |
+| lib/flags.ts | 3/3 (100.00%) | 5/5 (100.00%) |
+| lib/import-progress.ts | 15/15 (100.00%) | 15/15 (100.00%) |
+| lib/session.tsx | 0/70 (0.00%) | 0/77 (0.00%) |
+
+Gap: these Node unit tests cover flags, import progress and API-76 to API-79 through a mocked
+session/fetch boundary. All app pages and components have zero executed unit-test lines in this
+measurement. Authentication/session hooks, other API methods and their error branches need
+direct tests. The separate Playwright/axe runs do not contribute to these unit coverage counters.
+The apps/web coverage recorded elsewhere is a historical reference and cannot substitute for
+the final frontend's coverage. Full course coverage is not achieved.
+
+Raw Vitest terminal report follows (fully covered files may be omitted by its text reporter;
+the per-file table above includes every file from coverage-summary.json):
+
+> tripbook@0.1.0 test
+> vitest run --coverage
+
+
+ RUN  v5.1.2 /home/hetlathiya/Group12-r122b/apps/demo-web
+      Coverage enabled with v8
+
+
+ Test Files  3 passed (3)
+      Tests  18 passed (18)
+   Start at  13:12:54
+   Duration  1.11s (transform 46%, tests 21%, worker 17%, import 16%)
+
+ % Coverage report from v8
+-------------------|---------|----------|---------|---------|-------------------
+File               | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s
+-------------------|---------|----------|---------|---------|-------------------
+All files          |    3.96 |     3.26 |    3.38 |    4.74 |
+ app               |       0 |        0 |       0 |       0 |
+  layout.tsx       |       0 |      100 |       0 |       0 | 6-14
+  page.tsx         |       0 |        0 |       0 |       0 | 1-255
+ app/(app)         |       0 |      100 |       0 |       0 |
+  layout.tsx       |       0 |      100 |       0 |       0 | 3
+ ...app)/dashboard |       0 |        0 |       0 |       0 |
+  page.tsx         |       0 |        0 |       0 |       0 | 1-152
+ app/(app)/profile |       0 |        0 |       0 |       0 |
+  page.tsx         |       0 |        0 |       0 |       0 | 1-119
+ ...trips/[tripId] |       0 |        0 |       0 |       0 |
+  layout.tsx       |       0 |      100 |       0 |       0 | 6-10
+  page.tsx         |       0 |        0 |       0 |       0 | 1-12
+ ...[tripId]/costs |       0 |        0 |       0 |       0 |
+  page.tsx         |       0 |        0 |       0 |       0 | 1-166
+ .../[tripId]/edit |       0 |        0 |       0 |       0 |
+  page.tsx         |       0 |        0 |       0 |       0 | 1-114
+ ...ripId]/explore |       0 |        0 |       0 |       0 |
+  page.tsx         |       0 |        0 |       0 |       0 | 1-203
+ ...ipId]/generate |       0 |        0 |       0 |       0 |
+  page.tsx         |       0 |        0 |       0 |       0 | 1-186
+ ...pId]/itinerary |       0 |        0 |       0 |       0 |
+  page.tsx         |       0 |        0 |       0 |       0 | 1-424
+ ...ripId]/summary |       0 |        0 |       0 |       0 |
+  page.tsx         |       0 |        0 |       0 |       0 | 1-93
+ ...ipId]/versions |       0 |        0 |       0 |       0 |
+  page.tsx         |       0 |        0 |       0 |       0 | 1-81
+ ...app)/trips/new |       0 |        0 |       0 |       0 |
+  page.tsx         |       0 |        0 |       0 |       0 | 1-295
+ app/sign-in       |       0 |      100 |       0 |       0 |
+  page.tsx         |       0 |      100 |       0 |       0 | 2
+ app/sign-up       |       0 |      100 |       0 |       0 |
+  page.tsx         |       0 |      100 |       0 |       0 | 2
+ components        |       0 |        0 |       0 |       0 |
+  anycity.tsx      |       0 |        0 |       0 |       0 | 1-224
+  auth.tsx         |       0 |        0 |       0 |       0 | 1-285
+  fx.tsx           |       0 |        0 |       0 |       0 | 1-135
+  map.tsx          |       0 |        0 |       0 |       0 | 1-153
+  shell.tsx        |       0 |        0 |       0 |       0 | 1-50
+  states.tsx       |       0 |        0 |       0 |       0 | 1-53
+  ui.tsx           |       0 |        0 |       0 |       0 | 1-235
+ lib               |   28.51 |    28.28 |    22.1 |   30.13 |
+  api.ts           |   39.85 |    36.73 |   25.86 |      40 | ...64,274,288-290
+  data.ts          |       0 |        0 |       0 |       0 | 4-117
+  session.tsx      |       0 |        0 |       0 |       0 | 1-131
+-------------------|---------|----------|---------|---------|-------------------
+
+=============================== Coverage summary ===============================
+Statements   : 3.96% ( 75/1890 )
+Branches     : 3.26% ( 56/1713 )
+Functions    : 3.38% ( 21/621 )
+Lines        : 4.74% ( 66/1392 )
+================================================================================
