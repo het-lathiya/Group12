@@ -1,6 +1,6 @@
 "use client";
 
-import { AnimatePresence, motion, useInView, useMotionValue, useSpring, useTransform } from "motion/react";
+import { AnimatePresence, motion, useInView, useMotionValue, useReducedMotion, useSpring, useTransform } from "motion/react";
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 
 /* ---------- Reveal on scroll ---------- */
@@ -71,7 +71,9 @@ export function useTypewriter(lines: string[], speed = 45, pause = 1600) {
 /* ---------- Rotating word ---------- */
 export function RotatingWord({ words, className = "" }: { words: string[]; className?: string }) {
   const [i, setI] = useState(0);
-  useEffect(() => { const t = setInterval(() => setI((x) => (x + 1) % words.length), 2200); return () => clearInterval(t); }, [words.length]);
+  const reduce = useReducedMotion();
+  // Reduced motion keeps the first word still (WCAG 2.2.2).
+  useEffect(() => { if (reduce) return; const t = setInterval(() => setI((x) => (x + 1) % words.length), 2200); return () => clearInterval(t); }, [words.length, reduce]);
   return (
     <span className={`relative inline-grid overflow-hidden align-bottom ${className}`}>
       <AnimatePresence mode="popLayout" initial={false}>

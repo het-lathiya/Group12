@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { AnimatePresence, motion, Reorder, useDragControls } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Citations, LiveAttribution, PriceUnknown, SourceBadge, useLiveDestination } from "@/components/anycity";
 import { useToast } from "@/components/fx";
 import { TripMap } from "@/components/map";
 import { useTrip } from "@/components/shell";
@@ -11,7 +12,8 @@ import { Icon } from "@/components/ui";
 import { api, ApiError, categoryIcon, fmtDate, fmtTime, formatApiError, legIcon, money, placePhoto, range, type Day, type EditResult, type Finding, type Item, type Itinerary as It, type Place } from "@/lib/api";
 import { useLoad } from "@/lib/session";
 
-const dayColor = ["#ff5a36", "#0f172a", "#059669", "#6366f1", "#f59e0b", "#0ea5e9", "#db2777"];
+// White "Day N" text sits on these, so each meets AA 4.5:1.
+const dayColor = ["#c93816", "#0f172a", "#047857", "#4f46e5", "#b45309", "#0369a1", "#be185d"];
 const sevCls = { error: "bg-coral-wash text-coral-deep", warning: "bg-amber-50 text-amber-700", info: "bg-sky text-body" };
 const sevIcon = { error: "error", warning: "warning", info: "info" };
 
@@ -20,6 +22,7 @@ export default function ItineraryPage() {
   const toast = useToast();
   const it = useLoad(() => api.itinerary(tripId), [tripId]);
   const places = useLoad(trip ? () => api.places({ destination_id: trip.destination_id, limit: 40 }) : null, [trip?.destination_id]);
+  const { live, attribution } = useLiveDestination(trip?.destination_id);
   const [filter, setFilter] = useState(0);
   const [sel, setSel] = useState<string>("");
   const [collapsed, setCollapsed] = useState<number[]>([]);
@@ -211,7 +214,7 @@ export default function ItineraryPage() {
                   <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.3 }} className="overflow-hidden">
                     <Reorder.Group axis="y" values={day.items} onReorder={(v) => onVisualReorder(day.day_number, v)} className={`relative mt-4 space-y-3 border-l-2 border-dashed border-line pl-6 md:ml-2 ${regen === day.day_number ? "pointer-events-none opacity-50" : ""}`}>
                       {day.items.map((x, i) => (
-                        <StopCard key={x.id} x={x} i={i} color={color} cur={cur} busy={busy || regen !== null} active={selected?.id === x.id} expanded={open === x.id}
+                        <StopCard key={x.id} x={x} i={i} color={color} cur={cur} live={live} busy={busy || regen !== null} active={selected?.id === x.id} expanded={open === x.id}
                           findings={data.findings.filter((f) => f.item_id === x.id)}
                           onDragStart={() => { dragRef.current = { dayN: day.day_number, item: x, origIndex: i, latest: day.items }; }}
                           onDragEnd={commitDrag}
@@ -262,12 +265,13 @@ export default function ItineraryPage() {
 
       {/* PICKS from the curated places API */}
       <Picks picks={picks} loading={!trip || places.loading} busy={busy || regen !== null} days={days} onAdd={add} cityName={trip?.destination.name ?? ""} />
+      <LiveAttribution attribution={attribution} />
     </div>
   );
 }
 
-function StopCard({ x, i, color, cur, busy, active, expanded, findings, onDragStart, onDragEnd, onSelect, onToggle, onRemove }: {
-  x: Item; i: number; color: string; cur: string; busy: boolean; active: boolean; expanded: boolean; findings: Finding[];
+function StopCard({ x, i, color, cur, live, busy, active, expanded, findings, onDragStart, onDragEnd, onSelect, onToggle, onRemove }: {
+  x: Item; i: number; color: string; cur: string; live: boolean; busy: boolean; active: boolean; expanded: boolean; findings: Finding[];
   onDragStart: () => void; onDragEnd: () => void; onSelect: () => void; onToggle: () => void; onRemove: () => void;
 }) {
   const controls = useDragControls();
@@ -302,7 +306,10 @@ function StopCard({ x, i, color, cur, busy, active, expanded, findings, onDragSt
         <div className="min-w-0 flex-1 pr-7 sm:pr-6">
           <div className="flex items-start justify-between gap-2">
             <p className="label text-coral">{fmtTime(x.start_time)} • {x.slot_type === "meal" ? "Meal" : x.place.category}</p>
-            {x.place.hours_label === "curated" ? <span className="badge-mint">Hours checked</span> : x.place.hours_label === "unavailable" ? <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-bold text-amber-700">Hours unknown</span> : null}
+            <span className="flex flex-wrap justify-end gap-1">
+              <SourceBadge live={live} />
+              {x.place.hours_label === "curated" ? <span className="badge-mint">Hours checked</span> : x.place.hours_label === "unavailable" ? <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-bold text-amber-800">Hours unknown</span> : null}
+            </span>
           </div>
           <h3 className="mt-1 font-semibold">{x.place.name}</h3>
           {x.note && <p className={`mt-1 text-[13px] leading-5 text-body ${expanded ? "" : "line-clamp-2"}`}>{x.note_origin === "ai" && <Icon name="auto_awesome" className="!text-[13px] text-coral" />} {x.note}</p>}
@@ -317,18 +324,13 @@ function StopCard({ x, i, color, cur, busy, active, expanded, findings, onDragSt
                   <div className="rounded-lg bg-canvas p-2"><Icon name={categoryIcon[x.place.category] ?? "place"} className="text-coral" /><p className="mt-1 font-semibold capitalize">{x.place.category}</p></div>
                   <div className="rounded-lg bg-canvas p-2"><Icon name="sell" className="text-coral" /><p className="mt-1 font-semibold capitalize">{x.cost?.label ?? "no price"}</p></div>
                 </div>
-                {x.sources.length > 0 && (
-                  <div className="mt-3 rounded-lg bg-canvas p-2 text-[11px] text-muted">
-                    <p className="font-bold text-slate">Sources</p>
-                    {x.sources.slice(0, 3).map((s, k) => <p key={k} className="truncate">• {s.url ? <a href={s.url} target="_blank" rel="noreferrer" className="underline">{s.title}</a> : s.title} ({s.source_name})</p>)}
-                  </div>
-                )}
+                <Citations sources={x.sources} />
               </motion.div>
             )}
           </AnimatePresence>
           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-body">
             <span>{fmtTime(x.start_time)} – {fmtTime(x.end_time)}</span>
-            <span>{x.cost ? range(x.cost.min, x.cost.max, x.cost.currency || cur) : "Price unknown"}{x.cost?.label === "estimate" ? " (est.)" : ""}</span>
+            {!x.cost || x.cost.label === "unavailable" ? <PriceUnknown /> : <span>{range(x.cost.min, x.cost.max, x.cost.currency || cur)}{x.cost.label === "estimate" ? " (est.)" : ""}</span>}
             <span className="ml-auto flex items-center gap-1">
               <button onClick={(e) => { e.stopPropagation(); onToggle(); }} className="rounded-md bg-sky px-2 py-1 text-[11px] font-semibold">{expanded ? "Less" : "Details"}</button>
               <button onClick={(e) => { e.stopPropagation(); onRemove(); }} disabled={x.is_locked || busy} className="rounded-md p-1 text-muted hover:bg-coral-wash hover:text-coral disabled:opacity-30" aria-label={`Remove ${x.place.name}`}><Icon name="delete" className="!text-[16px]" /></button>
@@ -364,7 +366,7 @@ function PlanChecks({ data, onRegenerate, busyDay, disabled, onJump }: { data: I
             <motion.button key={f.id} layout initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }} onClick={() => onJump(f.item_id)}
               className={`flex w-full gap-2 rounded-xl p-2.5 text-left text-[12px] leading-4 ${sevCls[f.severity]}`}>
               <Icon name={sevIcon[f.severity]} className="!text-[15px]" />
-              <span className="flex-1">{f.day_number ? <b>Day {f.day_number}: </b> : null}{f.message}{f.suggested_fix && <span className="mt-1 block opacity-80">Fix: {f.suggested_fix}</span>}</span>
+              <span className="flex-1">{f.day_number ? <b>Day {f.day_number}: </b> : null}{f.message}{f.suggested_fix && <span className="mt-1 block">Fix: {f.suggested_fix}</span>}</span>
             </motion.button>
           ))}
         </AnimatePresence>
@@ -398,7 +400,7 @@ function Picks({ picks, loading, busy, days, onAdd, cityName }: { picks: Place[]
         </div>
         <div className="flex items-center gap-2">
           <span className="text-xs text-muted">Add to</span>
-          <select value={activeTarget} onChange={(e) => setTarget(+e.target.value)} className="input !h-9 !w-28 !text-xs">{days.map((d) => <option key={d.day_number} value={d.day_number}>Day {d.day_number}</option>)}</select>
+          <select aria-label="Day to add picks to" value={activeTarget} onChange={(e) => setTarget(+e.target.value)} className="input !h-9 !w-28 !text-xs">{days.map((d) => <option key={d.day_number} value={d.day_number}>Day {d.day_number}</option>)}</select>
           <motion.button whileTap={{ scale: 0.9 }} onClick={() => scroll(-1)} className="grid h-9 w-9 place-items-center rounded-full border border-line bg-white hover:bg-canvas" aria-label="Previous"><Icon name="chevron_left" /></motion.button>
           <motion.button whileTap={{ scale: 0.9 }} onClick={() => scroll(1)} className="grid h-9 w-9 place-items-center rounded-full border border-line bg-white hover:bg-canvas" aria-label="Next"><Icon name="chevron_right" /></motion.button>
         </div>

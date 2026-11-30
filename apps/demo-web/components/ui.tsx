@@ -75,7 +75,7 @@ export function AppNav() {
           <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-mint" />Live • staging API
         </span>
         <div ref={menuRef} className="relative ml-auto sm:ml-0">
-          <button onClick={() => setMenu((m) => !m)} aria-label="Account menu" aria-expanded={menu} className="grid h-9 w-9 place-items-center rounded-full bg-slate text-xs font-bold text-white">{initials}</button>
+          <button onClick={() => setMenu((m) => !m)} aria-label={`Account menu ${initials}`} aria-expanded={menu} className="grid h-9 w-9 place-items-center rounded-full bg-slate text-xs font-bold text-white">{initials}</button>
           <AnimatePresence>
             {menu && (
               <motion.div initial={{ opacity: 0, y: -6, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -6 }}

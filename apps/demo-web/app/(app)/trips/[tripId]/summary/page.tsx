@@ -3,6 +3,7 @@
 import { motion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { LiveAttribution, PriceUnknown, SourceBadge, useLiveDestination } from "@/components/anycity";
 import { CountUp, useToast } from "@/components/fx";
 import { useTrip } from "@/components/shell";
 import { Empty, ErrorBox, LoadingCards } from "@/components/states";
@@ -11,7 +12,8 @@ import { api, ApiError, destinationPhoto, fmtDate, fmtTime, formatApiError, mone
 import { useLoad } from "@/lib/session";
 
 export default function Summary() {
-  const { tripId } = useTrip();
+  const { tripId, trip: shellTrip } = useTrip();
+  const { live, attribution } = useLiveDestination(shellTrip?.destination_id);
   const router = useRouter();
   const toast = useToast();
   const [duplicating, setDuplicating] = useState(false);
@@ -76,7 +78,7 @@ export default function Summary() {
                 <p className="font-semibold">{d.theme ?? fmtDate(d.date)}</p>
                 <p className="text-xs text-muted">{fmtDate(d.date)} • {money(d.day_cost.max, d.day_cost.currency)} max</p>
                 <ol className="mt-2 space-y-1">
-                  {d.items.map((x) => <li key={x.id} className="flex gap-3 text-sm text-body"><span className="w-20 shrink-0 text-xs font-semibold text-coral">{fmtTime(x.start_time)}</span>{x.place.name}</li>)}
+                  {d.items.map((x) => <li key={x.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-body"><span className="w-20 shrink-0 text-xs font-semibold text-coral-deep">{fmtTime(x.start_time)}</span>{x.place.name}{live && <SourceBadge live />}{live && (!x.cost || x.cost.label === "unavailable") && <PriceUnknown />}</li>)}
                 </ol>
               </div>
             </div>
@@ -92,6 +94,7 @@ export default function Summary() {
           </ul>
         </section>
       )}
+      <LiveAttribution attribution={attribution} />
     </div>
   );
 }

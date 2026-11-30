@@ -6,13 +6,13 @@
   --color-card: #ffffff;
   --color-slate: #0f172a;
   --color-body: #334155;
-  --color-muted: #64748b;
+  --color-muted: #57637a; /* AA 4.5:1 on canvas, sky and line */
   --color-line: #e2e8f0;
   --color-hair: #f1f5f9;
-  --color-coral: #ff5a36;
+  --color-coral: #c93816; /* AA 4.5:1 with white text and on canvas, sky and coral-wash */
   --color-coral-deep: #b52603;
   --color-coral-wash: #fff1ec;
-  --color-mint: #059669;
+  --color-mint: #047857; /* AA 4.5:1 on mint-wash */
   --color-mint-wash: #ecfdf5;
   --color-mint-line: #a7f3d0;
   --color-sky: #eff4ff;

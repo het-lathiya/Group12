@@ -1,6 +1,6 @@
 # Final design front-end (apps/demo-web)
 
-`apps/web` is the deployed product; `demo-web` is the team's final design front-end. It talks to the same API (Supabase sign-in, trips, AI generation, itinerary edits, costs, versions, saved places). It has no any-city screens.
+`apps/web` is the deployed product; `demo-web` is the team's final design front-end. It talks to the same API (Supabase sign-in, trips, AI generation, itinerary edits, costs, versions, saved places). With `NEXT_PUBLIC_FEATURES_DISABLED=!any_city_mode` (and the same token in the API's `FEATURES_DISABLED`) it also shows the any-city search, import progress, live-data labels and the data-sources footer (Amendment A2 §9); empty leaves them off.
 
 ## How it talks to the backend
 

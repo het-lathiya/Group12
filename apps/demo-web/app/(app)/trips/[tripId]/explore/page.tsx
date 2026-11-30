@@ -2,6 +2,7 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { LiveAttribution, PriceUnknown, SourceBadge, useLiveDestination } from "@/components/anycity";
 import { useToast } from "@/components/fx";
 import { TripMap } from "@/components/map";
 import { useTrip } from "@/components/shell";
@@ -33,6 +34,7 @@ export default function Explore() {
   const [targetDay, setTargetDay] = useState(1);
   const [addingId, setAddingId] = useState<string | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
+  const { live, attribution } = useLiveDestination(trip?.destination_id);
 
   useEffect(() => { const t = setTimeout(() => setDq(q), 300); return () => clearTimeout(t); }, [q]);
 
@@ -165,10 +167,10 @@ export default function Explore() {
                   </div>
                   <div className="p-4">
                     <p className="label flex items-center gap-1 text-coral"><Icon name={categoryIcon[p.category] ?? "place"} className="!text-[13px]" />{p.category}</p>
-                    <p className="mt-1 font-semibold">{p.name}</p>
+                    <p className="mt-1 flex flex-wrap items-center gap-2 font-semibold">{p.name}<SourceBadge live={live} sourceName={p.source_name} /></p>
                     <div className="mt-2 flex items-center justify-between text-xs text-body">
                       <span>{p.typical_duration_min} min{p.suitability.step_free ? " • step-free" : ""}{p.suitability.child_friendly ? " • kids" : ""}</span>
-                      <span>{p.price ? (p.price.max && p.price.max !== p.price.min ? range(p.price.min, p.price.max, p.price.currency) : money(p.price.min, p.price.currency)) : "—"}</span>
+                      {!p.price || p.price_label === "unavailable" ? <PriceUnknown /> : <span>{p.price.max && p.price.max !== p.price.min ? range(p.price.min, p.price.max, p.price.currency) : money(p.price.min, p.price.currency)}</span>}
                     </div>
                     {trip?.has_itinerary && p.category !== "stay" && (
                       <div className="mt-3 flex items-center justify-between border-t border-hair pt-3">
@@ -209,6 +211,7 @@ export default function Explore() {
           )}
         </div>
       </aside>
+      <LiveAttribution attribution={attribution} />
     </div>
   );
 }

@@ -12,7 +12,11 @@ const nextConfig: NextConfig = isStatic
       images: { unoptimized: true },
       skipTrailingSlashRedirect: true,
       async rewrites() {
-        return [{ source: "/api/:path*", destination: `${API_ORIGIN}/api/:path*` }];
+        return [
+          { source: "/api/:path*", destination: `${API_ORIGIN}/api/:path*` },
+          // The deploy smoke reads <web origin>/health/ready, so the API's health routes pass through too.
+          { source: "/health/:path*", destination: `${API_ORIGIN}/health/:path*` },
+        ];
       },
     };
 
