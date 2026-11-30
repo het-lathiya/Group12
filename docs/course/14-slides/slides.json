@@ -89,13 +89,13 @@
       "title": "Milestones",
       "kind": "milestones",
       "lines": [
-        "SG-1 / SG-2 · 2 / 6 Nov 2026 · skeleton",
-        "SG-3 / SG-4 · 7 / 14 Nov · Gemini + reliability",
+        "SG-1 – SG-4 · 2–14 Nov 2026 · skeleton → Gemini + reliability",
         "SG-5 / SG-6 · 15 / 16 Nov · edits + feature freeze",
-        "SG-7 · 22 Nov · NOT PASSED YET (provisional)",
-        "SG-8 · not run · release/demo [after staging]"
+        "SG-7 · 22 Nov provisional · pre-close 29 Nov NOT PASSED",
+        "23–30 Nov · any-city, live tests + fixes, Groq, v5, final frontend",
+        "SG-8 · not run · release/demo [after deploy]"
       ],
-      "notes": "Target: 35 seconds, planned only. Actual recorded gate dates, not planned sprint deadlines: SG-1 2 November 2026; SG-2 6 November; SG-3 7 November; SG-4 14 November; SG-5 15 November; SG-6 16 November. SG-1–SG-6 passed with listed gaps. SG-7 on 22 November is NOT PASSED YET (provisional): staging acceptance, release tag and human sessions remain open in that record. SG-8 has not run; date/result [after staging]. Source: [gate records](https://github.com/het-lathiya/Group12/blob/dcf18e1e454f2b0e196c311731858db4e9ddbf7a/docs/progress/gates.md). Do not present the planned 1 December deployment window as a completed gate.",
+      "notes": "Target: 35 seconds, planned only. Actual recorded gate dates, not planned sprint deadlines: SG-1 2 November 2026; SG-2 6 November; SG-3 7 November; SG-4 14 November; SG-5 15 November; SG-6 16 November. SG-1–SG-6 passed with listed gaps. SG-7: provisional record 22 November; RUN-114B pre-close on 29 November is NOT PASSED (staging acceptance, release tag and human sessions open). Work to 30 November, from merged pull requests: any-city mode IMP-721–IMP-733 (23–25 November, PRs #294–#301); live local checks and D1–D7/N1–N4 fixes (28–29 November, PRs #307–#315); Gemini backup model IMD-222 and Groq second provider IMD-223 (28 November, PRs #304, #311, #324); prompt v5 guide citations active, IMD-224 (30 November, PR #322); final frontend apps/demo-web, IMD-225 (30 November, PRs #325–#327); Wikivoyage source-conflict fix (30 November, PR #328). SG-8 has not run; date/result [after deploy]. Source: docs/progress/gates.md and the merged pull-request list. Do not present the planned deployment as a completed gate.",
       "target_seconds": 35
     },
     {
