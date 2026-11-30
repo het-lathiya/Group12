@@ -15,10 +15,10 @@ function nextPath() {
 }
 
 const slides = [
-  { ...destinations[2], place: "Lake Pichola Sunset Cruise", meta: "Day 3 • ★ 4.9 • ₹900 / pp", tip: "Board at 5:30 PM for golden hour" },
-  { ...destinations[0], place: "Amber Fort at opening", meta: "Day 2 • ★ 4.7 • ₹500 entry", tip: "Arrive at 8 AM to skip the crowds" },
-  { ...destinations[3], place: "Alleppey Houseboat Night", meta: "Day 2 • ★ 4.8 • ₹7,500 / night", tip: "Ask for the upper-deck room" },
-  { ...destinations[1], place: "Sunset at Vagator Beach", meta: "Day 1 • ★ 4.6 • Free", tip: "Grab a spot at Chapora Fort by 5:45" },
+  { ...destinations[2], place: "Explore a day-by-day itinerary", meta: "Destination inspiration • Udaipur", tip: "Review source citations and validation findings" },
+  { ...destinations[0], place: "Review your stops in Jaipur", meta: "Destination inspiration • Jaipur", tip: "Move, remove or lock stops in your draft" },
+  { ...destinations[3], place: "Start with your trip details", meta: "Destination inspiration • Kerala", tip: "Confirm dates, travellers, interests and budget" },
+  { ...destinations[1], place: "Keep an itinerary version", meta: "Destination inspiration • Goa", tip: "Save a version before revising your plan" },
 ];
 
 const item = { hidden: { opacity: 0, y: 14 }, show: { opacity: 1, y: 0 } };
@@ -162,7 +162,7 @@ function AuthForm({ mode }: { mode: "in" | "up" }) {
           <motion.h1 variants={item} className="text-[32px] font-extrabold leading-10 tracking-tight">
             {up ? "Create your account" : <>Welcome back <motion.span className="inline-block origin-[70%_70%]" animate={{ rotate: [0, 18, -8, 18, 0] }} transition={{ duration: 1.6, repeat: Infinity, repeatDelay: 2.5 }}>👋</motion.span></>}
           </motion.h1>
-          <motion.p variants={item} className="mt-2 text-sm text-body">{up ? "Save trips, collaborate and keep every version." : "Sign in to continue planning your trips."}</motion.p>
+          <motion.p variants={item} className="mt-2 text-sm text-body">{up ? "Save your trips and revisit itinerary versions." : "Sign in to continue planning your trips."}</motion.p>
 
           <motion.form onSubmit={submit} noValidate animate={shaking ? { x: [0, -10, 10, -6, 6, 0] } : { x: 0 }}
             onAnimationComplete={() => shaking && setShaking(false)} transition={{ duration: 0.4 }} className="mt-8 space-y-4">
@@ -180,18 +180,18 @@ function AuthForm({ mode }: { mode: "in" | "up" }) {
                 )}</AnimatePresence>
               </div>
             </motion.label>
-            <motion.label variants={item} className="block">
-              <span className="flex justify-between">
-                <span className="label text-muted">Password</span>
+            <motion.div variants={item} className="block">
+              <div className="flex justify-between">
+                <label htmlFor="auth-password" className="label text-muted">Password</label>
                 {!up && (
                   <button type="button" disabled={resetBusy} onClick={sendReset} className="text-xs font-semibold text-coral hover:underline disabled:opacity-50">
                     {resetBusy ? "Sending…" : "Forgot?"}
                   </button>
                 )}
-              </span>
+              </div>
               <div className="relative mt-1.5">
                 <Icon name="lock" className="absolute left-3.5 top-3.5 text-muted" />
-                <input value={pw} onChange={(e) => setPw(e.target.value)} type={show ? "text" : "password"} className="input pl-11 pr-11" placeholder="At least 8 characters" />
+                <input id="auth-password" value={pw} onChange={(e) => setPw(e.target.value)} type={show ? "text" : "password"} className="input pl-11 pr-11" placeholder="At least 8 characters" />
                 <button type="button" onClick={() => setShow((x) => !x)} className="absolute right-3 top-3 text-muted hover:text-slate" aria-label={show ? "Hide password" : "Show password"}>
                   <AnimatePresence mode="wait" initial={false}><motion.span key={String(show)} initial={{ rotate: -90, opacity: 0 }} animate={{ rotate: 0, opacity: 1 }} exit={{ rotate: 90, opacity: 0 }} className="block"><Icon name={show ? "visibility_off" : "visibility"} /></motion.span></AnimatePresence>
                 </button>
@@ -206,7 +206,7 @@ function AuthForm({ mode }: { mode: "in" | "up" }) {
                   </motion.div>
                 )}
               </AnimatePresence>
-            </motion.label>
+            </motion.div>
 
             <AnimatePresence>
               {(err || info) && (
@@ -264,18 +264,18 @@ function AuthForm({ mode }: { mode: "in" | "up" }) {
         <div className="absolute inset-0 bg-gradient-to-t from-slate/80 via-slate/10 to-slate/30" />
 
         <motion.div animate={{ y: [0, -10, 0] }} transition={{ duration: 5, repeat: Infinity }} className="glass absolute right-10 top-10 rounded-2xl px-4 py-3 shadow-xl">
-          <p className="flex items-center gap-1 text-[11px] font-bold text-coral"><Icon name="auto_awesome" className="!text-[14px]" />AI tip</p>
+          <p className="flex items-center gap-1 text-[11px] font-bold text-coral"><Icon name="auto_awesome" className="!text-[14px]" />Planning features</p>
           <AnimatePresence mode="wait"><motion.p key={cur.tip} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} className="text-sm font-bold">{cur.tip}</motion.p></AnimatePresence>
         </motion.div>
         <motion.div animate={{ y: [0, 8, 0] }} transition={{ duration: 6, repeat: Infinity }} className="glass absolute left-10 top-36 flex items-center gap-2 rounded-full px-3 py-2 shadow-xl">
-          <div className="flex -space-x-2">{["A", "R", "M"].map((c, i) => <span key={c} className="grid h-7 w-7 place-items-center rounded-full border-2 border-white text-[11px] font-bold text-white" style={{ background: ["#ff5a36", "#059669", "#6366f1"][i] }}>{c}</span>)}</div>
-          <span className="text-xs font-semibold">12k+ trips planned</span>
+          <Icon name="edit_note" className="text-coral" />
+          <span className="text-xs font-semibold">Generate • edit • review</span>
         </motion.div>
 
         <div className="absolute bottom-10 left-10 right-10">
           <AnimatePresence mode="wait">
             <motion.div key={cur.place} initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} transition={{ duration: 0.5 }} className="glass rounded-2xl p-5 shadow-2xl">
-              <span className="badge-mint"><Icon name="verified" className="!text-[14px]" />AI curated • {cur.name}</span>
+              <span className="badge-mint"><Icon name="travel_explore" className="!text-[14px]" />Illustration • {cur.name}</span>
               <p className="mt-2 text-lg font-bold">{cur.place}</p>
               <p className="text-sm text-body">{cur.meta}</p>
             </motion.div>

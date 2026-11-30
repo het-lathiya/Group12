@@ -179,7 +179,7 @@ export function TripHeader({ trip, tripId }: { trip?: Trip; tripId: string }) {
 const footerInfo = {
   privacy: {
     title: "Privacy Policy",
-    body: "TripBook stores only your account email, profile preferences, and saved trip itineraries so you can plan and revisit your trips. Do not enter sensitive personal details in free-text trip notes.",
+    body: "TripBook stores your account, profile and trip data so you can plan and revisit your trips. Do not enter sensitive personal details in free-text trip notes.",
   },
   terms: {
     title: "Terms of Use",

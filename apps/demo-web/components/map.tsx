@@ -1,158 +1,123 @@
 "use client";
 
-import { motion } from "motion/react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import "maplibre-gl/dist/maplibre-gl.css";
+
+import { type GeoJSONSource, LngLatBounds, Map as MapLibreMap, Marker, NavigationControl, setWorkerUrl } from "maplibre-gl";
+import { useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
 export type Pin = { id: string; lat: number; lon: number; label?: string; color?: string };
 
-const project = (lat: number, lon: number, z: number) => {
-  const n = 256 * 2 ** z;
-  const r = (lat * Math.PI) / 180;
-  return { x: ((lon + 180) / 360) * n, y: ((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2) * n };
-};
+// Match apps/web/lib/map.ts and MapPanel's contributor credit; style attributions stay enabled.
+const STYLE = "https://tiles.openfreemap.org/styles/liberty";
+const WORKER = new URL("../node_modules/maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url).href;
+const OSM_CREDIT = '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a>';
+const LINE = "visit-order";
 
-function fitZoom(pins: Pin[], w: number, h: number) {
-  if (pins.length < 2) return 15;
-  for (let z = 16; z >= 6; z--) {
-    const ps = pins.map((p) => project(p.lat, p.lon, z));
-    const dx = Math.max(...ps.map((p) => p.x)) - Math.min(...ps.map((p) => p.x));
-    const dy = Math.max(...ps.map((p) => p.y)) - Math.min(...ps.map((p) => p.y));
-    if (dx < w * 0.7 && dy < h * 0.65) return z;
+type Props = { pins: Pin[]; selected?: string; onSelect?: (id: string) => void; route?: boolean };
+
+function fitPins(map: MapLibreMap, pins: Pin[]) {
+  if (!pins.length) return;
+  const bounds = new LngLatBounds();
+  pins.forEach((pin) => bounds.extend([pin.lon, pin.lat]));
+  map.fitBounds(bounds, { padding: 48, maxZoom: 15, duration: 0 });
+}
+
+function webglAvailable() {
+  try {
+    const canvas = document.createElement("canvas");
+    return Boolean(canvas.getContext("webgl2") ?? canvas.getContext("webgl"));
+  } catch {
+    return false;
   }
-  return 6;
 }
 
-function centre(pins: Pin[], z: number) {
-  if (!pins.length) return project(26.92, 75.82, z);
-  const ps = pins.map((p) => project(p.lat, p.lon, z));
-  return { x: (Math.min(...ps.map((p) => p.x)) + Math.max(...ps.map((p) => p.x))) / 2, y: (Math.min(...ps.map((p) => p.y)) + Math.max(...ps.map((p) => p.y))) / 2 };
+const subscribe = () => () => {};
+
+/** Keep server and initial hydration markup alike before checking the browser's WebGL support. */
+export function TripMap(props: Props) {
+  const client = useSyncExternalStore(subscribe, () => true, () => false);
+  return client ? <BrowserMap {...props} /> : <div role="status" className="grid h-full place-items-center bg-canvas text-sm text-muted">Loading map…</div>;
 }
 
-type ViewOverride = {
-  resetKey: string;
-  selKey?: string;
-  zoom: number;
-  pan: { x: number; y: number };
-};
+/** OpenFreeMap map of supplied stop coordinates; straight lines show visit order, not directions. */
+function BrowserMap(props: Props) {
+  const [failed, setFailed] = useState(() => !webglAvailable());
+  if (failed) {
+    return (
+      <div className="flex h-full flex-col justify-center overflow-auto bg-canvas p-4">
+        <p className="text-sm font-semibold">Map unavailable. Your itinerary is still available in the stop list.</p>
+        <ol className="mt-3 space-y-2">
+          {props.pins.map((pin, index) => (
+            <li key={pin.id}><button type="button" onClick={() => props.onSelect?.(pin.id)} aria-current={pin.id === props.selected ? "true" : undefined} className="text-sm font-semibold text-coral underline">{pin.label ?? `Stop ${index + 1}`}</button></li>
+          ))}
+        </ol>
+        <a href="https://www.openstreetmap.org/copyright" className="mt-3 text-xs text-muted">© OpenStreetMap contributors</a>
+      </div>
+    );
+  }
+  return <LiveMap {...props} onFail={() => setFailed(true)} />;
+}
 
-/** Lightweight pan/zoom OSM map with numbered pins and a route line. */
-export function TripMap({ pins, selected, onSelect, route = true }: { pins: Pin[]; selected?: string; onSelect?: (id: string) => void; route?: boolean }) {
-  const box = useRef<HTMLDivElement>(null);
-  const [size, setSize] = useState({ w: 600, h: 400 });
-  const [view, setView] = useState<ViewOverride | null>(null);
-  const [dragging, setDragging] = useState(false);
-  const drag = useRef<{ x: number; y: number; px: number; py: number } | null>(null);
-  const lastWheelAt = useRef(0);
+function LiveMap({ pins, selected, onSelect, route = true, onFail }: Props & { onFail: () => void }) {
+  const container = useRef<HTMLDivElement>(null);
+  const [map, setMap] = useState<MapLibreMap | null>(null);
+  const markers = useRef(new Map<string, HTMLButtonElement>());
+  const fail = useEffectEvent(onFail);
+  const select = useEffectEvent((id: string) => onSelect?.(id));
+  const coordinates = useMemo(() => pins.map((pin) => [pin.lon, pin.lat]), [pins]);
 
   useEffect(() => {
-    const el = box.current; if (!el) return;
-    const ro = new ResizeObserver(() => setSize({ w: el.clientWidth, h: el.clientHeight }));
-    ro.observe(el); return () => ro.disconnect();
+    if (!container.current) return;
+    let instance: MapLibreMap;
+    try {
+      setWorkerUrl(WORKER);
+      instance = new MapLibreMap({ container: container.current, style: STYLE, attributionControl: { compact: false, customAttribution: OSM_CREDIT } });
+      instance.addControl(new NavigationControl({ showCompass: false }), "top-right");
+      instance.on("error", () => fail());
+      instance.once("load", () => {
+        instance.addSource(LINE, { type: "geojson", data: { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: [] } } });
+        instance.addLayer({ id: LINE, type: "line", source: LINE, paint: { "line-color": "#0f172a", "line-width": 3, "line-dasharray": [2, 2] } });
+        setMap(instance);
+      });
+    } catch {
+      fail();
+      return;
+    }
+    return () => instance.remove();
   }, []);
 
-  const key = pins.map((p) => p.id).join();
-  const resetKey = `${key}|${size.w}x${size.h}`;
-  const fittedZoom = useMemo(() => fitZoom(pins, size.w, size.h), [pins, size.w, size.h]);
-
-  const zoom = view && view.resetKey === resetKey ? view.zoom : fittedZoom;
-
-  const pan = useMemo(() => {
-    if (view && view.resetKey === resetKey && view.selKey === selected) return view.pan;
-    const s = pins.find((p) => p.id === selected);
-    if (!s || pins.length === 0) return { x: 0, y: 0 };
-    const c = centre(pins, zoom);
-    const sp = project(s.lat, s.lon, zoom);
-    return { x: c.x - sp.x, y: c.y - sp.y };
-  }, [view, resetKey, selected, pins, zoom]);
-
-  const zoomRef = useRef(zoom);
-  const panRef = useRef(pan);
-  useEffect(() => { zoomRef.current = zoom; panRef.current = pan; }, [zoom, pan]);
+  useEffect(() => {
+    if (!map) return;
+    const owned = markers.current;
+    const added = pins.map((pin, index) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = String(index + 1);
+      button.className = "grid h-8 w-8 place-items-center rounded-full border-2 border-white text-xs font-bold text-white shadow-lg";
+      button.style.backgroundColor = pin.color ?? "#c93816";
+      button.setAttribute("aria-label", pin.label ?? `Stop ${index + 1}`);
+      button.addEventListener("click", () => select(pin.id));
+      owned.set(pin.id, button);
+      return new Marker({ element: button }).setLngLat([pin.lon, pin.lat]).addTo(map);
+    });
+    map.getSource<GeoJSONSource>(LINE)?.setData({ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: route ? coordinates : [] } });
+    fitPins(map, pins);
+    return () => { added.forEach((marker) => marker.remove()); owned.clear(); };
+  }, [map, pins, coordinates, route]);
 
   useEffect(() => {
-    const el = box.current;
-    if (!el) return;
-    const onWheel = (e: WheelEvent) => {
-      e.preventDefault();
-      const now = Date.now();
-      if (now - lastWheelAt.current < 160) return;
-      lastWheelAt.current = now;
-      const curZoom = zoomRef.current;
-      const nextZoom = Math.max(6, Math.min(18, curZoom + (e.deltaY < 0 ? 1 : -1)));
-      if (nextZoom === curZoom) return;
-      const scale = 2 ** (nextZoom - curZoom);
-      setView({ resetKey, selKey: selected, zoom: nextZoom, pan: { x: panRef.current.x * scale, y: panRef.current.y * scale } });
-    };
-    el.addEventListener("wheel", onWheel, { passive: false });
-    return () => el.removeEventListener("wheel", onWheel);
-  }, [resetKey, selected]);
-
-  const { tiles, pts } = useMemo(() => {
-    const c = centre(pins, zoom);
-    const cx = c.x - pan.x, cy = c.y - pan.y;
-    const left = cx - size.w / 2, top = cy - size.h / 2;
-    const t0x = Math.floor(left / 256), t0y = Math.floor(top / 256);
-    const t1x = Math.floor((left + size.w) / 256), t1y = Math.floor((top + size.h) / 256);
-    const tiles: { k: string; src: string; x: number; y: number }[] = [];
-    const max = 2 ** zoom;
-    for (let ty = t0y; ty <= t1y; ty++) for (let tx = t0x; tx <= t1x; tx++) {
-      if (ty < 0 || ty >= max) continue;
-      tiles.push({ k: `${zoom}/${tx}/${ty}`, src: `https://tile.openstreetmap.org/${zoom}/${((tx % max) + max) % max}/${ty}.png`, x: tx * 256 - left, y: ty * 256 - top });
-    }
-    const pts = pins.map((p) => { const q = project(p.lat, p.lon, zoom); return { ...p, x: q.x - left, y: q.y - top }; });
-    return { tiles, pts };
-  }, [pins, zoom, pan, size]);
-
-  const endDrag = () => {
-    drag.current = null;
-    setDragging(false);
-  };
+    markers.current.forEach((button, id) => {
+      button.setAttribute("aria-current", String(id === selected));
+      button.style.outline = id === selected ? "3px solid #0f172a" : "";
+    });
+    const pin = pins.find((candidate) => candidate.id === selected);
+    if (map && pin) map.panTo([pin.lon, pin.lat], { duration: 0 });
+  }, [map, pins, selected]);
 
   return (
-    <div ref={box} className="relative h-full w-full touch-none select-none overflow-hidden bg-[#e8eef5]"
-      onPointerDown={(e) => {
-        drag.current = { x: e.clientX, y: e.clientY, px: pan.x, py: pan.y };
-        setDragging(true);
-        (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
-      }}
-      onPointerMove={(e) => {
-        const d = drag.current;
-        if (d) setView({ resetKey, selKey: selected, zoom, pan: { x: d.px + e.clientX - d.x, y: d.py + e.clientY - d.y } });
-      }}
-      onPointerUp={endDrag}
-      onPointerCancel={endDrag}
-      style={{ cursor: dragging ? "grabbing" : "grab" }}>
-      {tiles.map((t) => (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img key={t.k} src={t.src} alt="" draggable={false} className="absolute h-64 w-64 max-w-none" style={{ left: t.x, top: t.y }} />
-      ))}
-
-      {route && pts.length > 1 && (
-        <svg className="pointer-events-none absolute inset-0 h-full w-full">
-          <motion.polyline key={key} points={pts.map((p) => `${p.x},${p.y}`).join(" ")} fill="none" stroke="#0f172a" strokeWidth={3} strokeDasharray="7 6" strokeLinecap="round"
-            initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1.2, ease: "easeInOut" }} opacity={0.7} />
-        </svg>
-      )}
-
-      {pts.map((p, i) => {
-        const on = p.id === selected;
-        return (
-          <motion.button key={p.id} onPointerDown={(e) => e.stopPropagation()} onClick={() => onSelect?.(p.id)}
-            initial={{ scale: 0, y: -20 }} animate={{ scale: on ? 1.25 : 1, y: 0 }} transition={{ type: "spring", stiffness: 400, damping: 18, delay: i * 0.06 }}
-            className="absolute -translate-x-1/2 -translate-y-1/2" style={{ left: p.x, top: p.y, zIndex: on ? 20 : 10 }} aria-label={p.label ?? `Stop ${i + 1}`}>
-            {on && <span className="absolute inset-0 -m-2 animate-ping rounded-full bg-coral/40" />}
-            <span className={`relative grid h-8 w-8 place-items-center rounded-full border-[3px] border-white text-xs font-bold text-white shadow-lg ${on ? "bg-coral-deep" : ""}`}
-              style={{ background: on ? undefined : p.color ?? "#ff5a36" }}>{p.label ?? i + 1}</span>
-          </motion.button>
-        );
-      })}
-
-      <div className="absolute right-3 top-3 flex flex-col overflow-hidden rounded-xl bg-white shadow-md">
-        <button type="button" onPointerDown={(e) => e.stopPropagation()} onClick={() => { const nz = Math.min(18, zoom + 1); const sc = 2 ** (nz - zoom); setView({ resetKey, selKey: selected, zoom: nz, pan: { x: pan.x * sc, y: pan.y * sc } }); }} className="grid h-8 w-8 place-items-center hover:bg-canvas" aria-label="Zoom in"><span className="ms">add</span></button>
-        <button type="button" onPointerDown={(e) => e.stopPropagation()} onClick={() => { const nz = Math.max(6, zoom - 1); const sc = 2 ** (nz - zoom); setView({ resetKey, selKey: selected, zoom: nz, pan: { x: pan.x * sc, y: pan.y * sc } }); }} className="grid h-8 w-8 place-items-center border-t border-hair hover:bg-canvas" aria-label="Zoom out"><span className="ms">remove</span></button>
-        <button type="button" onPointerDown={(e) => e.stopPropagation()} onClick={() => setView({ resetKey, selKey: selected, zoom: fittedZoom, pan: { x: 0, y: 0 } })} className="grid h-8 w-8 place-items-center border-t border-hair hover:bg-canvas" aria-label="Fit all"><span className="ms">my_location</span></button>
-      </div>
-      <span className="absolute bottom-1 left-1 rounded bg-white/80 px-1 text-[9px] text-muted">© OpenStreetMap</span>
+    <div className="relative h-full w-full">
+      <div ref={container} className="h-full w-full overflow-hidden bg-canvas" aria-label="Itinerary map" />
+      <button type="button" onClick={() => map && fitPins(map, pins)} className="absolute right-3 top-24 rounded-lg bg-white px-2 py-1 text-xs font-semibold shadow" aria-label="Fit all stops">Fit all</button>
     </div>
   );
 }
