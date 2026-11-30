@@ -1,0 +1,183 @@
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import NewTrip from "@/app/(app)/trips/new/page";
+import Itinerary from "@/app/(app)/trips/[tripId]/itinerary/page";
+import Costs from "@/app/(app)/trips/[tripId]/costs/page";
+import Summary from "@/app/(app)/trips/[tripId]/summary/page";
+import { ApiError } from "@/lib/api";
+import type { Pin } from "@/components/map";
+import { apiMock, resetApi } from "../helpers/api-mock";
+import * as fixture from "../helpers/fixtures";
+import { navigation } from "../helpers/navigation";
+import { renderPage, renderTrip } from "../helpers/render";
+
+vi.mock("@/lib/api", async (original) => ({ ...await original<typeof import("@/lib/api")>(), api: (await import("../helpers/api-mock")).apiMock }));
+// Map layout and animation frames belong to browser tests; page data/selection stays observable.
+vi.mock("@/components/map", () => ({ TripMap: ({ pins, selected, onSelect }: { pins: Pin[]; selected?: string; onSelect: (id: string) => void }) => <div role="region" aria-label="Map stops">{pins.map((pin) => <button key={pin.id} aria-pressed={pin.id === selected} onClick={() => onSelect(pin.id)}>Select {pin.id}</button>)}</div> }));
+vi.mock("@/components/fx", async (original) => ({ ...await original<typeof import("@/components/fx")>(), CountUp: ({ to }: { to: number }) => <span>{to}</span> }));
+beforeEach(resetApi);
+const click = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
+async function reviewTrip() {
+  fireEvent.click(await screen.findByRole("button", { name: /Sampleton/ }));
+  click("Continue"); click("Continue"); click("Continue");
+  expect(screen.getByRole("heading", { name: "Looks good?" })).toBeVisible();
+}
+
+describe("new-trip form", () => {
+  it("requires a destination and preserves a submitted landing note", async () => {
+    navigation.query = "q=Sampleton%20with%20family";
+    renderPage(<NewTrip />);
+    expect(await screen.findByRole("button", { name: /Sampleton/ })).toBeVisible();
+    expect(screen.getByRole("textbox", { name: /Anything the AI should know/ })).toHaveValue("Sampleton with family");
+    expect(screen.getByRole("button", { name: "Continue" })).toBeEnabled();
+    fireEvent.change(screen.getByRole("textbox", { name: "Search curated destinations" }), { target: { value: "Not here" } });
+    expect(screen.getByText(/No destination matches/)).toBeVisible();
+  });
+  it("rejects invalid dates and lets users correct them before review", async () => {
+    renderPage(<NewTrip />);
+    expect(screen.getByRole("button", { name: "Continue" })).toBeDisabled();
+    fireEvent.click(await screen.findByRole("button", { name: /Sampleton/ })); click("Continue");
+    fireEvent.change(screen.getByLabelText("Start", { exact: true }), { target: { value: "2099-01-02" } });
+    fireEvent.change(screen.getByLabelText("End", { exact: true }), { target: { value: "2099-01-01" } });
+    expect(screen.getByText("End date must be on or after the start date.")).toBeVisible(); expect(screen.getByRole("button", { name: "Continue" })).toBeDisabled();
+    fireEvent.change(screen.getByLabelText("End", { exact: true }), { target: { value: "2099-02-01" } });
+    expect(screen.getByText("Trips can be at most 14 days.")).toBeVisible();
+    fireEvent.change(screen.getByLabelText("End", { exact: true }), { target: { value: "2099-01-03" } });
+    click("Family"); click("More Adults"); click("Fewer Children"); click("Continue");
+    click("Sights"); click("Food"); expect(screen.getByRole("button", { name: "Continue" })).toBeDisabled();
+    click("Museums"); fireEvent.click(screen.getByRole("checkbox", { name: "Set a total budget" }));
+    click("Comfort"); click(/^Relaxed/); click("Walking"); click("Continue");
+    click("Create & generate");
+    await waitFor(() => expect(navigation.router.push).toHaveBeenCalledWith("/trips/trip-1/generate/?start=1"));
+    expect(apiMock.createTrip).toHaveBeenCalledWith(expect.objectContaining({ start_date: "2099-01-02", end_date: "2099-01-03", adults: 3, children: 1, budget: null, group_needs: ["children"] }));
+    expect(apiMock.savePreferences).toHaveBeenCalledWith("trip-1", expect.objectContaining({ interests: ["museum"], pace: "relaxed", budget_priority: "comfort", transport_pref: "walking" }));
+  });
+  it("retries preference saving without creating a duplicate trip", async () => {
+    apiMock.savePreferences.mockRejectedValueOnce(new Error("Preferences unavailable"));
+    renderPage(<NewTrip />); await reviewTrip(); click("Create & generate");
+    await screen.findByText("Preferences unavailable"); expect(navigation.router.push).not.toHaveBeenCalled();
+    click("Create & generate"); await waitFor(() => expect(navigation.router.push).toHaveBeenCalled());
+    expect(apiMock.createTrip).toHaveBeenCalledOnce(); expect(apiMock.savePreferences).toHaveBeenCalledTimes(2);
+  });
+  it("uses the selected destination currency in the budget payload", async () => {
+    apiMock.destinations.mockResolvedValue([{ ...fixture.destination, currency: "USD" }]);
+    renderPage(<NewTrip />); await reviewTrip(); click("Create & generate");
+    await waitFor(() => expect(apiMock.createTrip).toHaveBeenCalled());
+    expect(apiMock.createTrip).toHaveBeenCalledWith(expect.objectContaining({ budget: { amount: "600.00", currency: "USD" } }));
+  });
+  it("shows destination failures and retries loading", async () => {
+    apiMock.destinations.mockRejectedValueOnce(new Error("Destinations unavailable"));
+    renderPage(<NewTrip />); await screen.findByText("Destinations unavailable"); click("Try again");
+    expect(await screen.findByRole("button", { name: /Sampleton/ })).toBeVisible();
+  });
+});
+
+describe("itinerary", () => {
+  it("renders stops, source citations and findings, and filters/selects map stops", async () => {
+    renderTrip(<Itinerary />);
+    expect(await screen.findByRole("heading", { name: "Sample Museum" })).toBeVisible();
+    expect(screen.getByText("Price unknown")).toBeVisible();
+    fireEvent.click(screen.getAllByRole("button", { name: "Details" })[0]);
+    expect(screen.getByRole("link", { name: /Sample guide/ })).toHaveAttribute("href", "https://example.test/guide");
+    const map = screen.getByRole("region", { name: "Map stops" });
+    fireEvent.click(within(map).getByRole("button", { name: "Select item-2" }));
+    expect(within(map).getByRole("button", { name: "Select item-2" })).toHaveAttribute("aria-pressed", "true");
+    click("Day 2"); expect(within(map).queryByRole("button")).not.toBeInTheDocument(); click("All Days");
+    expect(within(map).getAllByRole("button")).toHaveLength(2);
+    expect(screen.getByRole("button", { name: "Locked stop cannot be reordered" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Remove Sample Gardens" })).toBeDisabled();
+  });
+  it("removes and undoes a stop using the latest server revision", async () => {
+    renderTrip(<Itinerary />); await screen.findByRole("heading", { name: "Sample Museum" }); click("Remove Sample Museum");
+    await screen.findByText("Removed Sample Museum"); expect(apiMock.deleteItem).toHaveBeenCalledWith("item-1", 7);
+    expect(screen.queryByRole("heading", { name: "Sample Museum" })).not.toBeInTheDocument(); click("Undo");
+    await waitFor(() => expect(apiMock.addItem).toHaveBeenCalledWith("trip-1", { day_number: 1, place_id: "place-1", plan_revision: 8 }));
+    expect(await screen.findByRole("heading", { name: "Sample Museum" })).toBeVisible();
+  });
+  it("adds a suggested place to the chosen day", async () => {
+    renderTrip(<Itinerary />); const pick = await screen.findByText("Sample Observatory");
+    fireEvent.change(screen.getByRole("combobox", { name: "Day to add picks to" }), { target: { value: "2" } });
+    fireEvent.click(within(pick.closest("article")!).getByRole("button", { name: "Day 2" }));
+    await waitFor(() => expect(apiMock.addItem).toHaveBeenCalledWith("trip-1", { day_number: 2, place_id: "place-3", plan_revision: 7 }));
+    expect(await screen.findByText("Added Sample Observatory to Day 2")).toBeVisible();
+  });
+  it("regenerates a day and refreshes server state", async () => {
+    renderTrip(<Itinerary />); await screen.findByRole("heading", { name: "Sample Museum" }); click("Regenerate day 1");
+    expect(await screen.findByText("Day 1 regenerated")).toBeVisible();
+    expect(apiMock.regenerateDay).toHaveBeenCalledWith("trip-1", 1, 7); expect(apiMock.itinerary.mock.calls.length).toBeGreaterThan(1);
+  });
+  it("recovers a stale plan instead of silently overwriting it", async () => {
+    apiMock.regenerateDay.mockRejectedValue(new ApiError(409, "STALE_PLAN", "Changed"));
+    renderTrip(<Itinerary />); await screen.findByRole("heading", { name: "Sample Museum" }); click("Regenerate day 1");
+    expect(await screen.findByText("This plan changed elsewhere. Reloaded the latest.")).toBeVisible();
+    await waitFor(() => expect(apiMock.trip.mock.calls.length).toBeGreaterThan(1));
+  });
+  it("discloses live attribution and a labelled rule-based plan", async () => {
+    vi.stubEnv("NEXT_PUBLIC_FEATURES_DISABLED", "!any_city_mode");
+    apiMock.destination.mockResolvedValue(fixture.liveDetail);
+    apiMock.itinerary.mockResolvedValue({ ...fixture.itinerary, source: { outcome: "fallback_rule_based", provider: "RULE_BASED" } });
+    renderTrip(<Itinerary />); expect(await screen.findByText("Rule-based plan")).toBeVisible();
+    expect(await screen.findByRole("heading", { name: "Data sources" })).toBeVisible();
+    expect(screen.getByText("Place data © OpenStreetMap contributors")).toBeVisible();
+  });
+});
+
+describe("costs", () => {
+  it("displays unknown prices and saves recalculated budget settings", async () => {
+    apiMock.updateBudget.mockResolvedValue({ ...fixture.costs, planning_total: "450", settings: { ...fixture.costs.settings, contingency_pct: 20, stay_budget_per_night: "125.50" } });
+    renderTrip(<Costs />, "costs"); await screen.findByText("Planning total");
+    expect(screen.getByText(/item\(s\) have no price/)).toBeVisible(); expect(screen.getByText(fixture.finding.message)).toBeVisible();
+    fireEvent.change(screen.getByRole("slider"), { target: { value: "20" } });
+    fireEvent.change(screen.getByLabelText("Stay budget per night (INR)"), { target: { value: "125.50" } }); click("Save settings");
+    await screen.findByText("Budget settings saved. Totals recalculated."); expect(apiMock.updateBudget).toHaveBeenCalledWith("trip-1", { contingency_pct: 20, stay_budget_per_night: "125.50" });
+    expect(screen.getByText("₹450")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: /Day 2/ })); expect(screen.getAllByText(/Contingency share/).length).toBeGreaterThan(0);
+  });
+  it("rejects a negative stay amount and surfaces server failures", async () => {
+    apiMock.updateBudget.mockRejectedValue(new Error("Save unavailable"));
+    renderTrip(<Costs />, "costs"); await screen.findByText("Planning total");
+    const stay = screen.getByLabelText("Stay budget per night (INR)");
+    fireEvent.change(stay, { target: { value: "-1" } }); fireEvent.submit(stay.closest("form")!);
+    expect(await screen.findByText("Stay budget per night must be 0 or greater.")).toBeVisible(); expect(apiMock.updateBudget).not.toHaveBeenCalled();
+    fireEvent.change(stay, { target: { value: "" } }); click("Save settings"); await screen.findByText("Save unavailable");
+    expect(apiMock.updateBudget).toHaveBeenCalledWith("trip-1", { contingency_pct: 10, stay_budget_per_night: null });
+  });
+  it.each(["near", "exceeded"] as const)("shows the %s budget warning", async (status) => {
+    apiMock.costs.mockResolvedValue({ ...fixture.costs, budget: { amount: "100", excess: "120", ratio_pct: 220, status } });
+    renderTrip(<Costs />, "costs"); expect(await screen.findByText(status === "near" ? "Close to budget" : /Over by/)).toBeVisible();
+  });
+});
+
+describe("summary", () => {
+  it("exports the displayed plan to clipboard and print", async () => {
+    const writeText = vi.fn(async () => {}); Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
+    const print = vi.spyOn(window, "print").mockImplementation(() => {});
+    renderTrip(<Summary />, "summary"); await screen.findByRole("heading", { name: "At a glance" });
+    expect(screen.getByText("1 things to check")).toBeVisible(); click("Copy plan"); await screen.findByText("Plan copied to clipboard");
+    expect(writeText).toHaveBeenCalledWith(expect.stringContaining("Day 1: Sample Museum → Sample Gardens"));
+    click("Print"); expect(print).toHaveBeenCalledOnce();
+    writeText.mockRejectedValue(new Error("denied")); click("Copy plan"); expect(await screen.findByText("Couldn't copy")).toBeVisible();
+  });
+  it("duplicates the trip and navigates to the new itinerary", async () => {
+    renderTrip(<Summary />, "summary"); await screen.findByRole("heading", { name: "At a glance" }); click("Duplicate trip");
+    await waitFor(() => expect(navigation.router.push).toHaveBeenCalledWith("/trips/copied-trip/itinerary/"));
+    expect(apiMock.duplicate).toHaveBeenCalledWith("trip-1");
+  });
+  it("allows retry after duplicate failure and renders live disclosure", async () => {
+    vi.stubEnv("NEXT_PUBLIC_FEATURES_DISABLED", "!any_city_mode"); apiMock.destination.mockResolvedValue(fixture.liveDetail);
+    apiMock.duplicate.mockRejectedValue(new Error("Copy failed")); renderTrip(<Summary />, "summary");
+    await screen.findByRole("heading", { name: "At a glance" }); click("Duplicate trip");
+    expect(await screen.findByText("Copy failed")).toBeVisible(); expect(screen.getByRole("button", { name: "Duplicate trip" })).toBeEnabled();
+    expect(await screen.findByRole("heading", { name: "Data sources" })).toBeVisible();
+  });
+});
+
+it.each([
+  { name: "itinerary", endpoint: "itinerary", page: <Itinerary />, empty: "No itinerary yet" },
+  { name: "costs", endpoint: "costs", page: <Costs />, empty: "No costs yet" },
+  { name: "summary", endpoint: "summary", page: <Summary />, empty: "Nothing to summarise yet" },
+] as const)("distinguishes a missing $name from a retryable outage", async ({ endpoint, page, empty }) => {
+  apiMock[endpoint].mockRejectedValueOnce(new Error("Server unavailable")); renderTrip(page);
+  await screen.findByText("Server unavailable"); apiMock[endpoint].mockRejectedValue(new ApiError(404, "NOT_FOUND", "Missing")); click("Try again");
+  expect(await screen.findByText(empty)).toBeVisible();
+});
