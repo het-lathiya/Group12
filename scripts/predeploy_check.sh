@@ -53,6 +53,23 @@ for name in "${ENV}_GEMINI_FALLBACK_MODEL_ID" "${ENV}_GROQ_MODEL_ID"; do
   if has_var "$name"; then pass "variable $name"; else info "variable $name not set (optional, that provider step is off)"; fi
 done
 
+# Resolve the optional frontend switch exactly as the deploy workflow does (IMD-225).
+web_app_dir="$(var "${ENV}_WEB_APP_DIR")"
+web_app_dir="${web_app_dir:-apps/web}"
+info "web app dir: $web_app_dir"
+if [ "$web_app_dir" = apps/demo-web ]; then
+  if [ "$(git -C "$root" cat-file -t "$sha:$web_app_dir" 2>/dev/null)" = tree ]; then
+    pass "web app directory $web_app_dir on $sha"
+  else
+    fail "web app directory $web_app_dir missing on $sha"
+  fi
+  if [ "$(git -C "$root" cat-file -t "$sha:$web_app_dir/Dockerfile" 2>/dev/null)" = blob ]; then
+    pass "web Dockerfile $web_app_dir/Dockerfile on $sha"
+  else
+    fail "web Dockerfile $web_app_dir/Dockerfile missing on $sha"
+  fi
+fi
+
 # Any-city state, as the deploy workflow resolves it (staging defaults to ON, IMD-220).
 features="$(var "${ENV}_FEATURES_DISABLED")"
 [ "$env" = staging ] && features="${features:-!any_city_mode}"

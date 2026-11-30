@@ -1,0 +1,11 @@
+# Build context of apps/demo-web/Dockerfile (IMD-225): env files never reach the image.
+node_modules
+.next
+**/.env*
+coverage
+e2e
+test-results
+playwright-report
+blob-report
+tests
+*.tsbuildinfo

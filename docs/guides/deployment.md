@@ -52,6 +52,38 @@ Replaced by the AWS set-up: see [aws-setup.md](aws-setup.md) sections 7 and 8. R
 
 Replaced by the AWS set-up: see [aws-setup.md](aws-setup.md) sections 9 and 10. Vercel is not used (IMD-99), so there are no pull-request previews. The staging API allows only the exact staging web origin (NFR-015).
 
+### Switching to the final frontend (IMD-225)
+
+`STAGING_WEB_APP_DIR` and `PRODUCTION_WEB_APP_DIR` are optional repository variables. Unset or
+empty selects `apps/web`, with the existing API base URL, feature flags and service configuration.
+Set `<ENV>_WEB_APP_DIR=apps/demo-web` only after RUN-119 and RUN-120A are on the deployed commit
+and RUN-120B's any-city screens and smoke/axe checks pass. Switch staging first, then production.
+
+1. Set the repository variable for the target environment, for example:
+   `gh variable set STAGING_WEB_APP_DIR --body apps/demo-web` (production: `PRODUCTION_WEB_APP_DIR`).
+   Run `scripts/predeploy_check.sh staging <sha>` or `scripts/predeploy_check.sh production <tag>`;
+   its `INFO web app dir:` line must name `apps/demo-web`, and the directory and Dockerfile checks
+   must pass on that commit. Use a staging-tested release tag on main for production.
+2. **Redeploy web only.** With the target workflow's environment and deploy helpers loaded, run
+   its **Build and push the web image** and **Update the web service** steps. Set `WEB_APP_DIR`
+   from `<ENV>_WEB_APP_DIR`, defaulting to `apps/web`. The build context and Dockerfile come from
+   that directory. For `apps/demo-web`, the build passes `NEXT_PUBLIC_API_BASE_URL=/api/v1` and
+   `API_ORIGIN=${API_URL%/}`, using the existing `<ENV>_API_URL`; the other public build arguments
+   and `BUILD_VERSION` keep their existing values. The image runs `next start` as `node` on port
+   3000, with health path `/`. Its API origin is also stored in the image environment, so the web
+   service templates need no change. Rebuild for each environment.
+3. **Smoke through the web origin.** Set `WEB_ORIGIN` to the target `<ENV>_WEB_ORIGIN` and run:
+   ```sh
+   curl -fsS --max-time 30 -o /dev/null -w '%{http_code}\n' "$WEB_ORIGIN/sign-in/" # expect 200
+   curl -fsS --max-time 30 "$WEB_ORIGIN/api/v1/health/ready"                    # expect ready/degraded JSON
+   ```
+   Rollout gate: the API currently serves readiness at `/health/ready`. RUN-119's generic
+   `/api/:path*` rewrite preserves the `/api/` prefix, so RUN-119/RUN-120B must supply the readiness
+   mapping for `/api/v1/health/ready` before this smoke can pass and the switch is enabled.
+4. **Rollback:** unset the target variable (`gh variable delete STAGING_WEB_APP_DIR`, or
+   `PRODUCTION_WEB_APP_DIR`) and repeat the web-only redeploy from the same commit/tag. This
+   rebuilds `apps/web` with its original API base URL and uses the unchanged service template.
+
 ## 5. Database and Auth
 
 The database is RDS, set up in [aws-setup.md](aws-setup.md) section 4. It holds the auth stub, applied by `python -m app.db.auth_stub --if-missing` (IMP-219). Supabase serves sign-in only: its URL settings are in section 11 of the same guide, and e-mail confirmation follows IMP-113 section 2, so that the confirmation link reaches `/auth/callback` (IMP-109).

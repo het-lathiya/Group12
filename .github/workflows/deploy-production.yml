@@ -101,6 +101,7 @@ jobs:
       API_SERVICE_ARN: ${{ vars.PRODUCTION_API_SERVICE_ARN }}
       WEB_SERVICE_ARN: ${{ vars.PRODUCTION_WEB_SERVICE_ARN }}
       API_URL: ${{ vars.PRODUCTION_API_URL }}
+      WEB_APP_DIR: ${{ vars.PRODUCTION_WEB_APP_DIR || 'apps/web' }}
       PRODUCTION_WEB_ORIGIN: ${{ vars.PRODUCTION_WEB_ORIGIN }}
       PRODUCTION_SUPABASE_URL: ${{ vars.PRODUCTION_SUPABASE_URL }}
       PRODUCTION_SUPABASE_ANON_KEY: ${{ vars.PRODUCTION_SUPABASE_ANON_KEY }}
@@ -307,12 +308,19 @@ jobs:
 
       - name: Build and push the web image
         run: |
-          docker build --platform linux/amd64 \
+          web_api_base="${API_URL%/}/api/v1"
+          web_build_args=()
+          if [ "$WEB_APP_DIR" = apps/demo-web ]; then
+            web_api_base=/api/v1
+            web_build_args+=(--build-arg "API_ORIGIN=${API_URL%/}")
+          fi
+          docker build --platform linux/amd64 -f "$WEB_APP_DIR/Dockerfile" \
             --build-arg NEXT_PUBLIC_SUPABASE_URL="$PRODUCTION_SUPABASE_URL" \
             --build-arg NEXT_PUBLIC_SUPABASE_ANON_KEY="$PRODUCTION_SUPABASE_ANON_KEY" \
-            --build-arg NEXT_PUBLIC_API_BASE_URL="${API_URL%/}/api/v1" \
+            --build-arg NEXT_PUBLIC_API_BASE_URL="$web_api_base" \
             --build-arg NEXT_PUBLIC_FEATURES_DISABLED="$PRODUCTION_FEATURES_DISABLED" \
-            --build-arg BUILD_VERSION="$DEPLOY_SHA" -t "$WEB_IMAGE" apps/web
+            --build-arg BUILD_VERSION="$DEPLOY_SHA" "${web_build_args[@]}" \
+            -t "$WEB_IMAGE" "$WEB_APP_DIR"
           docker push "$WEB_IMAGE"
 
       - name: Update the web service
