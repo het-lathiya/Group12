@@ -117,11 +117,11 @@ jobs:
         with:
           fetch-depth: 0
       - name: Fail if a real env file is tracked
-        # IMP-105, NFR-013: real values live only in untracked env files (§4.5). The two templates
-        # .env.example and apps/web/.env.local.example are the only env files allowed in git.
+        # IMP-105, NFR-013: real values live only in untracked env files (§4.5). The templates
+        # .env.example, apps/web/.env.local.example and apps/demo-web/.env.example are the only env files allowed in git.
         run: |
           tracked="$(git ls-files | grep -E '(^|/)(\.env(\..+)?|[^/]+\.env)$' \
-            | grep -vxE '\.env\.example|apps/web/\.env\.local\.example' || true)"
+            | grep -vxE '\.env\.example|apps/web/\.env\.local\.example|apps/demo-web/\.env\.example' || true)"
           if [ -n "$tracked" ]; then
             echo "::error title=Tracked env file::remove these files from git and keep them local:"
             echo "$tracked"
