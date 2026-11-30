@@ -3,25 +3,25 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { AnimatePresence, CountUp, motion, Reveal, RotatingWord, Tilt, useTypewriter } from "@/components/fx";
+import { AnimatePresence, motion, Reveal, RotatingWord, Tilt, useTypewriter } from "@/components/fx";
 import { TripMap } from "@/components/map";
 import { Footer, Icon, Logo } from "@/components/ui";
 import { days, destinations } from "@/lib/data";
 
-const prompts = ["3 days in Jaipur with family", "Goa beach weekend on a budget", "Romantic Udaipur getaway", "Kerala backwaters, 7 days"];
+const prompts = ["Jaipur with family", "A Mumbai weekend on a budget", "Udaipur lakes and sights", "Kochi food and museums"];
 const typed = ["5 days in Manali, love hikes and cafés…", "Weekend in Goa under ₹15,000…", "Heritage walk + street food in Delhi…", "Honeymoon in Udaipur with lake views…"];
 const steps = [
-  { icon: "forum", title: "Tell it your plan", text: "Type where, when, who and what you love. Plain words, no forms." },
-  { icon: "auto_awesome", title: "AI builds the days", text: "Real places, routed to cut travel time, checked against opening hours and budget." },
-  { icon: "drag_indicator", title: "Drag, swap, done", text: "Reorder stops, swap any place for an alternative, and save every version." },
+  { icon: "edit_note", title: "Choose your trip details", text: "Select a destination, dates, travellers, interests and budget in the trip form." },
+  { icon: "auto_awesome", title: "Generate a draft", text: "Create a day-by-day itinerary from available places, with estimated travel times, costs and validation findings." },
+  { icon: "edit", title: "Review and edit", text: "Move, retime, remove or lock stops. Review costs and save or restore itinerary versions." },
 ];
-const reviews = [
-  ["Riya", "Planned our whole Rajasthan trip in 10 minutes. The routing is magic."],
-  ["Arjun", "Loved swapping restaurants with one tap. Budget tracker kept us honest."],
-  ["Meera", "Copilot found a rooftop chai spot I would never have found."],
-  ["Kabir", "Versions saved us when my friend messed up Day 2 😂"],
-  ["Ananya", "Finally a planner that shows travel time between stops."],
-  ["Dev", "The map view + day tabs is so clean. Shared it with family instantly."],
+const features = [
+  ["Generate a draft", "Choose your destination and preferences, then generate a day-by-day itinerary."],
+  ["Edit your stops", "Move, retime, remove and lock stops using the itinerary controls."],
+  ["Review costs", "See planning estimates and unknown prices; check details before travelling."],
+  ["Keep versions", "Save a version of your itinerary and restore it when you need to."],
+  ["Search for a city", "When any-city mode is enabled, search and import a city. Available place data determines whether planning can continue."],
+  ["Read the sources", "Inspect place attribution and available guide citations alongside your itinerary."],
 ];
 
 export default function Home() {
@@ -40,7 +40,7 @@ export default function Home() {
           <nav className="hidden gap-6 text-sm font-semibold text-body md:flex">
             <a href="#how" className="hover:text-coral">How it works</a>
             <a href="#places" className="hover:text-coral">Destinations</a>
-            <a href="#love" className="hover:text-coral">Reviews</a>
+            <a href="#features" className="hover:text-coral">Features</a>
           </nav>
           <div className="flex items-center gap-2">
             <Link href="/sign-in/" className="rounded-xl px-4 py-2 text-sm font-semibold hover:bg-white">Sign in</Link>
@@ -56,16 +56,16 @@ export default function Home() {
 
         <div className="relative">
           <motion.span initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="badge-mint">
-            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-mint" />AI itineraries with real places, costs & routes
+            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-mint" />AI itinerary drafts with sources & cost estimates
           </motion.span>
           <motion.h1 initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}
             className="mt-5 text-[38px] font-extrabold leading-[46px] tracking-[-0.03em] md:text-[60px] md:leading-[68px]">
             Plan your trip to<br />
-            <RotatingWord words={["Jaipur", "Goa", "Kerala", "Manali", "Udaipur", "Varanasi"]} className="text-coral" />
-            <br />in one chat.
+            <RotatingWord words={["Jaipur", "Mumbai", "Kochi", "Manali", "Udaipur", "Varanasi"]} className="text-coral" />
+            <br />step by step.
           </motion.h1>
           <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.25 }} className="mt-5 max-w-lg text-base leading-relaxed text-body md:text-lg">
-            Tell TripBook where you want to go. Get a day-by-day plan with a live map, travel times and costs, then drag things around until it feels right.
+            Choose a destination and fill in your trip details. Generate a day-by-day draft, review estimated travel times and costs, then move, remove or lock stops with the editing controls.
           </motion.p>
 
           <motion.form initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.35 }}
@@ -84,14 +84,7 @@ export default function Home() {
             ))}
           </div>
 
-          <div className="mt-10 flex gap-8">
-            {[[12000, "+", "trips planned"], [4.9, "", "avg rating"], [38, "%", "less travel time"]].map(([n, s, l]) => (
-              <div key={l as string}>
-                <p className="text-2xl font-extrabold">{n === 4.9 ? "4.9★" : <CountUp to={n as number} suffix={s as string} />}</p>
-                <p className="text-xs font-semibold text-muted">{l}</p>
-              </div>
-            ))}
-          </div>
+          <p className="mt-8 max-w-lg text-sm text-muted">Your note can prefill the planner. Confirm the destination, dates and budget in the form; this is not a chat or booking service.</p>
         </div>
 
         <HeroDemo />
@@ -102,7 +95,7 @@ export default function Home() {
         <div className="mx-auto grid max-w-[1440px] items-center gap-12 px-4 md:px-6 lg:grid-cols-2">
           <Reveal>
             <p className="label text-coral">How it works</p>
-            <h2 className="mt-2 text-3xl font-extrabold tracking-tight md:text-4xl">From idea to itinerary in three steps</h2>
+            <h2 className="mt-2 text-3xl font-extrabold tracking-tight md:text-4xl">Choose, generate, then review</h2>
             <div className="mt-8 space-y-3">
               {steps.map((s, i) => (
                 <button key={s.title} onClick={() => setStep(i)} className={`relative w-full overflow-hidden rounded-2xl border p-5 text-left transition ${step === i ? "border-coral/40 bg-coral-wash/50" : "border-hair hover:bg-canvas"}`}>
@@ -123,9 +116,9 @@ export default function Home() {
             <div className="relative aspect-[4/3] overflow-hidden rounded-3xl bg-gradient-to-br from-sky to-coral-wash p-6">
               <AnimatePresence mode="wait">
                 <motion.div key={step} initial={{ opacity: 0, scale: 0.95, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: -20 }} transition={{ duration: 0.4 }} className="grid h-full place-items-center">
-                  {step === 0 && <ChatMock />}
+                  {step === 0 && <FormMock />}
                   {step === 1 && <GenMock />}
-                  {step === 2 && <DragMock />}
+                  {step === 2 && <EditMock />}
                 </motion.div>
               </AnimatePresence>
             </div>
@@ -136,7 +129,7 @@ export default function Home() {
       {/* DESTINATIONS */}
       <section id="places" className="mx-auto max-w-[1440px] px-4 py-20 md:px-6">
         <Reveal className="flex items-end justify-between">
-          <div><p className="label text-coral">Trending this season</p><h2 className="mt-1 text-3xl font-extrabold tracking-tight">Where travellers are heading</h2></div>
+          <div><p className="label text-coral">Destination inspiration</p><h2 className="mt-1 text-3xl font-extrabold tracking-tight">Choose a city in the planner</h2></div>
         </Reveal>
         <div className="mt-8 grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-6">
           {destinations.map((d, i) => (
@@ -158,16 +151,15 @@ export default function Home() {
         </div>
       </section>
 
-      {/* REVIEWS MARQUEE */}
-      <section id="love" className="overflow-hidden bg-slate py-16 text-white">
-        <Reveal className="px-4 text-center"><p className="label text-coral">Loved by travellers</p><h2 className="mt-2 text-3xl font-extrabold">Trips people actually took</h2></Reveal>
-        <div className="mt-10 flex w-max animate-[marquee_40s_linear_infinite] gap-4 hover:[animation-play-state:paused]">
-          {[...reviews, ...reviews].map(([n, t], i) => (
-            <figure key={i} className="w-80 shrink-0 rounded-2xl bg-white/5 p-5 ring-1 ring-white/10">
-              <p className="text-amber-300">★★★★★</p>
-              <blockquote className="mt-2 text-sm leading-relaxed text-white/85">{t}</blockquote>
-              <figcaption className="mt-3 flex items-center gap-2 text-sm font-semibold"><span className="grid h-7 w-7 place-items-center rounded-full bg-coral text-xs">{n[0]}</span>{n}</figcaption>
-            </figure>
+      {/* SUPPORTED FEATURES */}
+      <section id="features" className="bg-slate py-16 text-white">
+        <Reveal className="px-4 text-center"><p className="label text-coral">What you can do</p><h2 className="mt-2 text-3xl font-extrabold">Plan, check and revise</h2></Reveal>
+        <div className="mx-auto mt-10 grid max-w-[1440px] gap-4 px-4 md:grid-cols-2 md:px-6 lg:grid-cols-3">
+          {features.map(([title, detail]) => (
+            <article key={title} className="rounded-2xl bg-white/5 p-5 ring-1 ring-white/10">
+              <h3 className="font-bold">{title}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-white/85">{detail}</p>
+            </article>
           ))}
         </div>
       </section>
@@ -177,8 +169,8 @@ export default function Home() {
           <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-coral to-coral-deep px-6 py-16 text-center text-white">
             <motion.div aria-hidden className="absolute -right-10 -top-10 h-56 w-56 rounded-full bg-white/10" animate={{ scale: [1, 1.15, 1] }} transition={{ duration: 6, repeat: Infinity }} />
             <motion.div aria-hidden className="absolute -bottom-16 -left-10 h-64 w-64 rounded-full bg-white/10" animate={{ scale: [1.1, 1, 1.1] }} transition={{ duration: 7, repeat: Infinity }} />
-            <h2 className="relative text-3xl font-extrabold tracking-tight md:text-5xl">Your next trip is one prompt away</h2>
-            <p className="relative mt-3 text-white/80">Free while in beta. No credit card.</p>
+            <h2 className="relative text-3xl font-extrabold tracking-tight md:text-5xl">Start with your trip details</h2>
+            <p className="relative mt-3 text-white/80">Choose a destination, review the available data and build a draft you can edit.</p>
             <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.97 }} className="relative mt-8 inline-block">
               <Link href="/trips/new/" className="inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3 font-bold text-coral-deep shadow-xl">Start planning<Icon name="arrow_forward" /></Link>
             </motion.div>
@@ -191,7 +183,7 @@ export default function Home() {
 }
 
 function HeroDemo() {
-  const stops = days[0].stops.concat(days[1].stops.slice(0, 1));
+  const stops = days[1].stops;
   const [sel, setSel] = useState(0);
   useEffect(() => { const t = setInterval(() => setSel((s) => (s + 1) % stops.length), 2600); return () => clearInterval(t); }, [stops.length]);
   return (
@@ -199,11 +191,12 @@ function HeroDemo() {
       <div className="card overflow-hidden p-3 shadow-[0_30px_60px_-20px_rgba(15,23,42,0.25)]">
         <div className="flex items-center gap-2 px-1 pb-3">
           <span className="h-2.5 w-2.5 rounded-full bg-[#ff5f57]" /><span className="h-2.5 w-2.5 rounded-full bg-[#febc2e]" /><span className="h-2.5 w-2.5 rounded-full bg-[#28c840]" />
-          <span className="ml-2 text-xs font-semibold text-muted">Jaipur • 2 days</span>
+          <span className="ml-2 text-xs font-semibold text-muted">Illustrative preview • Jaipur</span>
         </div>
         <div className="h-64 overflow-hidden rounded-xl md:h-72">
           <TripMap pins={stops.map((s) => ({ id: s.id, lat: s.lat, lon: s.lon }))} selected={stops[sel].id} onSelect={(id) => setSel(stops.findIndex((s) => s.id === id))} />
         </div>
+        <p className="mt-3 text-xs text-muted">Example stops and times; your generated draft depends on available data. Lines show visit order, not turn-by-turn directions.</p>
         <div className="mt-3 space-y-2">
           {stops.map((s, i) => (
             <motion.button key={s.id} onClick={() => setSel(i)} animate={{ backgroundColor: i === sel ? "#fff1ec" : "#ffffff" }} className="flex w-full items-center gap-3 rounded-xl p-2 text-left">
@@ -211,34 +204,37 @@ function HeroDemo() {
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={s.img} alt="" className="h-9 w-9 rounded-lg object-cover" />
               <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{s.name}</p><p className="text-[11px] text-muted">{s.time} • {s.category}</p></div>
-              {i === sel && <motion.span layoutId="demo-dot" className="badge-mint">Now</motion.span>}
+              {i === sel && <motion.span layoutId="demo-dot" className="badge-mint">Selected</motion.span>}
             </motion.button>
           ))}
         </div>
       </div>
       <motion.div animate={{ y: [0, -10, 0] }} transition={{ duration: 4, repeat: Infinity }} className="glass absolute -left-6 top-24 hidden rounded-2xl p-3 shadow-xl md:block">
-        <p className="text-[11px] font-bold text-mint">✓ Budget check</p><p className="text-sm font-bold">₹4,050 under budget</p>
+        <p className="text-[11px] font-bold text-mint">Cost estimates</p><p className="text-sm font-bold">Known prices and unknowns</p>
       </motion.div>
       <motion.div animate={{ y: [0, 10, 0] }} transition={{ duration: 5, repeat: Infinity }} className="glass absolute -right-4 bottom-28 hidden rounded-2xl p-3 shadow-xl md:block">
-        <p className="flex items-center gap-1 text-[11px] font-bold text-coral"><Icon name="auto_awesome" className="!text-[14px]" />AI tip</p><p className="text-sm font-bold">Go at 8 AM, skip the crowds</p>
+        <p className="flex items-center gap-1 text-[11px] font-bold text-coral"><Icon name="fact_check" className="!text-[14px]" />Review your draft</p><p className="text-sm font-bold">Check sources and warnings</p>
       </motion.div>
     </motion.div>
   );
 }
 
-function ChatMock() {
+function FormMock() {
   return (
-    <div className="w-full max-w-sm space-y-3">
-      <motion.p initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} className="ml-auto w-fit rounded-2xl rounded-tr-sm bg-slate px-4 py-2 text-sm text-white">4 days in Kerala, slow pace, love food 🍛</motion.p>
-      <motion.p initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.5 }} className="w-fit rounded-2xl rounded-tl-sm bg-white px-4 py-2 text-sm shadow">Lovely! Kochi → Alleppey → Munnar. Houseboat night on Day 2?</motion.p>
-      <motion.p initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 1 }} className="ml-auto w-fit rounded-2xl rounded-tr-sm bg-slate px-4 py-2 text-sm text-white">Yes please!</motion.p>
+    <div className="w-full max-w-sm space-y-3 rounded-2xl bg-white p-5 shadow">
+      <p className="font-semibold">Example trip details</p>
+      {["Destination: Jaipur", "Dates and travellers", "Interests, pace and budget"].map((label) => (
+        <p key={label} className="rounded-xl bg-canvas px-4 py-3 text-sm">{label}</p>
+      ))}
+      <p className="text-xs text-muted">Confirm your choices in the planner before generating.</p>
     </div>
   );
 }
+
 function GenMock() {
   return (
     <div className="w-full max-w-sm space-y-2">
-      {["Finding places", "Routing days", "Checking budget", "Validating hours"].map((t, i) => (
+      {["Using available places", "Estimating travel times", "Calculating known costs", "Reporting validation findings"].map((t, i) => (
         <motion.div key={t} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.4 }} className="flex items-center gap-3 rounded-xl bg-white p-3 shadow-sm">
           <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: i * 0.4 + 0.3, type: "spring" }} className="ms ms-fill text-mint">check_circle</motion.span>
           <span className="text-sm font-semibold">{t}</span>
@@ -247,14 +243,14 @@ function GenMock() {
     </div>
   );
 }
-function DragMock() {
+function EditMock() {
   const items = ["Amber Fort", "Panna Meena ka Kund", "1135 AD lunch"];
   return (
     <div className="w-full max-w-sm space-y-2">
       {items.map((t, i) => (
         <motion.div key={t} animate={i === 1 ? { y: [0, 52, 52, 0], rotate: [0, 2, 2, 0], boxShadow: ["0 1px 2px #0001", "0 20px 30px #0002", "0 20px 30px #0002", "0 1px 2px #0001"] } : i === 2 ? { y: [0, -52, -52, 0] } : {}}
           transition={{ duration: 3, repeat: Infinity, times: [0, 0.3, 0.7, 1] }} className="flex items-center gap-3 rounded-xl bg-white p-3">
-          <span className="ms text-muted">drag_indicator</span><span className="text-sm font-semibold">{t}</span>
+          <span className="ms text-muted">keyboard_arrow_up</span><span className="text-sm font-semibold">{t}</span>
         </motion.div>
       ))}
     </div>
