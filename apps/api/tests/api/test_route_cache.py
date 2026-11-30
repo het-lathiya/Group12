@@ -78,3 +78,31 @@ async def test_a_routing_result_replaces_an_expired_estimate(
     db_session.expire_all()
     rows = (await db_session.scalars(select(RouteCache))).all()
     assert len(rows) == 1
+
+
+class _PgError(Exception):
+    def __init__(self, sqlstate: str) -> None:
+        super().__init__(sqlstate)
+        self.sqlstate = sqlstate
+
+
+@pytest.mark.asyncio
+async def test_a_deadlocked_cache_write_is_skipped_and_other_errors_raise(
+    db_session: AsyncSession, pair: tuple[Place, Place], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from sqlalchemy.exc import DBAPIError
+
+    a, b = pair
+    cache = RouteCacheRepository(db_session)
+    sqlstate = "40P01"
+
+    async def fail(*_args: Any, **_kwargs: Any) -> None:
+        raise DBAPIError("INSERT", None, _PgError(sqlstate))
+
+    monkeypatch.setattr(db_session, "execute", fail)
+    await cache.upsert(a.id, b.id, ROUTE, ttl=ROUTE_TTL)  # deadlock: skipped
+    sqlstate = "23503"
+    with pytest.raises(DBAPIError):
+        await cache.upsert(a.id, b.id, ROUTE, ttl=ROUTE_TTL)
+    monkeypatch.undo()
+    assert await cache.get(a.id, b.id, TravelMode.WALKING) is None  # session still usable
