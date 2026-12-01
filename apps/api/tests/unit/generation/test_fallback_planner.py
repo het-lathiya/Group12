@@ -27,6 +27,7 @@ from app.generation.fallback_planner import (
 )
 from app.routing.estimate import TravelEstimate, estimate
 from app.schemas.ai import GenerationRequest, ItineraryOutput
+from app.validation import repair
 from app.validation.rules import ValidationContext
 from app.validation.validator import validate
 
@@ -65,6 +66,7 @@ def findings(request: GenerationRequest, output: ItineraryOutput) -> list[Any]:
         places={place_id: place.name for place_id, place in places.items()},
         must_visit_ids=frozenset(str(i) for i in request.must_visit_place_ids),
         shortlist_ids=frozenset(request.shortlist_ids()),
+        required_days=frozenset(repair.scope_for(request).day_numbers),  # D-F1
     )
     return validate(plan, ctx)
 
