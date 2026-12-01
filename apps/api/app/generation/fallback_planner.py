@@ -9,9 +9,9 @@ and until then every visit that is not a must-visit leaves room in the active-mi
 shortest food visit left (IMD-196); a day that runs through the window without a meal, or whose
 lunch no food place can fill, says "No food place found nearby" in its theme (a day-level message,
 never an item note); stop at the pace limits or ``day_end``. Each day takes at most its share of
-the non-food places left (left ÷ days left, rounded up), so a food-heavy shortlist still fills
-every day (D-F2); when nothing else fits before lunch, the clock moves to the lunch window so the
-day can still have its meal. A day left empty is reported by the validator (D-F1).
+the non-food places that fit an empty day (left ÷ days left, rounded up), reserving enough usable
+places for the days left (D-F2); when nothing else fits before lunch, the clock moves to the lunch
+window so the day can still have its meal. A day left empty is reported by the validator (D-F1).
 Travel is the labelled distance estimate (§9.3.5) plus its buffer, the arithmetic step 9 repeats.
 
 Only shortlisted places on days 1..num_days are used, items never overlap, so no UNKNOWN_PLACE,
@@ -78,6 +78,21 @@ def _wanted(place: ShortlistPlace, must: set[str], lunch_due: bool, had_meal: bo
     return not had_meal and (lunch_due or str(place.place_id) in must)
 
 
+def _fits_empty_day(place: ShortlistPlace, request: GenerationRequest) -> bool:
+    limits = request.limits
+    start = _minutes(limits.day_start)
+    if place.category == FOOD and place.place_id not in request.must_visit_place_ids:
+        if "lunch" not in limits.meal_slots:
+            return False
+        start = max(start, LUNCH_FROM)
+        if start > LUNCH_TO:
+            return False
+    return (
+        start + place.typical_duration_min <= _minutes(limits.day_end)
+        and place.typical_duration_min <= limits.max_active_minutes_per_day
+    )
+
+
 def _by_preference(
     pool: list[ShortlistPlace],
     previous: ShortlistPlace | None,
@@ -104,6 +119,7 @@ def plan_rule_based(request: GenerationRequest) -> ItineraryOutput:
     hints = {hint.day_number: {str(i) for i in hint.place_ids} for hint in request.day_hints}
     rank = {str(place.place_id): index for index, place in enumerate(request.shortlist)}
     remaining = list(request.shortlist)
+    available = {place.place_id for place in remaining if _fits_empty_day(place, request)}
     day_start, day_end = _minutes(limits.day_start), _minutes(limits.day_end)
     lunch_slot = "lunch" in limits.meal_slots  # off with the 'meal_slots' switch (IMD-11)
     days: list[ItineraryDayOutput] = []
@@ -111,8 +127,8 @@ def plan_rule_based(request: GenerationRequest) -> ItineraryOutput:
 
     for index, day_number in enumerate(day_numbers):
         tiers = (must, hints.get(day_number, set()))
-        # D-F2: this day's share of the non-food places left, so day 1 cannot use them all.
-        sights = sum(p.category != FOOD for p in remaining)
+        # D-F2: reserve feasible visits for later days; an overlong visit cannot fill their share.
+        sights = sum(p.category != FOOD and p.place_id in available for p in remaining)
         share = -(-sights // (len(day_numbers) - index))
         items: list[ItineraryItemOutput] = []
         names: list[str] = []
@@ -120,6 +136,8 @@ def plan_rule_based(request: GenerationRequest) -> ItineraryOutput:
         previous: ShortlistPlace | None = None
 
         while remaining and len(items) < limits.max_items_per_day:
+            if items and len(available) <= len(day_numbers) - index - 1:
+                break  # scarce places fill later days before this day takes another one
             lunch_due = lunch_slot and not had_meal and LUNCH_FROM <= clock <= LUNCH_TO
             full = visits >= share
             pool = [
@@ -158,6 +176,7 @@ def plan_rule_based(request: GenerationRequest) -> ItineraryOutput:
             had_meal = had_meal or is_meal
             visits += not is_meal
             remaining.remove(chosen)
+            available.discard(chosen.place_id)
             names.append(chosen.name)
             items.append(
                 ItineraryItemOutput(
