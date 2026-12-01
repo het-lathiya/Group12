@@ -5,7 +5,7 @@ the same cases against a real one (TC-141 to TC-144).
 """
 
 import pytest
-from fixtures.ai import FORT, sample_request
+from fixtures.ai import FORT, sample_request, sample_request_one_day
 from fixtures.pipeline import Journal
 
 from app.ai.providers.mock import MockProvider
@@ -54,7 +54,7 @@ def test_must_visit_the_reason_of_a_filter_conflict_is_named(
 def test_must_visit_a_plan_holding_every_must_visit_place_has_no_finding(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    journal = Journal(monkeypatch, sample_request())
+    journal = Journal(monkeypatch, sample_request_one_day())
 
     journal.run(MockProvider("ok", app_env="test"))
 
@@ -64,7 +64,7 @@ def test_must_visit_a_plan_holding_every_must_visit_place_has_no_finding(
 
 
 def test_must_visit_the_rule_based_plan_is_validated_too(monkeypatch: pytest.MonkeyPatch) -> None:
-    request = sample_request()
+    request = sample_request_one_day()
     too_long = [
         place.model_copy(update={"typical_duration_min": 480})
         if str(place.place_id) == FORT

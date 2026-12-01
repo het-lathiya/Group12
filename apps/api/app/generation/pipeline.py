@@ -572,6 +572,7 @@ async def plan_findings(
         timezone=timezone,
         opening_hours=hours,
         cost_inputs=await itinerary_service.validation_cost_inputs(session, trip),
+        required_days=frozenset(repair.scope_for(request).day_numbers),
     )
     findings = validate(plan, ctx)
     if not any(finding.code == "MUST_VISIT_MISSING" for finding in findings):

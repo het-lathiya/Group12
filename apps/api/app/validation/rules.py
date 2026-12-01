@@ -97,6 +97,8 @@ class ValidationContext:
     cost_inputs: engine.CostInputs | None = None
     # BF-04 substitutions only; known SAMPLE prices labelled estimate are not category estimates.
     category_estimate_refs: frozenset[str] = frozenset()
+    # The days that must hold an item (D-F1); generation sets them, edits leave it empty.
+    required_days: frozenset[int] = frozenset()
 
     @property
     def num_days(self) -> int:
@@ -382,11 +384,31 @@ def budget_conflicts(plan: Sequence[PlanDay], ctx: ValidationContext) -> list[Fi
 
 
 # The order of the §8.12 table.
+EMPTY_DAY_FIX: Final = "Add a place to this day, or regenerate the plan."
+
+
+def empty_day(plan: Sequence[PlanDay], ctx: ValidationContext) -> list[Finding]:
+    """D-F1: a trip day with no item. An error so generation makes its one repair call; the code is
+    DAY_TOO_LONG (day-level, not blocking) because the finding codes are fixed (§8.12)."""
+    filled = {day.day_number for day in plan if day.items}
+    required = {number for number in ctx.required_days if 1 <= number <= MAX_TRIP_DAYS}
+    return [
+        finding(
+            "DAY_TOO_LONG",
+            f"Day {number} has no activities.",
+            day_number=number,
+            suggested_fix=EMPTY_DAY_FIX,
+        ).model_copy(update={"severity": "error"})
+        for number in sorted(required - filled)
+    ]
+
+
 RULES: Final[tuple[Rule, ...]] = (
     overlap,
     transfer_too_short,
     opening_hours,
     day_length,
+    empty_day,
     budget_conflicts,
     must_visit_missing,
     unknown_place,

@@ -6,7 +6,7 @@ database). The pure deterministic repair first, then step 10 of the pipeline on 
 from typing import Any
 
 import pytest
-from fixtures.ai import FORT, MARKET, THALI, sample_request
+from fixtures.ai import FORT, MARKET, THALI, sample_request, sample_request_one_day
 from fixtures.pipeline import Journal
 
 from app.ai.errors import ProviderQuotaExhausted
@@ -336,7 +336,7 @@ def test_repair_tc_011_invalid_json_gets_one_repair_call_then_the_rule_based_pla
 def test_repair_an_unknown_place_is_repaired_without_a_model_call(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    journal = Journal(monkeypatch, sample_request())
+    journal = Journal(monkeypatch, sample_request_one_day())
     provider = Logged("unknown_place")
 
     journal.run(provider)

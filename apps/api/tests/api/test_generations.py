@@ -52,7 +52,12 @@ from app.schemas.ai import GenerationRequest, ItineraryOutput, ProviderResult
 REPO_ROOT = Path(__file__).resolve().parents[4]
 SAMPLETON = REPO_ROOT / "data" / "fixtures" / "sampleton"
 GEMINI_OK = REPO_ROOT / "apps/api/tests/fixtures/provider_recordings/gemini/ok.json"
-FIXTURE_PLACES = ("00000000-0000-4000-8000-000000000001", "00000000-0000-4000-8000-000000000005")
+FIXTURE_PLACES = (
+    "00000000-0000-4000-8000-000000000001",
+    "00000000-0000-4000-8000-000000000005",
+    "00000000-0000-4000-8000-000000000004",
+    "00000000-0000-4000-8000-000000000006",
+)
 NOTES = "We like quiet mornings near the river."
 PREFERENCES: dict[str, Any] = {
     "interests": ["museum", "food"],
@@ -538,12 +543,19 @@ async def test_tc_118_a_failed_job_gives_a_reason_and_leaves_the_previous_plan_u
 
 
 def replaying_gemini() -> GeminiProvider:
-    """The Gemini adapter answering with the ok fixture, naming two places of the real prompt.
+    """The Gemini adapter answering with the ok fixture, naming four places of the real prompt.
 
     The fixture's place IDs belong to the SAMPLE unit-test request, so they are swapped for IDs
     the request carried; the fake transport keeps everything else as recorded.
     """
     recording = json.loads(GEMINI_OK.read_text(encoding="utf-8"))
+    content = recording["body"]["steps"][0]["content"][0]
+    answer = json.loads(content["text"])
+    day_3 = {**answer["days"][1], "day_number": 3, "theme": "Last morning"}
+    day_3["items"] = [{**day_3["items"][0], "place_id": FIXTURE_PLACES[3]}]
+    content["text"] = json.dumps(
+        {**answer, "days": [*answer["days"], day_3]}
+    )  # the trip has 3 days
 
     def respond(request: httpx.Request) -> httpx.Response:
         sent = re.findall(r'place_id\\?": ?\\?"([0-9a-f-]{36})', request.content.decode())
@@ -589,7 +601,7 @@ async def test_the_recorded_gemini_answer_runs_the_whole_pipeline(
             .order_by(ItineraryItem.position)
         )
     )
-    assert [(item.origin, item.note_origin) for item in items] == [("model", "ai")] * 2
+    assert [(item.origin, item.note_origin) for item in items] == [("model", "ai")] * 4
     assert items[0].note == "Start at the fort while it is cool."
     assert all(item.cost_currency == "GBP" and item.cost_label for item in items)
 

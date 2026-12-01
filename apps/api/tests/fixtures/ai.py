@@ -60,6 +60,27 @@ SAMPLE_OUTPUT: dict[str, Any] = {
     "assumptions": ["Travel times are calculated by the application."],
 }
 
+# SAMPLE_OUTPUT with day 2 of the 2-day sample trip filled, so no day is empty (D-F1).
+SAMPLE_OUTPUT_ALL_DAYS: dict[str, Any] = {
+    **SAMPLE_OUTPUT,
+    "days": [
+        *SAMPLE_OUTPUT["days"],
+        {
+            "day_number": 2,
+            "theme": "Market morning",
+            "items": [
+                {
+                    "place_id": MARKET,
+                    "start_time": "10:00",
+                    "duration_min": 60,
+                    "slot_type": "activity",
+                    "note": "Browse the market stalls.",
+                }
+            ],
+        },
+    ],
+}
+
 
 def _place(place_id: str, name: str, category: str, duration: int) -> dict[str, Any]:
     return {
@@ -129,6 +150,14 @@ def sample_request_data() -> dict[str, Any]:
 
 def sample_request() -> GenerationRequest:
     return GenerationRequest.model_validate(sample_request_data())
+
+
+def sample_request_one_day() -> GenerationRequest:
+    """The sample request as a 1-day trip, for tests whose plans put every place on day 1."""
+    data = sample_request_data()
+    data["trip"].update({"end_date": data["trip"]["start_date"], "num_days": 1})
+    data["day_hints"] = [{"day_number": 1, "place_ids": [FORT, THALI, MARKET]}]
+    return GenerationRequest.model_validate(data)
 
 
 class DoubleProvider:
