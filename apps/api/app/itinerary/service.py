@@ -11,7 +11,7 @@ the edit core (``edits.apply_edit``, IMP-407) return.
 """
 
 from collections.abc import Collection, Mapping, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from datetime import UTC, datetime, time, timedelta
 from decimal import Decimal
 from typing import Any, Final, Literal
@@ -228,7 +228,6 @@ async def save_regenerated_plan(
     ctx = await validation_context(
         session, user_id, trip, [item.place_id for day in merged for item in day.items]
     )
-    ctx = replace(ctx, required_days=frozenset(range(1, ctx.num_days + 1)))  # D-F1
     findings = validator.validate(merged, ctx)
     if not any(day.items for day in merged) or any(f.code in blocking_codes for f in findings):
         raise InvalidEdit("No regenerated plan satisfied the checks around the locked items.")
@@ -655,6 +654,7 @@ async def validation_context(
         cost_inputs=await validation_cost_inputs(session, trip),
         opening_hours=hours,
         day_dates=day_dates,
+        required_days=frozenset(range(1, (trip.end_date - trip.start_date).days + 2)),
     )
 
 

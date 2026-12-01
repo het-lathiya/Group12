@@ -41,6 +41,7 @@ from app.db.models import (
     ItineraryDay,
     ItineraryItem,
     ItineraryVersion,
+    ItineraryWarning,
     Place,
     Trip,
 )
@@ -804,6 +805,96 @@ def use_logged(app: FastAPI, scenario: MockScenario) -> Logged:
     provider = Logged(scenario)
     app.dependency_overrides[get_model_provider] = lambda: provider
     return provider
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("missing_day", "repair_fills_day"), [(None, False), (1, False), (2, False), (2, True)]
+)
+async def test_empty_day_warning_survives_saving_reading_versions_and_revalidation(
+    api_app: FastAPI,
+    api_client: httpx.AsyncClient,
+    db_session: AsyncSession,
+    auth_user: AuthUser,
+    trip: str,
+    submitted: list[Job],
+    sessions: Sessions,
+    missing_day: int | None,
+    repair_fills_day: bool,
+) -> None:
+    class OmitsDay(Logged):
+        async def generate_itinerary(self, request: GenerationRequest) -> Any:
+            result = await super().generate_itinerary(request)
+            if repair_fills_day and request.repair_context is not None:
+                return result
+            return result.model_copy(
+                update={
+                    "output": result.output.model_copy(
+                        update={
+                            "days": [d for d in result.output.days if d.day_number != missing_day]
+                        }
+                    )
+                }
+            )
+
+    changed = await api_client.patch(
+        f"/api/v1/trips/{trip}", json={"end_date": "2026-12-05"}, headers=auth_user.headers
+    )
+    assert changed.status_code == 200, changed.text
+    provider = OmitsDay("ok")
+    api_app.dependency_overrides[get_model_provider] = lambda: provider
+    started = await start(api_client, auth_user, trip)
+    assert started.status_code == 202, started.text
+
+    done = await poll(api_client, auth_user, started.json()["id"], submitted, sessions)
+
+    assert done["status"] == "completed"
+    assert done["outcome"] == ("model" if missing_day is None else "model_repaired")
+    assert done["repair_attempts"] == (0 if missing_day is None else 1)
+    assert len(provider.calls) == (1 if missing_day is None else 2)
+    if missing_day is not None:
+        context = provider.calls[1].repair_context
+        assert context is not None
+        assert any(f.message == f"Day {missing_day} has no activities." for f in context.findings)
+
+    expected = (
+        [f"Day {missing_day} has no activities."]
+        if missing_day is not None and not repair_fills_day
+        else []
+    )
+
+    def empty_day_messages(findings: list[dict[str, Any]]) -> list[str]:
+        return [f["message"] for f in findings if f["message"].endswith("has no activities.")]
+
+    saved = await itinerary(api_client, auth_user, trip)
+    assert empty_day_messages(saved["findings"]) == expected
+    persisted = list(
+        await db_session.scalars(
+            select(ItineraryWarning.message).where(
+                ItineraryWarning.trip_id == uuid.UUID(trip),
+                ItineraryWarning.plan_revision == done["plan_revision"],
+                ItineraryWarning.message.endswith("has no activities."),
+            )
+        )
+    )
+    assert persisted == expected
+    version = await api_client.get(
+        f"/api/v1/trips/{trip}/itinerary",
+        params={"version_id": done["itinerary_version_id"]},
+        headers=auth_user.headers,
+    )
+    assert version.status_code == 200, version.text
+    assert empty_day_messages(version.json()["findings"]) == expected
+    validated = await api_client.post(
+        f"/api/v1/trips/{trip}/itinerary/validate",
+        json={"plan_revision": done["plan_revision"]},
+        headers=auth_user.headers,
+    )
+    assert validated.status_code == 200, validated.text
+    assert empty_day_messages(validated.json()["findings"]) == expected
+    assert (
+        empty_day_messages((await itinerary(api_client, auth_user, trip))["findings"]) == expected
+    )
 
 
 @pytest.mark.asyncio
