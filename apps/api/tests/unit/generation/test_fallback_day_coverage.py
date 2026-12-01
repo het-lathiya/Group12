@@ -92,6 +92,37 @@ def test_a_day_with_only_food_left_still_gets_its_lunch() -> None:
     assert [item.slot_type for item in output.days[1].items] == ["meal"]
 
 
+@pytest.mark.parametrize("days", [2, 3])
+def test_places_that_cannot_fit_do_not_use_up_the_other_days_share(days: int) -> None:
+    request = live_city({"religious": 26}, days)
+    request = request.model_copy(
+        update={
+            "shortlist": [
+                place if index < days else place.model_copy(update={"typical_duration_min": 900})
+                for index, place in enumerate(request.shortlist)
+            ]
+        }
+    )
+
+    output = plan_rule_based(request)
+
+    assert [day.day_number for day in output.days] == list(range(1, days + 1))
+    assert all(len(day.items) == 1 for day in output.days)
+
+
+@pytest.mark.parametrize(
+    "counts",
+    [{"religious": 1, "food": 1}, {"religious": 2, "food": 1}, {"religious": 1, "food": 2}],
+)
+def test_scarce_food_and_sights_fill_as_many_days_as_possible(counts: dict[str, int]) -> None:
+    request = live_city(counts, 3)
+
+    output = plan_rule_based(request)
+
+    assert [day.day_number for day in output.days] == list(range(1, sum(counts.values()) + 1))
+    assert all(len(day.items) == 1 for day in output.days)
+
+
 def test_places_that_run_out_fill_the_first_days_and_the_rest_is_reported(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
