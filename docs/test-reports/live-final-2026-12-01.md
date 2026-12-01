@@ -140,3 +140,32 @@ Not verified live:
 - an international city
 - OSM fee-tag prices
 - the Gemini fallback model
+
+## Re-check after fixes (RUN-132)
+
+Local run on origin/main `c9131cc` (contains the D-F1 to D-F7 fixes). The setup was the same as RUN-129: the Supabase CLI stack, the API with GEMINI v5, LIVE data and `!any_city_mode`, and the demo-web production build on :3000 with `NEXT_PUBLIC_ENV_LABEL` unset. Pushkar was already imported (87 places), so no new import ran. The throwaway account was deleted at the end. No code was changed.
+
+| ID | Result | Evidence |
+| --- | --- | --- |
+| D-F1 | FIXED (code and tests); live missing-day path NOT EXERCISED (EXTERNAL) | Two Groq runs (Pushkar, 2 days; Gemini blocked through a dead proxy on :8001). Both times: `schema_violation`, then the repair call failed, then `fallback_rule_based` with items per day `[(1,3),(2,2)]`. Groq never returned a plan with a missing day, so the new repair and the "Day N has no activities" warning were not triggered live. No day was lost, and the saved plan shows no missing-day warning, which is correct for a full plan. The rule (`validation/rules.py:398`) and its tests pass: `tests/unit/validation/test_empty_day.py` and `tests/unit/generation/test_fallback_day_coverage.py` gave "26 passed in 2.00s". |
+| D-F2 | FIXED | Rule-based, Pushkar: 2 days gave `[(1,3),(2,2)]` in 1.0 s; 3 days gave `[(1,3),(2,2),(3,2)]` in 1.7 s. Both are labelled `rule_based_planner_v1` with `note_origin: none`. (`recheck-rule-based-itinerary.png`) |
+| D-F3 | FIXED | The live itinerary section label reads "More places from OpenStreetMap" (heading "More to see in Pushkar"); "Curated places not in your plan" appears 0 times. Checked on the rule-based, Groq-fallback and Gemini trips. |
+| D-F4 | FIXED | "Free / unknown" appears 0 times. Plan cards and "More to see" cards show "Price unknown" (17, 17 and 21 occurrences). |
+| D-F5 | FIXED | Itinerary images are neutral category SVGs (`religious.svg`, `food.svg`, `sight.svg`, `activity.svg`) with no photos of real landmarks. (`recheck-live-itinerary-heading-prices.png`) |
+| D-F6 | FIXED | axe on `/sign-up/`: 0 serious or critical. Itinerary page: 0. |
+| D-F7 | FIXED | No "Live •" or "staging API" badge on the sign-up page or any signed-in page. |
+
+- **Gemini v5 (check 3).** Pushkar, 2 days: GEMINI `gemini-3.5-flash-lite`, v5, `vector` retrieval, 8.1 s.
+  - Outcome `model_repaired` with `repair_attempts: 0`; the only adjustment logged is "schedule replaced the model's times on 7 items".
+  - Both days are filled `[(1,5),(2,4)]`, with no missing-day warning, all notes `ai`, and 5 OpenStreetMap sources.
+  - **Guide citations: 0.** RUN-129 had 1. Citing is the model's choice, and the Data sources footer still lists Wikipedia and Wikivoyage. This is not a regression of any fix.
+- **Fallback model (check 4).** `GEMINI_FALLBACK_MODEL_ID` is not set, so no plan used it.
+- **Call counts.**
+  - Gemini: 1 generation call (no repair call) and 1 query embedding.
+  - New embedded chunks: 0.
+  - Groq: 4 calls (2 runs × initial call plus repair).
+  - Rule-based: 2 requested plans, plus 2 fallbacks after Groq.
+- **External.** Groq `openai/gpt-oss-20b` returned schema-invalid output on all 4 calls. The chain handled it as designed.
+- **Screenshots.** `live-final/recheck-rule-based-itinerary.png`, `recheck-groq-itinerary.png` (Groq run that fell back to rule-based) and `recheck-live-itinerary-heading-prices.png`.
+
+**Demo readiness (8 Dec), updated:** safe to show curated Ahmedabad and Sampleton, any-city Pushkar with Gemini, the rule-based plan for live cities (now fills every day), the "More to see" strip, and Mandawa `insufficient_data`. Still avoid forcing the Groq path on stage: `gpt-oss-20b` currently fails the schema and the plan ends as a labelled rule-based plan. Not verified live: the missing-day repair with a real model output, an international city, OSM fee-tag prices and the Gemini fallback model.
