@@ -8,7 +8,10 @@ a lunch slot (IMP-606), one ``food`` place becomes the meal once the clock reach
 and until then every visit that is not a must-visit leaves room in the active-minute limit for the
 shortest food visit left (IMD-196); a day that runs through the window without a meal, or whose
 lunch no food place can fill, says "No food place found nearby" in its theme (a day-level message,
-never an item note); stop at the pace limits or ``day_end``.
+never an item note); stop at the pace limits or ``day_end``. Each day takes at most its share of
+the non-food places left (left ÷ days left, rounded up), so a food-heavy shortlist still fills
+every day (D-F2); when nothing else fits before lunch, the clock moves to the lunch window so the
+day can still have its meal. A day left empty is reported by the validator (D-F1).
 Travel is the labelled distance estimate (§9.3.5) plus its buffer, the arithmetic step 9 repeats.
 
 Only shortlisted places on days 1..num_days are used, items never overlap, so no UNKNOWN_PLACE,
@@ -104,17 +107,26 @@ def plan_rule_based(request: GenerationRequest) -> ItineraryOutput:
     day_start, day_end = _minutes(limits.day_start), _minutes(limits.day_end)
     lunch_slot = "lunch" in limits.meal_slots  # off with the 'meal_slots' switch (IMD-11)
     days: list[ItineraryDayOutput] = []
+    day_numbers = _day_numbers(request)
 
-    for day_number in _day_numbers(request):
+    for index, day_number in enumerate(day_numbers):
         tiers = (must, hints.get(day_number, set()))
+        # D-F2: this day's share of the non-food places left, so day 1 cannot use them all.
+        sights = sum(p.category != FOOD for p in remaining)
+        share = -(-sights // (len(day_numbers) - index))
         items: list[ItineraryItemOutput] = []
         names: list[str] = []
-        clock, active, had_meal, skipped = day_start, 0, False, False
+        clock, active, had_meal, skipped, visits = day_start, 0, False, False, 0
         previous: ShortlistPlace | None = None
 
         while remaining and len(items) < limits.max_items_per_day:
             lunch_due = lunch_slot and not had_meal and LUNCH_FROM <= clock <= LUNCH_TO
-            pool = [p for p in remaining if _wanted(p, must, lunch_due, had_meal)]
+            full = visits >= share
+            pool = [
+                p
+                for p in remaining
+                if _wanted(p, must, lunch_due, had_meal) and not (full and p.category != FOOD)
+            ]
             lunch_left = lunch_slot and not had_meal and clock <= LUNCH_TO
             food = [p.typical_duration_min for p in remaining if p.category == FOOD]
             reserve = min(food, default=0) if lunch_left else 0  # IMD-196
@@ -137,10 +149,14 @@ def plan_rule_based(request: GenerationRequest) -> ItineraryOutput:
                 if lunch_due or reserved_out:  # no food place fits: the slot stays empty
                     had_meal = skipped = True
                     continue
+                if lunch_slot and not had_meal and clock < LUNCH_FROM:
+                    clock = LUNCH_FROM  # nothing else fits before lunch: try the meal (D-F2)
+                    continue
                 break
 
             is_meal = chosen.category == FOOD
             had_meal = had_meal or is_meal
+            visits += not is_meal
             remaining.remove(chosen)
             names.append(chosen.name)
             items.append(

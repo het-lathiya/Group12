@@ -19,7 +19,7 @@ import pytest_asyncio
 from fastapi import FastAPI
 from fixtures.auth import AuthUser
 from fixtures.db import insert_auth_user
-from sqlalchemy import func, select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.ai.factory import get_model_provider
@@ -29,6 +29,7 @@ from app.core.config import get_settings
 from app.core.errors import GenerationInProgress, InvalidEdit, NotFound, StalePlan
 from app.db.models import (
     Destination,
+    ItineraryDay,
     ItineraryItem,
     ItineraryVersion,
     ItineraryWarning,
@@ -1060,9 +1061,18 @@ async def test_add_place_route_creates_the_row_of_a_trip_day_without_items(
     trip_id = await planned_trip(
         api_client, db_session, jobs_queue, auth_user, destination, end_date="2026-12-13"
     )
+    # The rule-based plan fills all 10 days (D-F2); a plan saved with an empty day (D-F1) has no
+    # row for it, so day 10's rows are removed here.
+    last = await db_session.scalar(
+        select(ItineraryDay).where(ItineraryDay.trip_id == trip_id, ItineraryDay.day_number == 10)
+    )
+    assert last is not None
+    await db_session.execute(delete(ItineraryItem).where(ItineraryItem.day_id == last.id))
+    await db_session.delete(last)
+    await db_session.flush()
     before = await route_state(api_client, auth_user, trip_id)
     planned = {day["day_number"] for day in before["days"]}
-    empty = min(set(range(1, 11)) - planned)  # the 10-day SAMPLE plan leaves days without rows
+    empty = min(set(range(1, 11)) - planned)
     newcomer = await unplanned_place(db_session, trip_id)
 
     response = await api_client.post(
