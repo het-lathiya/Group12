@@ -4,11 +4,12 @@ import { AnimatePresence, motion } from "motion/react";
 import { Suspense, useCallback, useId, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useToast } from "@/components/fx";
-import { ErrorBox, Skeleton } from "@/components/states";
+import { ErrorBox, FullPageSpinner, Skeleton } from "@/components/states";
 import { CitySearch } from "@/components/anycity";
 import { Icon } from "@/components/ui";
-import { addLocalDays, api, destinationPhoto, formatApiError, localIsoDate, money, type LiveDestination } from "@/lib/api";
+import { addLocalDays, api, destinationPhoto, formatApiError, localIsoDate, money, type LiveDestination, type Preferences, type Trip } from "@/lib/api";
 import { useLoad } from "@/lib/session";
+import { MAX_MUST_VISIT, MustVisitPicker, type MustVisit } from "./must-visit";
 
 const interests = [["photo_camera", "Sights", "sight"], ["museum", "Museums", "museum"], ["forest", "Nature", "nature"], ["restaurant", "Food", "food"], ["shopping_bag", "Shopping", "shopping"], ["theater_comedy", "Entertainment", "entertainment"], ["temple_hindu", "Religious", "religious"], ["hiking", "Activities", "activity"]];
 const paces = [["self_improvement", "Relaxed", "relaxed", "Fewer stops, more breaks"], ["balance", "Balanced", "balanced", "A steady day"], ["bolt", "Busy", "busy", "See as much as possible"]];
@@ -16,6 +17,11 @@ const who = [["person", "Solo", 1, 0], ["favorite", "Couple", 2, 0], ["family_re
 const transports = [["directions_walk", "Walking", "walking"], ["directions_bus", "Local transport", "local_transport"], ["local_taxi", "Car", "car"]];
 const priorities = [["savings", "Saving", "saving"], ["balance", "Balanced", "balanced"], ["diamond", "Comfort", "comfort"]] as const;
 const stepNames = ["Where", "When & who", "Your vibe", "Review"];
+const effectText = { filter: "Filters places", rank: "Ranks places", note: "Note only" } as const;
+const fieldText: Record<string, string> = { interests: "Interests", pace: "Pace", budget_priority: "Budget priority", transport_pref: "Transport", accommodation_type: "Accommodation", step_free_required: "Step-free access", notes: "Notes", must_visit_place_ids: "Must-visit places" };
+const autoTitle = (days: number, city: string) => `${days} day${days === 1 ? "" : "s"} in ${city}`;
+
+type Draft = { trip: Trip; preferences: Preferences };
 
 function parseLocalDays(start: string, end: string): number {
   if (!start || !end) return 0;
@@ -35,9 +41,22 @@ function budgetBounds(currency: string) {
   return { min: 100, max: 5000, step: 50, defaultVal: 600, savingMax: 400, balancedMax: 1500 };
 }
 
-export default function NewTripPage() { return <Suspense><NewTrip /></Suspense>; }
+export default function NewTripPage() { return <Suspense><TripForm /></Suspense>; }
 
-function NewTrip() {
+/** /trips/new/?draft=<id> reopens a saved draft (FR-013). */
+function TripForm() {
+  const draftId = useSearchParams().get("draft") ?? "";
+  const draft = useLoad(draftId ? async (): Promise<Draft> => {
+    const [trip, preferences] = await Promise.all([api.trip(draftId), api.preferences(draftId)]);
+    return { trip, preferences };
+  } : null, [draftId]);
+  if (draft.error) return <main id="main-content" className="mx-auto max-w-3xl px-4 py-8 md:px-6"><ErrorBox error={draft.error} onRetry={draft.reload} /></main>;
+  if (draftId && !draft.data) return <FullPageSpinner text="Opening your draft…" />;
+  return <NewTrip key={draftId} draft={draft.data} />;
+}
+
+function NewTrip({ draft }: { draft?: Draft }) {
+  const saved = draft?.preferences.saved ? draft.preferences : undefined;
   const router = useRouter();
   const toast = useToast();
   const q = useSearchParams().get("q") ?? "";
@@ -47,27 +66,36 @@ function NewTrip() {
   const endId = useId();
   const budgetCheckId = useId();
   const dests = useLoad(() => api.destinations(), []);
-  const [step, setStep] = useState(0);
+  // A draft reopens on its dates, so dates that have since passed are caught first.
+  const [step, setStep] = useState(draft ? 1 : 0);
   const [dir, setDir] = useState(1);
-  const [destId, setDestId] = useState("");
+  const [destId, setDestId] = useState(draft?.trip.destination_id ?? "");
   const [liveDest, setLiveDest] = useState<LiveDestination | null>(null);
   const [search, setSearch] = useState("");
-  const [notes, setNotes] = useState(q);
+  const [notes, setNotes] = useState(saved?.notes ?? q);
   const today = localIsoDate();
-  const [start, setStart] = useState(() => addLocalDays(localIsoDate(), 14));
-  const [end, setEnd] = useState(() => addLocalDays(localIsoDate(), 16));
-  const [group, setGroup] = useState("Couple");
-  const [adults, setAdults] = useState(2);
-  const [children, setChildren] = useState(0);
-  const [budgetOverride, setBudgetOverride] = useState<{ currency: string; value: number } | null>(null);
-  const [useBudget, setUseBudget] = useState(true);
-  const [manualPriority, setManualPriority] = useState<"saving" | "balanced" | "comfort">("balanced");
-  const [picked, setPicked] = useState<string[]>(["sight", "food"]);
-  const [pace, setPace] = useState("balanced");
-  const [transport, setTransport] = useState("local_transport");
+  const [start, setStart] = useState(() => draft?.trip.start_date ?? addLocalDays(localIsoDate(), 14));
+  const [end, setEnd] = useState(() => draft?.trip.end_date ?? addLocalDays(localIsoDate(), 16));
+  const [adults, setAdults] = useState(draft?.trip.adults ?? 2);
+  const [children, setChildren] = useState(draft?.trip.children ?? 0);
+  const [group, setGroup] = useState(() => matchGroup(adults, children));
+  const [budgetOverride, setBudgetOverride] = useState<{ currency: string; value: number } | null>(
+    draft?.trip.budget ? { currency: draft.trip.budget.currency, value: Number(draft.trip.budget.amount) } : null,
+  );
+  const [useBudget, setUseBudget] = useState(!saved || draft?.trip.budget != null);
+  const [manualPriority, setManualPriority] = useState(saved?.budget_priority ?? "balanced");
+  const [picked, setPicked] = useState<string[]>(saved?.interests ?? ["sight", "food"]);
+  const [pace, setPace] = useState(saved?.pace ?? "balanced");
+  const [transport, setTransport] = useState(saved?.transport_pref ?? "local_transport");
+  const [accommodation, setAccommodation] = useState(draft?.preferences.accommodation_type ?? "any");
+  const [stepFree, setStepFree] = useState(saved?.step_free_required ?? false);
+  const [mustVisitChoice, setMustVisitChoice] = useState<{ destId: string; places: MustVisit[] }>({ destId: draft?.trip.destination_id ?? "", places: draft?.preferences.must_visit_places ?? [] });
+  const [effects, setEffects] = useState<Preferences["effects"]>([]);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const createdTripId = useRef<string | null>(null);
+  const savedTripId = useRef(draft?.trip.id ?? null);
+  // The budget is sent only once the traveller has seen that step; before then it is just a default.
+  const budgetSeen = useRef(!!saved || draft?.trip.budget != null);
 
   const list = useMemo(() => dests.data ?? [], [dests.data]);
   const guessedDestId = useMemo(() => {
@@ -78,7 +106,9 @@ function NewTrip() {
   const effectiveDestId = destId || guessedDestId;
   // A completed live city (any-city mode) is a destination too; its currency comes from the API (IMD-128).
   const dest = list.find((d) => d.id === effectiveDestId)
-    ?? (liveDest && liveDest.destination_id === effectiveDestId ? { id: liveDest.destination_id, name: liveDest.name, currency: liveDest.currency } : undefined);
+    ?? (liveDest && liveDest.destination_id === effectiveDestId ? { id: liveDest.destination_id, name: liveDest.name, currency: liveDest.currency } : undefined)
+    ?? (draft?.trip.destination_id === effectiveDestId ? draft.trip.destination : undefined);
+  const mustVisits = mustVisitChoice.destId === effectiveDestId ? mustVisitChoice.places : [];
   const onLiveReady = useCallback((live: LiveDestination) => { setLiveDest(live); setDestId(live.destination_id); }, []);
   const currency = dest?.currency ?? "INR";
   const bounds = budgetBounds(currency);
@@ -99,9 +129,9 @@ function NewTrip() {
     ? (budget < bounds.savingMax ? "saving" : budget < bounds.balancedMax ? "balanced" : "comfort")
     : manualPriority;
 
-  const can = [!!effectiveDestId, !dateError && days >= 1 && days <= 14 && adults >= 1, picked.length > 0, true][step];
+  const can = !busy && [!!effectiveDestId, !!dest && !dateError && days >= 1 && days <= 14 && adults >= 1, !!dest && picked.length > 0, true][step];
   const go = (n: number) => {
-    if (n < 3) createdTripId.current = null;
+    setErr(null);
     setDir(n > step ? 1 : -1);
     setStep(n);
   };
@@ -114,28 +144,43 @@ function NewTrip() {
     setGroup(matchGroup(nextAdults, nextChildren));
   };
 
-  const create = async () => {
+  /** Dates save the draft trip; the vibe step adds its budget and preferences (FR-013). */
+  const next = async () => {
+    if (step === 0) return go(1);
     if (!dest) return;
     setBusy(true); setErr(null);
     try {
-      let tripId = createdTripId.current;
-      if (!tripId) {
-        const trip = await api.createTrip({
-          title: `${days} day${days === 1 ? "" : "s"} in ${dest.name}`,
-          destination_id: dest.id, start_date: start, end_date: end, adults, children,
-          budget: useBudget ? { amount: budget.toFixed(2), currency } : null,
-          group_needs: children > 0 ? ["children"] : [],
+      if (step === 2) budgetSeen.current = true;
+      const keepTitle = draft && draft.trip.title !== autoTitle(draft.trip.num_days, draft.trip.destination.name);
+      const body = {
+        title: keepTitle ? draft.trip.title : autoTitle(days, dest.name),
+        destination_id: dest.id, start_date: start, end_date: end, adults, children,
+        budget: budgetSeen.current && useBudget ? { amount: budget.toFixed(2), currency } : null,
+        group_needs: [...(draft?.trip.group_needs ?? []).filter((need) => need !== "children"), ...(children > 0 ? ["children"] : [])],
+      };
+      const trip = savedTripId.current ? await api.updateTrip(savedTripId.current, body) : await api.createTrip(body);
+      savedTripId.current = trip.id;
+      if (step === 2) {
+        const preferences = await api.savePreferences(trip.id, {
+          interests: picked, pace, budget_priority: priority, transport_pref: transport,
+          accommodation_type: accommodation, step_free_required: stepFree,
+          notes: notes.trim() || null, must_visit_place_ids: mustVisits.map((p) => p.id),
         });
-        tripId = trip.id;
-        createdTripId.current = trip.id;
+        setEffects(preferences.effects);
       }
-      await api.savePreferences(tripId, { interests: picked, pace, budget_priority: priority, transport_pref: transport, notes: notes.trim() || null });
-      toast({ text: "Trip created. Building your itinerary…", icon: "flight_takeoff" });
-      router.push(`/trips/${tripId}/generate/?start=1`);
+      go(step + 1);
     } catch (e) {
-      setBusy(false);
       setErr(formatApiError(e));
+    } finally {
+      setBusy(false);
     }
+  };
+
+  const generate = () => {
+    if (!savedTripId.current) return;
+    setBusy(true);
+    toast({ text: "Trip saved. Building your itinerary…", icon: "flight_takeoff" });
+    router.push(`/trips/${savedTripId.current}/generate/?start=1`);
   };
 
   return (
@@ -154,7 +199,7 @@ function NewTrip() {
         ))}
       </nav>
 
-      <div className="relative mt-6">
+      <div className="relative mt-6" inert={busy}>
         <AnimatePresence mode="wait" custom={dir}>
           <motion.section key={step} custom={dir} initial={{ opacity: 0, x: dir * 60 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: dir * -60 }} transition={{ duration: 0.3 }} className="card p-6" aria-label={stepNames[step]}>
             {step === 0 && (
@@ -275,6 +320,14 @@ function NewTrip() {
                     <button key={v} type="button" aria-pressed={transport === v} onClick={() => setTransport(v)} className={`chip min-h-[44px] sm:min-h-0 ${transport === v ? "chip-active" : ""}`}><Icon name={ic} className="!text-[14px]" />{l}</button>
                   ))}
                 </div>
+                <label className="block text-sm font-semibold">Accommodation
+                  <select value={accommodation} onChange={(e) => setAccommodation(e.target.value)} className="input mt-1.5"><option value="any">Any</option><option value="budget">Budget</option><option value="mid_range">Mid-range</option><option value="premium">Premium</option></select>
+                </label>
+                <label className="flex min-h-[44px] items-start gap-2 text-sm font-semibold">
+                  <input type="checkbox" checked={stepFree} onChange={(e) => setStepFree(e.target.checked)} className="mt-0.5 accent-coral" />
+                  <span>Step-free access needed<span className="block text-xs font-normal text-body">Only places confirmed as step-free are suggested. Places you mark as must-visit stay in, with a warning if needed.</span></span>
+                </label>
+                {effectiveDestId && <MustVisitPicker destinationId={effectiveDestId} selected={mustVisits} onChange={(places) => setMustVisitChoice({ destId: effectiveDestId, places })} />}
               </div>
             )}
 
@@ -288,27 +341,34 @@ function NewTrip() {
                   <p className="absolute bottom-3 left-4 text-2xl font-extrabold text-white">{dest.name}</p>
                 </div>
                 <dl className="grid grid-cols-2 gap-3 text-sm">
-                  {[["calendar_month", "Dates", `${start} → ${end} (${days}d)`], ["group", "Who", `${adults} adult${adults > 1 ? "s" : ""}${children ? `, ${children} child${children > 1 ? "ren" : ""}` : ""}`], ["payments", "Budget", useBudget ? `${money(budget, currency)} • ${priority}` : `Not set • ${priority}`], ["speed", "Pace", pace]].map(([ic, k, v], i) => (
+                  {[["calendar_month", "Dates", `${start} → ${end} (${days}d)`], ["group", "Who", `${adults} adult${adults > 1 ? "s" : ""}${children ? `, ${children} child${children > 1 ? "ren" : ""}` : ""}`], ["payments", "Budget", useBudget ? `${money(budget, currency)} • ${priority}` : `Not set • ${priority}`], ["speed", "Pace", pace], ["accessible", "Step-free access", stepFree ? "Needed" : "Not needed"], ["star", `Must-visit (${mustVisits.length} of ${MAX_MUST_VISIT})`, mustVisits.map((p) => p.name).join(", ") || "None"]].map(([ic, k, v], i) => (
                     <motion.div key={k} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.07 }} className="rounded-xl bg-canvas p-3">
                       <dt className="flex items-center gap-1 text-xs text-muted"><Icon name={ic} className="!text-[14px] text-coral" />{k}</dt><dd className="mt-0.5 font-semibold capitalize">{v}</dd>
                     </motion.div>
                   ))}
                 </dl>
                 <div className="flex flex-wrap gap-2">{picked.map((p) => <span key={p} className="chip chip-active capitalize">{p}</span>)}</div>
-                {err && <p role="alert" className="rounded-xl bg-coral-wash p-3 text-sm text-coral-deep">{err}</p>}
+                {effects.length > 0 && (
+                  <section aria-labelledby="effects-heading">
+                    <h3 id="effects-heading" className="text-sm font-semibold">How your choices are used</h3>
+                    <ul className="mt-2 space-y-1 text-xs text-body">{effects.map((x) => <li key={x.field}><b>{fieldText[x.field] ?? x.field}:</b> {effectText[x.effect]}</li>)}</ul>
+                  </section>
+                )}
               </div>
             )}
           </motion.section>
         </AnimatePresence>
       </div>
 
+      {err && <p role="alert" className="mt-4 rounded-xl bg-coral-wash p-3 text-sm text-coral-deep">{err}</p>}
+
       <div className="mt-5 flex items-center justify-between">
         <button type="button" onClick={() => go(step - 1)} disabled={step === 0 || busy} className="btn-soft min-h-[44px] disabled:opacity-0"><Icon name="arrow_back" className="!text-[16px]" />Back</button>
         {step < 3 ? (
-          <motion.button whileTap={{ scale: 0.96 }} type="button" disabled={!can} onClick={() => go(step + 1)} className="btn-dark min-h-[44px] disabled:opacity-40">Continue<Icon name="arrow_forward" className="!text-[16px]" /></motion.button>
+          <motion.button whileTap={{ scale: 0.96 }} type="button" disabled={!can} aria-busy={busy} onClick={next} className="btn-dark min-h-[44px] disabled:opacity-40">{busy ? "Saving…" : "Continue"}<Icon name="arrow_forward" className="!text-[16px]" /></motion.button>
         ) : (
-          <motion.button whileHover={{ scale: busy ? 1 : 1.03 }} whileTap={{ scale: 0.96 }} type="button" disabled={busy} onClick={create} aria-busy={busy} className="btn-primary !px-6 !py-3 disabled:opacity-70">
-            {busy ? <><motion.span animate={{ rotate: 360 }} transition={{ duration: 0.8, repeat: Infinity, ease: "linear" }} className="block h-4 w-4 rounded-full border-2 border-white/40 border-t-white" />Creating trip…</> : <><Icon name="auto_awesome" />Create & generate</>}
+          <motion.button whileHover={{ scale: busy ? 1 : 1.03 }} whileTap={{ scale: 0.96 }} type="button" disabled={busy} onClick={generate} aria-busy={busy} className="btn-primary !px-6 !py-3 disabled:opacity-70">
+            {busy ? <><motion.span animate={{ rotate: 360 }} transition={{ duration: 0.8, repeat: Infinity, ease: "linear" }} className="block h-4 w-4 rounded-full border-2 border-white/40 border-t-white" />Opening…</> : <><Icon name="auto_awesome" />Create & generate</>}
           </motion.button>
         )}
       </div>

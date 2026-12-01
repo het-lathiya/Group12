@@ -117,20 +117,20 @@ passed, no tag is created, and [RC1](../acceptance/rc1.md) keeps per-scenario st
 
 ## 7. Final frontend `apps/demo-web`: what `apps/web` had that it does not (IMD-225, RUN-122A)
 
-`apps/demo-web` became the deployed frontend on 30 November 2026 ([03 §9](03-system-design.md#9-web-tier-the-final-frontend-appsdemo-web-imd-225)). Both apps have the same routes (landing, sign-in, sign-up, dashboard, profile, trips/new and the seven trip pages). This list compares their components and code at `e9424c9`; `apps/web` stays in the repository as the tested reference and the rollback target.
+`apps/demo-web` became the deployed frontend on 30 November 2026 ([03 §9](03-system-design.md#9-web-tier-the-final-frontend-appsdemo-web-imd-225)). Both apps have the same routes (landing, sign-in, sign-up, dashboard, profile, trips/new and the seven trip pages). This list was first made at `e9424c9` and updated on 2 December 2026, when the gaps in FR-009, FR-010, FR-012 to FR-014, FR-017, FR-018, FR-061, FR-063, FR-072 and FR-094 were closed in code, with component tests (no browser or live test has been run on these changes). `apps/web` stays in the repository as the tested reference and the rollback target.
 
 | Missing in `apps/demo-web` | In `apps/web` | Effect |
 | --- | --- | --- |
-| Must-visit places step in the trip wizard | `components/trips/PlacesStep.tsx` (up to 10 places, `must_visit_place_ids`) | The wizard has four steps (Where, When & who, Your vibe, Review); places are added after generation from Explore or the itinerary picks |
-| Swap a stop for an alternative | `components/itinerary/AlternativesDialog.tsx` (API-29, `alternatives` switch) | Not offered; the landing page text "swap any place for an alternative" describes a feature this app lacks |
-| "Go to item" from a finding | `components/itinerary/WarningsPanel.tsx` | Findings show in **Plan checks** and on each stop, without the jump link |
+| Default trip preferences (FR-004) | `components/profile/ProfileForm.tsx` | The profile has no default preferences, so new trips are not pre-filled |
+| Edit trip settings (FR-011) | `trips/[tripId]/edit` (`TripWizard` with `editId`), `StalePlanBanner.tsx` | No link opens the settings of a planned trip; the "Plan out of date" label has no action of its own |
+| Rename a trip (FR-015) | `components/trips/TripActionsMenu.tsx` | Trips can be duplicated, archived, restored and deleted, but not renamed; the delete prompt says it cannot be undone, although the API keeps deleted trips for 30 days |
+| Tag filter (FR-019) | `components/places/PlaceFilterBar.tsx` | Search matches tags, but there is no tag filter. Unknown suitability is also not shown in `apps/demo-web` (not compared with `apps/web`) |
+| Swap a stop for an alternative | `components/itinerary/AlternativesDialog.tsx` (API-29, `alternatives` switch) | Not offered (FR-065) |
 | "AI-written" badge on each note | `components/labels/AiBadge.tsx` | One plan-level chip instead: **AI plan • provider** or **Rule-based plan** |
 | Destination tier badge on trip pages | `components/labels/TierBadge.tsx` | The **Curated / Live data** chip appears only in city search results; live stops carry **OpenStreetMap** badges |
 | "Known costs only: N stops have no price" line | `components/costs/CostBreakdown.tsx` | Each live stop shows **Price unknown**; the cost page has no count of unpriced stops |
-| Confirm dialog before removing a stop | `components/states/ConfirmDialog.tsx` | Removal is immediate with an **Undo** toast |
-| Map list fallback component | `components/map/MapListFallback.tsx` | The day list stays beside the map, but there is no separate fallback when tiles fail |
-| Generated API types and the stack libraries | openapi-typescript + openapi-fetch, TanStack Query, react-hook-form + zod, shadcn/ui, dnd-kit, MapLibre GL + OpenFreeMap | `lib/api.ts` types are hand-copied from `contracts/` and can drift; `make openapi-check` does not cover them. The map draws `tile.openstreetmap.org` raster tiles |
-| Test depth | 14 Playwright spec files (keyboard, ownership, provider failure, map, reopen, edits and more), 51 Vitest files | 5 Playwright tests in 2 spec files and 18 unit tests; keyboard, ownership and provider-failure journeys are tested only on `apps/web` |
+| Generated API types and the stack libraries | openapi-typescript + openapi-fetch, TanStack Query, react-hook-form + zod, shadcn/ui, dnd-kit | `lib/api.ts` types are hand-copied from `contracts/` and can drift; `make openapi-check` does not cover them |
+| Test depth | 14 Playwright spec files (keyboard, ownership, provider failure, map, reopen, edits and more), 51 Vitest files | 5 Playwright tests in 2 spec files and 213 unit and component tests in 12 files (2 December 2026); keyboard, ownership and provider-failure journeys are tested only on `apps/web` |
 
 ### 7.1 Groq reliability
 

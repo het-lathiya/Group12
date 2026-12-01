@@ -86,7 +86,17 @@ export type Place = {
   id: string; name: string; category: Category; lat: number; lon: number; typical_duration_min: number;
   price: { currency: string; min: string; max: string | null; label: SourceLabel } | null; price_label: SourceLabel;
   tags: string[]; verification_status: string; source_name?: string | null; suitability: { step_free: boolean | null; child_friendly: boolean | null; indoor: boolean | null };
+  distance_m?: number | null;
 };
+export type PlaceDetail = Place & {
+  description: string | null; address: string | null; hours_label: SourceLabel; hours_checked_on: string | null;
+  hours: { weekday: number; is_closed: boolean; open_time: string | null; close_time: string | null; closes_next_day: boolean }[];
+  source: { name: string; licence: string; attribution_text: string | null; url: string | null; retrieved_on: string | null };
+};
+export type PlaceQuery = { destination_id: string; q?: string; category?: string; price_max?: string; near_lat?: number; near_lon?: number; max_distance_m?: number; limit?: number; offset?: number };
+export type TripInput = { title: string; destination_id: string; start_date: string; end_date: string; adults: number; children: number; budget?: Money | null; group_needs?: string[] };
+export type PreferencesInput = { interests: string[]; pace: string; budget_priority: string; transport_pref?: string; accommodation_type?: string; step_free_required?: boolean; notes?: string | null; must_visit_place_ids?: string[] };
+export type Preferences = Required<PreferencesInput> & { must_visit_places: { id: string; name: string }[]; effects: { field: string; effect: "filter" | "rank" | "note" }[]; saved: boolean };
 export type Profile = { id: string; email: string | null; display_name: string | null; home_country: string | null; preferred_currency: string | null; ai_notice_ack_at: string | null; default_preferences: Record<string, unknown> };
 export type Summary = { trip: Trip; days: Day[]; costs: CostSummary; unresolved_findings: Finding[]; generated_at: string };
 type Page<T> = { items: T[]; total: number; limit: number; offset: number };
@@ -188,13 +198,18 @@ export const api = {
   updateMe: (b: Partial<{ display_name: string | null; home_country: string | null; preferred_currency: string | null; ai_notice_acknowledged: boolean }>) => call<Profile>("PATCH", "/me", b),
 
   destinations: () => call<Destination[]>("GET", "/destinations"),
-  places: (p: { destination_id: string; q?: string; category?: string; limit?: number; offset?: number }) => call<Page<Place>>("GET", "/places" + q({ limit: 30, ...p })),
+  places: (p: PlaceQuery) => call<Page<Place>>("GET", "/places" + q({ limit: 30, ...p })),
+  place: (id: string) => call<PlaceDetail>("GET", `/places/${id}`),
 
-  trips: () => call<Page<Trip>>("GET", "/trips" + q({ limit: 50 })),
+  // shortcut: the 50 most recently updated trips, archived ones included; page when someone has more.
+  trips: () => call<Page<Trip>>("GET", "/trips" + q({ limit: 50, include_archived: true })),
   trip: (id: string) => call<Trip>("GET", `/trips/${id}`),
-  createTrip: (b: { title: string; destination_id: string; start_date: string; end_date: string; adults: number; children: number; budget?: { amount: string; currency: string } | null; group_needs?: string[] }) => call<Trip>("POST", "/trips", b),
+  createTrip: (b: TripInput) => call<Trip>("POST", "/trips", b),
+  updateTrip: (id: string, b: Partial<TripInput> & { status?: "archived" | "ready" }) => call<Trip>("PATCH", `/trips/${id}`, b),
   deleteTrip: (id: string) => call<void>("DELETE", `/trips/${id}`),
-  savePreferences: (id: string, b: { interests: string[]; pace: string; budget_priority: string; transport_pref?: string; notes?: string | null }) => call<unknown>("PUT", `/trips/${id}/preferences`, b),
+  preferences: (id: string) => call<Preferences>("GET", `/trips/${id}/preferences`),
+  savePreferences: (id: string, b: PreferencesInput) => call<Preferences>("PUT", `/trips/${id}/preferences`, b),
+  latestItinerary: () => call<{ trip_id: string | null }>("GET", "/itineraries/latest"),
 
   startGeneration: (id: string, mode: "ai" | "rule_based" = "ai") => call<Generation>("POST", `/trips/${id}/generations`, { mode }),
   regenerateItinerary: (id: string, plan_revision: number, mode: "ai" | "rule_based" = "ai") => call<Generation>("POST", `/trips/${id}/itinerary/regenerate`, { plan_revision, mode }),
@@ -294,3 +309,6 @@ export const categoryIcon: Record<string, string> = {
   activities: "local_activity", transport: "train", accommodation: "hotel", other: "category", contingency: "savings",
 };
 export const legIcon = { walking: "directions_walk", local_transport: "directions_bus", car: "local_taxi" } as const;
+export function legText(leg: TravelLeg) {
+  return `${leg.minutes} min ${leg.mode.replace("_", " ")} (${(leg.distance_m / 1000).toFixed(1)} km)${leg.source === "fallback_estimate" ? " • estimate" : ""}`;
+}
