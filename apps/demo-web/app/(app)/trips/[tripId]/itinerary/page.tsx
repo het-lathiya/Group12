@@ -9,7 +9,7 @@ import { TripMap } from "@/components/map";
 import { useTrip } from "@/components/shell";
 import { Empty, ErrorBox, LoadingCards } from "@/components/states";
 import { Icon } from "@/components/ui";
-import { api, ApiError, categoryIcon, fmtDate, fmtTime, formatApiError, legIcon, placePhoto, range, type Day, type EditResult, type Finding, type Item, type Itinerary as It, type Place } from "@/lib/api";
+import { api, ApiError, categoryIcon, fmtDate, fmtTime, formatApiError, legIcon, legText, placePhoto, range, type Day, type EditResult, type Finding, type Item, type Itinerary as It, type Place } from "@/lib/api";
 import { priceText } from "@/lib/price-label";
 import { useLoad } from "@/lib/session";
 
@@ -107,6 +107,7 @@ export default function ItineraryPage() {
 
   const remove = async (dayN: number, x: Item) => {
     if (!data || busyRef.current || regenRef.current !== null) return;
+    if (!confirm(`Remove “${x.place.name}” from Day ${dayN}?`)) return;
     busyRef.current = true;
     setBusy(true);
     try {
@@ -286,7 +287,7 @@ function StopCard({ x, i, color, cur, live, busy, active, expanded, findings, on
       whileDrag={{ scale: 1.02, boxShadow: "0 24px 40px -8px rgba(15,23,42,0.25)", zIndex: 30 }} className="relative list-none">
       {leg && i > 0 && (
         <p className={`mb-3 flex items-center gap-2 text-[12px] ${leg.mode === "local_transport" ? "rounded-xl bg-coral-wash/60 px-3 py-2 text-coral-deep" : "pl-1 text-muted"}`}>
-          <Icon name={legIcon[leg.mode]} className="!text-[16px]" />{leg.minutes} min {leg.mode.replace("_", " ")} ({(leg.distance_m / 1000).toFixed(1)} km){leg.source === "fallback_estimate" ? " • estimate" : ""}
+          <Icon name={legIcon[leg.mode]} className="!text-[16px]" />{legText(leg)}
         </p>
       )}
       <motion.article tabIndex={0} aria-current={active ? "true" : undefined} onClick={onSelect} onKeyDown={(e) => { if ((e.key === "Enter" || e.key === " ") && e.target === e.currentTarget) { e.preventDefault(); onSelect(); } }} whileHover={{ y: -2 }} layout="position"

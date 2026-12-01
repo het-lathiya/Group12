@@ -11,7 +11,7 @@ import { useLoad } from "@/lib/session";
 
 const catColor: Record<string, string> = { accommodation: "#d9431f", food: "#047857", transport: "#0f172a", activities: "#4338ca", other: "#b45309", contingency: "#475569" };
 
-type BudgetDraft = { pct: number; stay: string };
+type BudgetDraft = { pct: number; stay: string; transport: string };
 
 export default function Costs() {
   const { tripId } = useTrip();
@@ -28,7 +28,9 @@ export default function Costs() {
   const d = c.data, cur = d.currency;
   const pct = draft ? draft.pct : d.settings.contingency_pct;
   const stay = draft ? draft.stay : (d.settings.stay_budget_per_night ?? "");
-  const updateDraft = (patch: Partial<BudgetDraft>) => setDraft({ pct, stay, ...patch });
+  const transport = draft ? draft.transport : (d.settings.transport_allowance_per_day ?? "");
+  const updateDraft = (patch: Partial<BudgetDraft>) => setDraft({ pct, stay, transport, ...patch });
+  const notEntered = [d.settings.stay_budget_per_night === null && "stay budget", d.settings.transport_allowance_per_day === null && "transport allowance"].filter(Boolean).join(" or ");
 
   const lines = d.by_category.filter((x) => parseFloat(x.max) > 0);
   const rawTotalMax = lines.reduce((s, x) => s + parseFloat(x.max), 0);
@@ -45,17 +47,16 @@ export default function Costs() {
   const maxDay = Math.max(1, ...d.by_day.map((x) => parseFloat(x.max)));
 
   const save = async () => {
-    const trimmedStay = stay.trim();
-    if (trimmedStay !== "") {
-      const n = Number(trimmedStay);
+    for (const [label, value] of [["Stay budget per night", stay], ["Transport allowance per day", transport]]) {
+      const n = Number(value);
       if (!Number.isFinite(n) || n < 0) {
-        toast({ text: "Stay budget per night must be 0 or greater.", icon: "error" });
+        toast({ text: `${label} must be 0 or greater.`, icon: "error" });
         return;
       }
     }
     setSaving(true);
     try {
-      const updated = await api.updateBudget(tripId, { contingency_pct: pct, stay_budget_per_night: trimmedStay !== "" ? trimmedStay : null });
+      const updated = await api.updateBudget(tripId, { contingency_pct: pct, stay_budget_per_night: stay.trim() || null, transport_allowance_per_day: transport.trim() || null });
       c.setData(updated);
       setDraft(null);
       toast({ text: "Budget settings saved. Totals recalculated.", icon: "savings" });
@@ -91,6 +92,7 @@ export default function Costs() {
         <div role="alert" className="space-y-2">{d.alerts.map((a) => <p key={a.id} className={`flex items-start gap-2 rounded-xl p-3 text-sm ${a.severity === "error" ? "bg-coral-wash text-coral-deep" : "bg-amber-50 text-amber-800"}`}><Icon name="warning" className="mt-0.5 shrink-0 !text-[16px]" aria-hidden="true" /><span>{a.message}</span></p>)}</div>
       )}
       {!d.complete && <p className="flex items-start gap-2 rounded-xl bg-sky p-3 text-[13px] text-body"><Icon name="info" className="mt-0.5 shrink-0 !text-[16px]" aria-hidden="true" /><span>{d.incomplete_items.length} item(s) have no price, so the total may be higher.</span></p>}
+      {notEntered && <p className="flex items-start gap-2 rounded-xl bg-sky p-3 text-[13px] text-body"><Icon name="info" className="mt-0.5 shrink-0 !text-[16px]" aria-hidden="true" /><span>No {notEntered} entered, so the total leaves this out.</span></p>}
       <p className="text-[12px] text-slate-600"><b>Price sources:</b> curated = checked by our team · estimate = an estimate, or on a live city an entry fee listed on OpenStreetMap (not checked) · unavailable = price unknown, not in the total · traveller input = your own figures.</p>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
@@ -161,11 +163,13 @@ export default function Costs() {
           <div className="min-w-0 flex-1"><p className="font-semibold">Budget settings</p><p className="text-xs text-slate-600">Saved to the trip; the server recalculates every total.</p></div>
           <motion.button type="submit" whileTap={{ scale: 0.95 }} disabled={saving} className="btn-primary min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-deep focus-visible:ring-offset-2 disabled:opacity-60 sm:min-h-[38px]">{saving ? "Saving…" : "Save settings"}</motion.button>
         </div>
-        <div className="mt-5 grid gap-5 sm:grid-cols-2">
+        <div className="mt-5 grid gap-5 sm:grid-cols-3">
           <label><span className="flex justify-between text-sm font-semibold">Contingency <b className="text-coral-deep">{pct}%</b></span>
             <input type="range" min={0} max={50} value={pct} onChange={(e) => updateDraft({ pct: +e.target.value })} className="mt-2 min-h-[44px] w-full accent-coral-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-deep sm:min-h-0" /></label>
           <label><span className="text-sm font-semibold">Stay budget per night ({cur})</span>
             <input type="number" min={0} step="any" value={stay} onChange={(e) => updateDraft({ stay: e.target.value })} placeholder="Optional" className="input mt-1.5 !min-h-[44px] sm:!h-10 sm:!min-h-0" /></label>
+          <label><span className="text-sm font-semibold">Transport allowance per day ({cur})</span>
+            <input type="number" min={0} step="any" value={transport} onChange={(e) => updateDraft({ transport: e.target.value })} placeholder="Optional" className="input mt-1.5 !min-h-[44px] sm:!h-10 sm:!min-h-0" /></label>
         </div>
       </form>
     </div>

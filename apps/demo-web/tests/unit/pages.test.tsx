@@ -18,10 +18,14 @@ vi.mock("@/components/map", () => ({ TripMap: ({ pins, selected, onSelect }: { p
 vi.mock("@/components/fx", async (original) => ({ ...await original<typeof import("@/components/fx")>(), CountUp: ({ to }: { to: number }) => <span>{to}</span> }));
 beforeEach(resetApi);
 const click = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
-async function reviewTrip() {
+async function vibeStep() {
   fireEvent.click(await screen.findByRole("button", { name: /Sampleton/ }));
-  click("Continue"); click("Continue"); click("Continue");
-  expect(screen.getByRole("heading", { name: "Looks good?" })).toBeVisible();
+  click("Continue"); click("Continue");
+  await screen.findByRole("heading", { name: "What's your vibe?" });
+}
+async function reviewTrip() {
+  await vibeStep(); click("Continue");
+  expect(await screen.findByRole("heading", { name: "Looks good?" })).toBeVisible();
 }
 
 describe("new-trip form", () => {
@@ -45,26 +49,28 @@ describe("new-trip form", () => {
     expect(screen.getByText("Trips can be at most 14 days.")).toBeVisible();
     fireEvent.change(screen.getByLabelText("End", { exact: true }), { target: { value: "2099-01-03" } });
     click("Family"); click("More Adults"); click("Fewer Children"); click("Continue");
+    await screen.findByRole("heading", { name: "What's your vibe?" });
     click("Sights"); click("Food"); expect(screen.getByRole("button", { name: "Continue" })).toBeDisabled();
     click("Museums"); fireEvent.click(screen.getByRole("checkbox", { name: "Set a total budget" }));
     click("Comfort"); click(/^Relaxed/); click("Walking"); click("Continue");
-    click("Create & generate");
+    fireEvent.click(await screen.findByRole("button", { name: "Create & generate" }));
     await waitFor(() => expect(navigation.router.push).toHaveBeenCalledWith("/trips/trip-1/generate/?start=1"));
     expect(apiMock.createTrip).toHaveBeenCalledWith(expect.objectContaining({ start_date: "2099-01-02", end_date: "2099-01-03", adults: 3, children: 1, budget: null, group_needs: ["children"] }));
     expect(apiMock.savePreferences).toHaveBeenCalledWith("trip-1", expect.objectContaining({ interests: ["museum"], pace: "relaxed", budget_priority: "comfort", transport_pref: "walking" }));
   });
   it("retries preference saving without creating a duplicate trip", async () => {
     apiMock.savePreferences.mockRejectedValueOnce(new Error("Preferences unavailable"));
-    renderPage(<NewTrip />); await reviewTrip(); click("Create & generate");
-    await screen.findByText("Preferences unavailable"); expect(navigation.router.push).not.toHaveBeenCalled();
-    click("Create & generate"); await waitFor(() => expect(navigation.router.push).toHaveBeenCalled());
+    renderPage(<NewTrip />); await vibeStep(); click("Continue");
+    await screen.findByText("Preferences unavailable"); expect(screen.queryByRole("heading", { name: "Looks good?" })).not.toBeInTheDocument();
+    click("Continue"); await screen.findByRole("heading", { name: "Looks good?" });
+    click("Create & generate"); expect(navigation.router.push).toHaveBeenCalledWith("/trips/trip-1/generate/?start=1");
     expect(apiMock.createTrip).toHaveBeenCalledOnce(); expect(apiMock.savePreferences).toHaveBeenCalledTimes(2);
   });
   it("uses the selected destination currency in the budget payload", async () => {
     apiMock.destinations.mockResolvedValue([{ ...fixture.destination, currency: "USD" }]);
-    renderPage(<NewTrip />); await reviewTrip(); click("Create & generate");
-    await waitFor(() => expect(apiMock.createTrip).toHaveBeenCalled());
-    expect(apiMock.createTrip).toHaveBeenCalledWith(expect.objectContaining({ budget: { amount: "600.00", currency: "USD" } }));
+    renderPage(<NewTrip />); await reviewTrip();
+    expect(apiMock.createTrip).toHaveBeenCalledWith(expect.objectContaining({ budget: null }));
+    expect(apiMock.updateTrip).toHaveBeenCalledWith("trip-1", expect.objectContaining({ budget: { amount: "600.00", currency: "USD" } }));
   });
   it("shows destination failures and retries loading", async () => {
     apiMock.destinations.mockRejectedValueOnce(new Error("Destinations unavailable"));
@@ -102,6 +108,7 @@ describe("itinerary", () => {
     expect(screen.getByRole("button", { name: "Remove Sample Gardens" })).toBeDisabled();
   });
   it("removes and undoes a stop using the latest server revision", async () => {
+    vi.stubGlobal("confirm", vi.fn(() => true));
     renderTrip(<Itinerary />); await screen.findByRole("heading", { name: "Sample Museum" }); click("Remove Sample Museum");
     await screen.findByText("Removed Sample Museum"); expect(apiMock.deleteItem).toHaveBeenCalledWith("item-1", 7);
     expect(screen.queryByRole("heading", { name: "Sample Museum" })).not.toBeInTheDocument(); click("Undo");
@@ -175,7 +182,7 @@ describe("costs", () => {
     expect(screen.getByText(/item\(s\) have no price/)).toBeVisible(); expect(screen.getByText(fixture.finding.message)).toBeVisible();
     fireEvent.change(screen.getByRole("slider"), { target: { value: "20" } });
     fireEvent.change(screen.getByLabelText("Stay budget per night (INR)"), { target: { value: "125.50" } }); click("Save settings");
-    await screen.findByText("Budget settings saved. Totals recalculated."); expect(apiMock.updateBudget).toHaveBeenCalledWith("trip-1", { contingency_pct: 20, stay_budget_per_night: "125.50" });
+    await screen.findByText("Budget settings saved. Totals recalculated."); expect(apiMock.updateBudget).toHaveBeenCalledWith("trip-1", { contingency_pct: 20, stay_budget_per_night: "125.50", transport_allowance_per_day: null });
     expect(screen.getByText("₹450")).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: /Day 2/ })); expect(screen.getAllByText(/Contingency share/).length).toBeGreaterThan(0);
   });
@@ -186,7 +193,7 @@ describe("costs", () => {
     fireEvent.change(stay, { target: { value: "-1" } }); fireEvent.submit(stay.closest("form")!);
     expect(await screen.findByText("Stay budget per night must be 0 or greater.")).toBeVisible(); expect(apiMock.updateBudget).not.toHaveBeenCalled();
     fireEvent.change(stay, { target: { value: "" } }); click("Save settings"); await screen.findByText("Save unavailable");
-    expect(apiMock.updateBudget).toHaveBeenCalledWith("trip-1", { contingency_pct: 10, stay_budget_per_night: null });
+    expect(apiMock.updateBudget).toHaveBeenCalledWith("trip-1", { contingency_pct: 10, stay_budget_per_night: null, transport_allowance_per_day: null });
   });
   it.each(["near", "exceeded"] as const)("shows the %s budget warning", async (status) => {
     apiMock.costs.mockResolvedValue({ ...fixture.costs, budget: { amount: "100", excess: "120", ratio_pct: 220, status } });

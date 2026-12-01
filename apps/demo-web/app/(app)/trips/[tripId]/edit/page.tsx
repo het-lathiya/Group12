@@ -12,13 +12,17 @@ import { useLoad } from "@/lib/session";
 
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
 
-function TimeInput({ value, disabled, label, onCommit }: { value: string; disabled: boolean; label: string; onCommit: (next: string) => Promise<boolean> }) {
+const validTime = (v: string) => HHMM.test(v);
+// The API's limits for one stop (DurationMin).
+const validDuration = (v: string) => /^\d+$/.test(v) && Number(v) >= 15 && Number(v) <= 480;
+
+function EditInput({ type, value, disabled, label, valid, onInvalid, onCommit }: { type: "time" | "number"; value: string; disabled: boolean; label: string; valid: (v: string) => boolean; onInvalid: () => void; onCommit: (next: string) => Promise<boolean> }) {
   const [val, setVal] = useState(value);
   return (
-    <input type="time" value={val} disabled={disabled}
+    <input type={type} value={val} disabled={disabled} {...(type === "number" ? { min: 15, max: 480, step: 1 } : {})}
       onChange={(e) => setVal(e.target.value)}
       onBlur={() => {
-        if (!HHMM.test(val)) { setVal(value); return; }
+        if (!valid(val)) { setVal(value); onInvalid(); return; }
         if (val !== value) {
           void onCommit(val).then((ok) => { if (!ok) setVal(value); });
         }
@@ -108,10 +112,16 @@ export default function Edit() {
                       {days.map((d) => <option key={d.day_number} value={d.day_number}>Day {d.day_number}</option>)}
                     </select>
                   )}
-                  <TimeInput key={`${x.id}:${x.start_time}`} value={x.start_time} disabled={busy !== null || x.is_locked} label={`Start time for ${x.place.name}`}
+                  <EditInput type="time" key={`t:${x.id}:${x.start_time}`} value={x.start_time} disabled={busy !== null || x.is_locked} label={`Start time for ${x.place.name}`}
+                    valid={validTime} onInvalid={() => toast({ text: "Enter a valid start time.", icon: "error" })}
                     onCommit={(next) => run(x.id + "t", (rev) => api.moveItem(x.id, { plan_revision: rev, start_time: next }), "Time updated")} />
+                  <span className="flex items-center gap-1 text-xs text-slate-600">
+                    <EditInput type="number" key={`d:${x.id}:${x.duration_min}`} value={String(x.duration_min)} disabled={busy !== null || x.is_locked} label={`Duration in minutes for ${x.place.name}`}
+                      valid={validDuration} onInvalid={() => toast({ text: "Enter a duration from 15 to 480 whole minutes.", icon: "error" })}
+                      onCommit={(next) => run(x.id + "d", (rev) => api.moveItem(x.id, { plan_revision: rev, duration_min: Number(next) }), "Duration updated")} />min
+                  </span>
                   <button type="button" aria-pressed={x.is_locked} onClick={() => run(x.id + "lock", (rev) => api.moveItem(x.id, { plan_revision: rev, is_locked: !x.is_locked }), x.is_locked ? "Unlocked" : "Locked")} disabled={busy !== null} className={`grid h-11 w-11 place-items-center rounded-lg hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-deep sm:h-9 sm:w-9 ${x.is_locked ? "text-coral-deep" : "text-slate-600"}`} aria-label={`Lock ${x.place.name}`}><Icon name={x.is_locked ? "lock" : "lock_open"} aria-hidden="true" /></button>
-                  <button type="button" onClick={() => run(x.id + "del", (rev) => api.deleteItem(x.id, rev), `Removed ${x.place.name}`)} disabled={busy !== null || x.is_locked} className="grid h-11 w-11 place-items-center rounded-lg text-slate-600 hover:bg-white hover:text-coral-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-deep disabled:opacity-30 sm:h-9 sm:w-9" aria-label={`Remove ${x.place.name}`}><Icon name="delete" aria-hidden="true" /></button>
+                  <button type="button" onClick={() => { if (confirm(`Remove “${x.place.name}” from Day ${day.day_number}?`)) void run(x.id + "del", (rev) => api.deleteItem(x.id, rev), `Removed ${x.place.name}`); }} disabled={busy !== null || x.is_locked} className="grid h-11 w-11 place-items-center rounded-lg text-slate-600 hover:bg-white hover:text-coral-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-deep disabled:opacity-30 sm:h-9 sm:w-9" aria-label={`Remove ${x.place.name}`}><Icon name="delete" aria-hidden="true" /></button>
                 </motion.li>
               ))}
             </AnimatePresence>
