@@ -12,7 +12,7 @@
     "e2e": "playwright test"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.49.4",
+    "@supabase/supabase-js": "2.120.0",
     "maplibre-gl": "^6.20.0",
     "motion": "^12.23.12",
     "next": "16.4.5",
@@ -40,5 +40,8 @@
   },
   "allowScripts": {
     "sharp@0.34.5": true
+  },
+  "overrides": {
+    "cross-spawn": "7.1.2"
   }
 }
