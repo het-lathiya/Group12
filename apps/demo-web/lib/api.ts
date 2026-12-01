@@ -273,21 +273,20 @@ const destPhotos: [RegExp, string][] = [
 export function destinationPhoto(name: string) {
   return photo(destPhotos.find(([r]) => r.test(name))?.[1] ?? "photo-1500530855697-b586d89ba3ee");
 }
-const catPhotos: Record<Category, string[]> = {
-  sight: ["photo-1599661046289-e31897846e41", "photo-1524492412937-b28074a5d7da"],
-  museum: ["photo-1566127444979-b3d2b654e3d7", "photo-1554907984-15263bfd63bd"],
-  nature: ["photo-1500530855697-b586d89ba3ee", "photo-1506461883276-594a12b11cf3"],
-  food: ["photo-1585937421612-70a008356fbe", "photo-1504674900247-0877df9cc836", "photo-1517244683847-7456b63c5969"],
-  shopping: ["photo-1555529669-e69e7aa0ba9a", "photo-1528360983277-13d401cdc186"],
-  entertainment: ["photo-1514525253161-7a46d19cd819"],
-  religious: ["photo-1561361513-2d000a50f0dc", "photo-1524492412937-b28074a5d7da"],
-  activity: ["photo-1565193566173-7a0ee3dbe261", "photo-1474487548417-781cb71495f3"],
-  stay: ["photo-1566073771259-6a8506099945"],
+// Decorative, locally drawn category icons; these never imply a photo of a particular place.
+const categoryIllustrations: Record<Category, string> = {
+  sight: "/illustrations/categories/sight.svg",
+  museum: "/illustrations/categories/museum.svg",
+  nature: "/illustrations/categories/nature.svg",
+  food: "/illustrations/categories/food.svg",
+  shopping: "/illustrations/categories/shopping.svg",
+  entertainment: "/illustrations/categories/entertainment.svg",
+  religious: "/illustrations/categories/religious.svg",
+  activity: "/illustrations/categories/activity.svg",
+  stay: "/illustrations/categories/stay.svg",
 };
-export function placePhoto(category: Category, seed: string) {
-  const list = catPhotos[category] ?? catPhotos.sight;
-  let h = 0; for (const c of seed) h = (h * 31 + c.charCodeAt(0)) | 0;
-  return photo(list[Math.abs(h) % list.length]);
+export function placePhoto(category: Category) {
+  return categoryIllustrations[category] ?? categoryIllustrations.sight;
 }
 export const categoryIcon: Record<string, string> = {
   sight: "photo_camera", museum: "museum", nature: "park", food: "restaurant", shopping: "shopping_bag",

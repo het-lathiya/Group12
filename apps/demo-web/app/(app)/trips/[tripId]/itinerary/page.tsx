@@ -249,7 +249,7 @@ export default function ItineraryPage() {
               <AnimatePresence mode="wait">
                 <motion.div key={selected.id} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 10 }} className="glass absolute inset-x-3 bottom-3 flex items-center gap-3 rounded-xl p-2 shadow-lg sm:right-14">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={placePhoto(selected.place.category, selected.place.id)} alt="" className="h-12 w-12 shrink-0 rounded-lg object-cover" />
+                  <img src={placePhoto(selected.place.category)} alt="" className="h-12 w-12 shrink-0 rounded-lg object-cover" />
                   <div className="min-w-0 flex-1">
                     <p className="text-[10px] font-bold capitalize text-mint">● Day {selected.day} • {selected.place.category}</p>
                     <p className="truncate text-sm font-bold">{selected.place.name}</p>
@@ -265,8 +265,8 @@ export default function ItineraryPage() {
         <PlanChecks data={data} onRegenerate={regenerateDay} busyDay={regen} disabled={busy} onJump={(id) => { if (id) { setSel(id); document.getElementById("stop-" + id)?.scrollIntoView({ behavior: "smooth", block: "center" }); } }} />
       </aside>
 
-      {/* PICKS from the curated places API */}
-      <Picks picks={picks} loading={!trip || places.loading} busy={busy || regen !== null} days={days} onAdd={add} cityName={trip?.destination.name ?? ""} />
+      {/* PICKS from the destination's places API */}
+      <Picks picks={picks} loading={!trip || places.loading} busy={busy || regen !== null} days={days} onAdd={add} cityName={trip?.destination.name ?? ""} live={live} />
       <LiveAttribution attribution={attribution} />
     </div>
   );
@@ -300,7 +300,7 @@ function StopCard({ x, i, color, cur, live, busy, active, expanded, findings, on
         </button>
         <div className="group relative h-40 shrink-0 overflow-hidden rounded-xl sm:h-32 sm:w-44">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={placePhoto(x.place.category, x.place.id)} alt="" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110" />
+          <img src={placePhoto(x.place.category)} alt="" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110" />
           <span className="absolute bottom-2 left-2 grid h-6 w-6 place-items-center rounded-full text-[11px] font-bold text-white" style={{ background: color }}>{i + 1}</span>
           {x.must_visit && <span className="absolute left-2 top-2 rounded-md bg-slate/80 px-1.5 py-0.5 text-[10px] font-bold text-white backdrop-blur">★ Must visit</span>}
           {x.is_locked && <span aria-label="Locked stop" className="glass absolute right-2 top-2 grid h-7 w-7 place-items-center rounded-full text-slate"><Icon name="lock" className="!text-[14px]" aria-hidden="true" /></span>}
@@ -387,7 +387,7 @@ function PlanChecks({ data, onRegenerate, busyDay, disabled, onJump }: { data: I
   );
 }
 
-function Picks({ picks, loading, busy, days, onAdd, cityName }: { picks: Place[]; loading: boolean; busy: boolean; days: Day[]; onAdd: (day: number, p: Place) => void; cityName: string }) {
+function Picks({ picks, loading, busy, days, onAdd, cityName, live }: { picks: Place[]; loading: boolean; busy: boolean; days: Day[]; onAdd: (day: number, p: Place) => void; cityName: string; live: boolean }) {
   const row = useRef<HTMLDivElement>(null);
   const [target, setTarget] = useState(1);
   const activeTarget = days.some((d) => d.day_number === target) ? target : (days[0]?.day_number ?? 1);
@@ -397,7 +397,7 @@ function Picks({ picks, loading, busy, days, onAdd, cityName }: { picks: Place[]
     <section aria-label={`Recommended places in ${cityName || "destination"}`} className="min-w-0 lg:col-span-2">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="label flex items-center gap-1 text-coral-deep"><Icon name="auto_awesome" className="!text-[14px]" aria-hidden="true" />Curated places not in your plan</p>
+          <p className="label flex items-center gap-1 text-coral-deep"><Icon name={live ? "public" : "auto_awesome"} className="!text-[14px]" aria-hidden="true" />{live ? "More places from OpenStreetMap" : "Curated places not in your plan"}</p>
           <h2 className="mt-1 text-xl font-bold">More to see in {cityName}</h2>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -411,14 +411,14 @@ function Picks({ picks, loading, busy, days, onAdd, cityName }: { picks: Place[]
           <motion.button type="button" whileTap={{ scale: 0.9 }} onClick={() => scroll(1)} className="grid h-11 w-11 place-items-center rounded-full border border-line bg-white hover:bg-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral" aria-label="Next"><Icon name="chevron_right" /></motion.button>
         </div>
       </div>
-      <div ref={row} tabIndex={0} aria-label="Curated places carousel" className="no-scrollbar mt-4 flex snap-x gap-4 overflow-x-auto pb-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral">
+      <div ref={row} tabIndex={0} aria-label={`${live ? "OpenStreetMap" : "Curated"} places carousel`} className="no-scrollbar mt-4 flex snap-x gap-4 overflow-x-auto pb-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral">
         {loading && [0, 1, 2, 3].map((i) => <div key={i} className="h-64 w-64 shrink-0 animate-pulse rounded-2xl bg-line/60" />)}
         {picks.map((p, i) => (
           <motion.article key={p.id} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: (i % 4) * 0.06 }}
             whileHover={{ y: -6 }} className="card w-64 shrink-0 snap-start overflow-hidden">
             <div className="group relative h-36 overflow-hidden">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={placePhoto(p.category, p.id)} alt="" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110" />
+              <img src={placePhoto(p.category)} alt="" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110" />
               <span className="absolute left-2 top-2 rounded-md bg-coral-deep px-2 py-0.5 text-[10px] font-bold capitalize text-white">{p.category}</span>
               {p.verification_status === "curated_checked" && <span className="badge-mint absolute right-2 top-2 !bg-white">✓ Curated</span>}
             </div>

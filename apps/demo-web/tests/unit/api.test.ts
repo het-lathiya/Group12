@@ -148,6 +148,6 @@ describe("public configuration and presentation helpers", () => {
     expect(client.fmtDate("2027-01-02", { year: "numeric" })).toBe("2027");
     expect(client.destinationPhoto("Jaipur")).toMatch(/^https:\/\/images\.unsplash\.com\//);
     expect(client.destinationPhoto("Unknown city")).toMatch(/^https:\/\//);
-    expect(client.placePhoto("food", "place-1")).toMatch(/^https:\/\//);
+    expect(client.placePhoto("food")).toBe("/illustrations/categories/food.svg");
   });
 });

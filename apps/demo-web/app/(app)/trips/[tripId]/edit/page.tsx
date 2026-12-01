@@ -98,7 +98,7 @@ export default function Edit() {
                     <button type="button" onClick={() => run(x.id + "dn", (rev) => api.moveItem(x.id, { plan_revision: rev, position: i + 2, day_number: day.day_number }), "Moved down")} disabled={i === day.items.length - 1 || busy !== null || x.is_locked} className="grid h-11 w-11 place-items-center rounded-lg text-slate-600 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-deep disabled:opacity-30 sm:h-7 sm:w-7" aria-label={`Move ${x.place.name} down`}><Icon name="keyboard_arrow_down" aria-hidden="true" /></button>
                   </div>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={placePhoto(x.place.category, x.place.id)} alt="" className="h-12 w-12 shrink-0 rounded-lg object-cover" />
+                  <img src={placePhoto(x.place.category)} alt="" className="h-12 w-12 shrink-0 rounded-lg object-cover" />
                   <div className="min-w-[140px] flex-1">
                     <p className="truncate text-sm font-semibold">{x.place.name}</p>
                     <p className="text-xs capitalize text-slate-600">{fmtTime(x.start_time)}–{fmtTime(x.end_time)} • {x.place.category} • {x.duration_min} min</p>

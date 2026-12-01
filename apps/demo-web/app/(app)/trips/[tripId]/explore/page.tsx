@@ -166,7 +166,7 @@ export default function Explore() {
                   tabIndex={0} aria-current={isSelected ? "true" : undefined} onClick={() => setSel(p)} onKeyDown={(e) => { if ((e.key === "Enter" || e.key === " ") && e.target === e.currentTarget) { e.preventDefault(); setSel(p); } }} whileHover={{ y: -4 }} className={`card cursor-pointer overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-deep focus-visible:ring-offset-2 ${isSelected ? "ring-2 ring-coral/40" : ""}`}>
                   <div className="group relative h-36 overflow-hidden">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={placePhoto(p.category, p.id)} alt="" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110" />
+                    <img src={placePhoto(p.category)} alt="" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110" />
                     <motion.button type="button" whileTap={{ scale: 1.4 }} onClick={(e) => { e.stopPropagation(); toggle(p); }} className="glass absolute right-2 top-2 grid h-11 w-11 place-items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-deep focus-visible:ring-offset-2 sm:h-9 sm:w-9" aria-label={`Save ${p.name}`} aria-pressed={isSaved}>
                       <Icon name="bookmark" fill={isSaved} className={`!text-[18px] sm:!text-[16px] ${isSaved ? "text-coral-deep" : "text-slate-700"}`} aria-hidden="true" />
                     </motion.button>

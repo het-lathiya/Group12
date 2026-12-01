@@ -33,6 +33,7 @@ export function AppNav() {
   const path = usePathname();
   const { user, signOut } = useSession();
   const { profile } = useProfile();
+  const environmentLabel = process.env.NEXT_PUBLIC_ENV_LABEL?.trim();
   const [menu, setMenu] = useState(false);
   const [mobileMenu, setMobileMenu] = useState(false);
   const headerRef = useRef<HTMLElement>(null);
@@ -78,10 +79,10 @@ export function AppNav() {
             );
           })}
         </nav>
-        <span className="ml-auto hidden items-center gap-1.5 rounded-full bg-mint-wash px-3 py-1 text-[11px] font-bold text-mint sm:inline-flex">
-          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-mint" />Live • staging API
-        </span>
-        <div className="ml-auto flex items-center gap-2 sm:ml-0">
+        {environmentLabel && <span className="ml-auto hidden items-center gap-1.5 rounded-full bg-mint-wash px-3 py-1 text-[11px] font-bold text-mint sm:inline-flex">
+          <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-mint" />{environmentLabel}
+        </span>}
+        <div className={`ml-auto flex items-center gap-2 ${environmentLabel ? "sm:ml-0" : ""}`}>
           <div ref={menuRef} className="relative">
             <button
               type="button"
