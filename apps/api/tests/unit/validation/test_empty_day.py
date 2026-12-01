@@ -1,14 +1,20 @@
 """D-F1: a trip day with no item is an error that gets the one repair call, and a plan that still
 leaves a day empty is saved with a visible "Day N has no activities" finding, never silently."""
 
+import json
 from datetime import date
+from pathlib import Path
 from typing import Any
 
+import httpx
 import pytest
 from fixtures.ai import FORT, MARKET, THALI, sample_request
+from fixtures.groq import Calls, completion
 from fixtures.pipeline import Journal
 
+from app.ai.providers.gemini import GeminiProvider
 from app.ai.providers.mock import MockProvider
+from app.core.config import Settings
 from app.generation.schedule import PlannedDay, PlannedItem
 from app.schemas.ai import GenerationRequest, ItineraryOutput
 from app.validation import rules
@@ -126,3 +132,50 @@ def test_a_complete_plan_has_no_empty_day_finding(monkeypatch: pytest.MonkeyPatc
 
     assert len(provider.calls) == 1
     assert empty_day_findings(journal.findings) == []
+
+
+@pytest.mark.parametrize("provider_name", ["GEMINI", "GROQ"])
+@pytest.mark.parametrize("case", ["complete", "repaired", "unresolved"])
+def test_each_provider_checks_day_coverage_with_one_bounded_repair(
+    monkeypatch: pytest.MonkeyPatch, provider_name: str, case: str
+) -> None:
+    complete = output((1, [FORT, THALI]), (2, [MARKET]))
+    missing = output((1, [FORT, THALI]))
+    answers = (
+        [complete] if case == "complete" else [missing, complete if case == "repaired" else missing]
+    )
+    responses = []
+    for answer in answers:
+        if provider_name == "GEMINI":
+            path = (
+                Path(__file__).resolve().parents[2] / "fixtures/provider_recordings/gemini/ok.json"
+            )
+            recording = json.loads(path.read_text())
+            recording["body"]["steps"][0]["content"][0]["text"] = answer.model_dump_json()
+            body = recording["body"]
+        else:
+            body = completion(answer.model_dump_json())
+        responses.append(httpx.Response(200, json=body))
+    calls = Calls(*responses)
+    provider = (
+        GeminiProvider(
+            Settings(gemini_api_key="unit-test-key-not-real", gemini_model_id="gemini-primary"),
+            http_client=httpx.AsyncClient(transport=httpx.MockTransport(calls)),
+            clock=lambda: calls.now,
+            sleep=calls.sleep,
+        )
+        if provider_name == "GEMINI"
+        else calls.provider()
+    )
+    journal = Journal(monkeypatch, sample_request())
+
+    journal.run(provider)
+
+    assert len(calls.requests) == (1 if case == "complete" else 2)
+    assert journal.completed["repair_attempts"] == (0 if case == "complete" else 1)
+    assert journal.completed["outcome"] == ("model" if case == "complete" else "model_repaired")
+    assert [f.message for f in empty_day_findings(journal.findings)] == (
+        ["Day 2 has no activities."] if case == "unresolved" else []
+    )
+    if case != "complete":
+        assert "Day 2 has no activities." in calls.requests[1].content.decode()

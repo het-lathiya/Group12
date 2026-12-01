@@ -97,7 +97,7 @@ class ValidationContext:
     cost_inputs: engine.CostInputs | None = None
     # BF-04 substitutions only; known SAMPLE prices labelled estimate are not category estimates.
     category_estimate_refs: frozenset[str] = frozenset()
-    # The days that must hold an item (D-F1); generation sets them, edits leave it empty.
+    # Days that must hold an item (D-F1): the whole saved trip or just the generation scope.
     required_days: frozenset[int] = frozenset()
 
     @property
