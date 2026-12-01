@@ -34,6 +34,19 @@ function strength(p: string) {
 const sLabel = ["Too short", "Weak", "Okay", "Good", "Strong"];
 const sColor = ["#e2e8f0", "#ff5a36", "#f59e0b", "#22c55e", "#059669"];
 
+/** Input wrapper with a consistent, vertically centered leading icon slot matching `pl-11`. */
+function AuthInputField({ icon, right, children }: { icon: string; right?: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <div className="relative mt-1.5">
+      <span className="pointer-events-none absolute inset-y-0 left-0 flex w-11 items-center justify-center overflow-hidden text-muted">
+        <Icon name={icon} />
+      </span>
+      {children}
+      {right}
+    </div>
+  );
+}
+
 export function AuthPage({ mode }: { mode: "in" | "up" }) {
   const configError = supabaseConfigError();
   if (configError) return <ConfigErrorScreen message={configError} />;
@@ -149,10 +162,10 @@ function AuthForm({ mode }: { mode: "in" | "up" }) {
 
       <div className="relative flex flex-col px-6 py-6 md:px-12">
         <Logo />
-        <motion.div key={mode} initial="hidden" animate="show" transition={{ staggerChildren: 0.07, delayChildren: 0.1 }} className="mx-auto my-auto w-full max-w-sm py-12">
+        <motion.div key={mode} initial="hidden" animate="show" transition={{ staggerChildren: 0.07, delayChildren: 0.1 }} className="mx-auto w-full max-w-sm pt-10 pb-8 lg:pt-20 lg:pb-12">
           <motion.div variants={item} className="mb-6 inline-flex rounded-full bg-sky p-1 text-xs font-semibold">
             {[["in", "Sign in", "/sign-in"], ["up", "Sign up", "/sign-up"]].map(([m, l, h]) => (
-              <Link key={m} href={h + "/"} className={`relative rounded-full px-4 py-1.5 ${mode === m ? "text-white" : "text-muted"}`}>
+              <Link key={m} href={h + "/"} className={`relative flex min-h-[44px] items-center rounded-full px-4 py-1.5 sm:min-h-0 ${mode === m ? "text-white" : "text-muted"}`}>
                 {mode === m && <motion.span layoutId="authtab" className="absolute inset-0 rounded-full bg-slate" />}
                 <span className="relative">{l}</span>
               </Link>
@@ -168,34 +181,42 @@ function AuthForm({ mode }: { mode: "in" | "up" }) {
             onAnimationComplete={() => shaking && setShaking(false)} transition={{ duration: 0.4 }} className="mt-8 space-y-4">
             {up && (
               <motion.label variants={item} className="block"><span className="label text-muted">Full name</span>
-                <div className="relative mt-1.5"><Icon name="person" className="absolute left-3.5 top-3.5 text-muted" /><input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} className="input pl-11" placeholder="Your name" /></div>
+                <AuthInputField icon="person">
+                  <input name="name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} maxLength={60} className="input pl-11" placeholder="Your name" />
+                </AuthInputField>
               </motion.label>
             )}
             <motion.label variants={item} className="block"><span className="label text-muted">Email</span>
-              <div className="relative mt-1.5">
-                <Icon name="mail" className="absolute left-3.5 top-3.5 text-muted" />
-                <input value={email} onChange={(e) => { setEmail(e.target.value); if (magic) setMagic(false); }} type="email" className="input pl-11 pr-10" placeholder="you@example.com" />
-                <AnimatePresence>{emailOk && (
-                  <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }} className="absolute right-3 top-3.5 text-mint"><Icon name="check_circle" fill /></motion.span>
-                )}</AnimatePresence>
-              </div>
+              <AuthInputField
+                icon="mail"
+                right={
+                  <AnimatePresence>{emailOk && (
+                    <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }} className="pointer-events-none absolute inset-y-0 right-0 flex w-10 items-center justify-center text-mint"><Icon name="check_circle" fill /></motion.span>
+                  )}</AnimatePresence>
+                }
+              >
+                <input name="email" type="email" autoComplete="email" value={email} onChange={(e) => { setEmail(e.target.value); if (magic) setMagic(false); }} className="input pl-11 pr-10" placeholder="you@example.com" />
+              </AuthInputField>
             </motion.label>
             <motion.div variants={item} className="block">
-              <div className="flex justify-between">
+              <div className="flex items-center justify-between">
                 <label htmlFor="auth-password" className="label text-muted">Password</label>
                 {!up && (
-                  <button type="button" disabled={resetBusy} onClick={sendReset} className="text-xs font-semibold text-coral hover:underline disabled:opacity-50">
+                  <button type="button" disabled={resetBusy} onClick={sendReset} className="min-h-[44px] px-1 text-xs font-semibold text-coral hover:underline disabled:opacity-50 sm:min-h-0">
                     {resetBusy ? "Sending…" : "Forgot?"}
                   </button>
                 )}
               </div>
-              <div className="relative mt-1.5">
-                <Icon name="lock" className="absolute left-3.5 top-3.5 text-muted" />
-                <input id="auth-password" value={pw} onChange={(e) => setPw(e.target.value)} type={show ? "text" : "password"} className="input pl-11 pr-11" placeholder="At least 8 characters" />
-                <button type="button" onClick={() => setShow((x) => !x)} className="absolute right-3 top-3 text-muted hover:text-slate" aria-label={show ? "Hide password" : "Show password"}>
-                  <AnimatePresence mode="wait" initial={false}><motion.span key={String(show)} initial={{ rotate: -90, opacity: 0 }} animate={{ rotate: 0, opacity: 1 }} exit={{ rotate: 90, opacity: 0 }} className="block"><Icon name={show ? "visibility_off" : "visibility"} /></motion.span></AnimatePresence>
-                </button>
-              </div>
+              <AuthInputField
+                icon="lock"
+                right={
+                  <button type="button" onClick={() => setShow((x) => !x)} className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-muted hover:text-slate" aria-label={show ? "Hide password" : "Show password"}>
+                    <AnimatePresence mode="wait" initial={false}><motion.span key={String(show)} initial={{ rotate: -90, opacity: 0 }} animate={{ rotate: 0, opacity: 1 }} exit={{ rotate: 90, opacity: 0 }} className="block"><Icon name={show ? "visibility_off" : "visibility"} /></motion.span></AnimatePresence>
+                  </button>
+                }
+              >
+                <input id="auth-password" name="password" autoComplete={up ? "new-password" : "current-password"} value={pw} onChange={(e) => setPw(e.target.value)} type={show ? "text" : "password"} className="input pl-11 pr-11" placeholder="At least 8 characters" />
+              </AuthInputField>
               <AnimatePresence>
                 {up && pw && (
                   <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
@@ -210,7 +231,7 @@ function AuthForm({ mode }: { mode: "in" | "up" }) {
 
             <AnimatePresence>
               {(err || info) && (
-                <motion.p initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }}
+                <motion.p role={err ? "alert" : "status"} initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }}
                   className={`flex items-start gap-2 rounded-xl p-3 text-[13px] ${err ? "bg-coral-wash text-coral-deep" : "bg-mint-wash text-mint"}`}>
                   <Icon name={err ? "error" : "mark_email_read"} className="!text-[16px]" />{err ?? info}
                 </motion.p>
@@ -237,7 +258,7 @@ function AuthForm({ mode }: { mode: "in" | "up" }) {
 
           <motion.div variants={item} className="my-6 flex items-center gap-3 text-xs text-muted"><span className="h-px flex-1 bg-line" />or<span className="h-px flex-1 bg-line" /></motion.div>
           <motion.button type="button" variants={item} whileHover={{ y: magicBusy ? 0 : -2 }} whileTap={{ scale: 0.98 }} disabled={magicBusy || loading || done} onClick={sendMagic}
-            className="flex w-full items-center justify-center gap-2 rounded-xl border border-line bg-white py-3 text-sm font-semibold hover:bg-canvas disabled:opacity-60">
+            className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-line bg-white py-3 text-sm font-semibold hover:bg-canvas disabled:opacity-60">
             <AnimatePresence mode="wait" initial={false}>
               {magicBusy ? (
                 <motion.span key="b" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex items-center gap-2 text-muted">Sending magic link…</motion.span>

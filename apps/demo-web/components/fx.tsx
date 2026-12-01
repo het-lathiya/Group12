@@ -4,9 +4,10 @@ import { AnimatePresence, motion, useInView, useMotionValue, useReducedMotion, u
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 
 /* ---------- Reveal on scroll ---------- */
-export function Reveal({ children, delay = 0, y = 24, className = "" }: { children: React.ReactNode; delay?: number; y?: number; className?: string }) {
+export function Reveal({ children, delay = 0, y = 24, className = "", immediate = false }: { children: React.ReactNode; delay?: number; y?: number; className?: string; immediate?: boolean }) {
   return (
-    <motion.div className={className} initial={{ opacity: 0, y }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: "-60px" }}
+    <motion.div className={className} initial={{ opacity: 0, y }}
+      {...(immediate ? { animate: { opacity: 1, y: 0 } } : { whileInView: { opacity: 1, y: 0 }, viewport: { once: true, margin: "-60px" } })}
       transition={{ duration: 0.55, delay, ease: [0.22, 1, 0.36, 1] }}>
       {children}
     </motion.div>
@@ -14,13 +15,14 @@ export function Reveal({ children, delay = 0, y = 24, className = "" }: { childr
 }
 
 /* ---------- Animated number ---------- */
-export function CountUp({ to, prefix = "", suffix = "", duration = 1.2, format = true }: { to: number; prefix?: string; suffix?: string; duration?: number; format?: boolean }) {
+export function CountUp({ to, prefix = "", suffix = "", duration = 1.2, format = true, immediate = false }: { to: number; prefix?: string; suffix?: string; duration?: number; format?: boolean; immediate?: boolean }) {
   const ref = useRef<HTMLSpanElement>(null);
   const inView = useInView(ref, { once: true });
+  const active = immediate || inView;
   const [v, setV] = useState(0);
   const from = useRef(0);
   useEffect(() => {
-    if (!inView) return;
+    if (!active) return;
     const start = performance.now(); const a = from.current;
     let raf = 0;
     const tick = (t: number) => {
@@ -31,7 +33,7 @@ export function CountUp({ to, prefix = "", suffix = "", duration = 1.2, format =
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [to, inView, duration]);
+  }, [to, active, duration]);
   const n = Math.round(v);
   return <span ref={ref}>{prefix}{format ? n.toLocaleString("en-IN") : n}{suffix}</span>;
 }

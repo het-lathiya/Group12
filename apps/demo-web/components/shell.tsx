@@ -33,9 +33,17 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
 
   return (
     <ProfileCtx.Provider value={{ profile: me.data, setProfile: me.setData, reloadProfile: me.reload }}>
-      <AppNav />
-      {children}
-      <Footer />
+      <div className="flex min-h-screen flex-col">
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-coral-deep focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white focus:shadow-lg focus:outline-none focus:ring-2 focus:ring-white"
+        >
+          Skip to content
+        </a>
+        <AppNav />
+        <div className="flex-1">{children}</div>
+        <Footer />
+      </div>
     </ProfileCtx.Provider>
   );
 }
@@ -50,9 +58,9 @@ export function TripShell({ children }: { children: React.ReactNode }) {
   return (
     <Ctx.Provider value={{ tripId, trip, reloadTrip: reload }}>
       {tripId ? <TripHeader trip={trip} tripId={tripId} /> : null}
-      <div className="mx-auto max-w-[1440px] px-4 py-6 md:px-6">
+      <main id="main-content" className="mx-auto max-w-[1440px] px-4 py-6 md:px-6">
         {error ? <ErrorBox error={error} onRetry={reload} /> : tripId ? children : <FullPageSpinner />}
-      </div>
+      </main>
     </Ctx.Provider>
   );
 }

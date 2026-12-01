@@ -19,10 +19,10 @@ export function LoadingCards({ n = 3, h = "h-40" }: { n?: number; h?: string }) 
 
 export function ErrorBox({ error, onRetry }: { error: Error; onRetry?: () => void }) {
   return (
-    <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="card flex flex-wrap items-center gap-4 border-coral/30 p-5">
+    <motion.div role="alert" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="card flex flex-wrap items-center gap-4 border-coral/30 p-5">
       <span className="grid h-10 w-10 place-items-center rounded-xl bg-coral-wash text-coral"><Icon name="error" /></span>
       <div className="flex-1"><p className="font-semibold">Couldn&apos;t load this</p><p className="text-sm text-body">{formatApiError(error)}</p></div>
-      {onRetry && <button onClick={onRetry} className="btn-soft"><Icon name="refresh" className="!text-[16px]" />Try again</button>}
+      {onRetry && <button type="button" onClick={onRetry} className="btn-soft min-h-[44px]"><Icon name="refresh" className="!text-[16px]" />Try again</button>}
     </motion.div>
   );
 }

@@ -18,12 +18,14 @@ export default function Profile() {
   const me = useLoad(() => api.me(), []);
   const [draft, setDraft] = useState<ProfileDraft | null>(null);
   const [saving, setSaving] = useState(false);
+  const [countryError, setCountryError] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [pwSaving, setPwSaving] = useState(false);
 
-  if (me.error) return <main className="mx-auto max-w-3xl px-4 py-8"><ErrorBox error={me.error} onRetry={me.reload} /></main>;
-  if (!me.data) return <main className="mx-auto max-w-3xl px-4 py-8"><LoadingCards n={2} h="h-40" /></main>;
+  if (me.error) return <main id="main-content" className="mx-auto max-w-3xl px-4 py-8 md:px-6"><h1 className="sr-only">Profile</h1><ErrorBox error={me.error} onRetry={me.reload} /></main>;
+  if (!me.data) return <main id="main-content" className="mx-auto max-w-3xl px-4 py-8 md:px-6"><h1 className="sr-only">Profile</h1><div role="status" aria-label="Loading profile"><LoadingCards n={2} h="h-40" /></div></main>;
 
   const name = draft ? draft.name : (me.data.display_name ?? "");
   const country = draft ? draft.country : (me.data.home_country ?? "");
@@ -32,14 +34,28 @@ export default function Profile() {
 
   const initials = (name || me.data.email || "?").slice(0, 2).toUpperCase();
 
+  const validateCountry = (val: string): boolean => {
+    const clean = val.trim().toUpperCase();
+    if (clean && !/^[A-Z]{2}$/.test(clean)) {
+      setCountryError("Home country must be a 2-letter ISO code (e.g. IN, US).");
+      return false;
+    }
+    setCountryError(null);
+    return true;
+  };
+
   const save = async () => {
+    setSaveError(null);
     const cleanName = name.trim();
     const cleanCountry = country.trim().toUpperCase();
     if (cleanName.length > 60) {
-      toast({ text: "Display name must be at most 60 characters.", icon: "error" });
+      const msg = "Display name must be at most 60 characters.";
+      setSaveError(msg);
+      toast({ text: msg, icon: "error" });
       return;
     }
-    if (cleanCountry && !/^[A-Z]{2}$/.test(cleanCountry)) {
+    if (!validateCountry(cleanCountry)) {
+      document.getElementById("home_country")?.focus();
       toast({ text: "Home country must be a 2-letter ISO code (e.g. IN, US).", icon: "error" });
       return;
     }
@@ -55,7 +71,9 @@ export default function Profile() {
       setDraft(null);
       toast({ text: "Profile saved", icon: "check_circle" });
     } catch (e) {
-      toast({ text: formatApiError(e), icon: "error" });
+      const msg = formatApiError(e);
+      setSaveError(msg);
+      toast({ text: msg, icon: "error" });
     } finally {
       setSaving(false);
     }
@@ -85,47 +103,70 @@ export default function Profile() {
   };
 
   return (
-    <main className="mx-auto max-w-3xl px-4 py-8 md:px-6">
-      <p className="label text-coral">Account</p>
+    <main id="main-content" className="mx-auto max-w-3xl px-4 py-8 md:px-6">
+      <p className="label text-coral-deep">Account</p>
       <h1 className="mt-1 text-[32px] font-extrabold tracking-tight">Profile</h1>
 
-      <motion.section initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="card mt-6 flex items-center gap-5 p-6">
-        <motion.span whileHover={{ rotate: 8, scale: 1.05 }} className="grid h-16 w-16 place-items-center rounded-full bg-slate text-xl font-bold text-white">{initials}</motion.span>
-        <div className="flex-1"><p className="text-lg font-bold">{me.data.display_name ?? "No name yet"}</p><p className="text-sm text-muted">{me.data.email}</p></div>
-        {me.data.ai_notice_ack_at && <span className="badge-mint"><Icon name="verified" className="!text-[13px]" />AI notice accepted</span>}
+      <motion.section initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="card mt-6 flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:gap-5 md:p-6">
+        <div className="flex min-w-0 flex-1 items-center gap-4 sm:gap-5">
+          <motion.span whileHover={{ rotate: 8, scale: 1.05 }} aria-hidden="true" className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-slate text-xl font-bold text-white">{initials}</motion.span>
+          <div className="min-w-0 flex-1"><p className="truncate text-lg font-bold text-slate">{me.data.display_name ?? "No name yet"}</p><p className="truncate text-sm text-muted" title={me.data.email ?? undefined}>{me.data.email}</p></div>
+        </div>
+        {me.data.ai_notice_ack_at && <span className="badge-mint ml-20 shrink-0 self-start sm:ml-0 sm:self-auto"><Icon name="verified" className="!text-[13px]" />AI notice accepted</span>}
       </motion.section>
 
-      <motion.form initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.08 }} onSubmit={(e) => { e.preventDefault(); save(); }} className="card mt-5 space-y-5 p-6">
-        <h2 className="text-lg font-semibold">Details</h2>
+      <motion.form noValidate aria-labelledby="details-heading" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.08 }} onSubmit={(e) => { e.preventDefault(); save(); }} className="card mt-5 space-y-5 p-5 md:p-6">
+        <h2 id="details-heading" className="text-lg font-semibold">Details</h2>
+        {saveError && (
+          <div role="alert" className="flex items-center gap-2 rounded-xl border border-coral/20 bg-coral-wash px-4 py-3 text-sm font-medium text-coral-deep">
+            <Icon name="error" className="!text-[18px] shrink-0" />
+            <span>{saveError}</span>
+          </div>
+        )}
         <div className="grid gap-4 sm:grid-cols-2">
-          <label><span className="label text-muted">Display name</span><input value={name} onChange={(e) => update({ name: e.target.value })} className="input mt-1.5" maxLength={60} /></label>
-          <label><span className="label text-muted">Home country (2 letters)</span><input value={country} onChange={(e) => update({ country: e.target.value })} className="input mt-1.5 uppercase" maxLength={2} placeholder="IN" /></label>
-          <label><span className="label text-muted">Preferred currency</span>
-            <select value={currency} onChange={(e) => update({ currency: e.target.value })} className="input mt-1.5"><option value="INR">INR ₹</option><option value="USD">USD $</option><option value="EUR">EUR €</option><option value="GBP">GBP £</option></select></label>
+          <div>
+            <label htmlFor="display_name" className="label text-muted">Display name</label>
+            <input id="display_name" name="name" autoComplete="name" value={name} onChange={(e) => { update({ name: e.target.value }); if (saveError) setSaveError(null); }} className="input mt-1.5" maxLength={60} />
+          </div>
+          <div>
+            <label htmlFor="home_country" className="label text-muted">Home country (2 letters)</label>
+            <input id="home_country" name="country" autoComplete="country-name" value={country} onChange={(e) => { update({ country: e.target.value }); if (countryError) validateCountry(e.target.value); if (saveError) setSaveError(null); }} onBlur={() => validateCountry(country)} aria-invalid={Boolean(countryError)} aria-describedby={countryError ? "country-error" : undefined} className={`input mt-1.5 uppercase ${countryError ? "!border-coral-deep focus:!border-coral-deep focus:!shadow-[0_0_0_3px_rgba(181,38,3,0.18)]" : ""}`} maxLength={2} placeholder="IN" />
+            {countryError && <p id="country-error" role="alert" className="mt-1 text-xs font-semibold text-coral-deep">{countryError}</p>}
+          </div>
+          <div>
+            <label htmlFor="preferred_currency" className="label text-muted">Preferred currency</label>
+            <select id="preferred_currency" name="currency" autoComplete="transaction-currency" value={currency} onChange={(e) => { update({ currency: e.target.value }); if (saveError) setSaveError(null); }} className="input mt-1.5"><option value="INR">INR ₹</option><option value="USD">USD $</option><option value="EUR">EUR €</option><option value="GBP">GBP £</option></select>
+          </div>
         </div>
         <div className="flex justify-end gap-2 border-t border-hair pt-5">
-          <button type="button" onClick={() => setDraft(null)} disabled={!draft || saving} className="btn-soft disabled:opacity-50">Reset</button>
-          <motion.button whileTap={{ scale: 0.96 }} disabled={saving} className="btn-primary disabled:opacity-60">{saving ? "Saving…" : "Save changes"}</motion.button>
+          <button type="button" onClick={() => { setDraft(null); setCountryError(null); setSaveError(null); }} disabled={!draft || saving} className="btn-soft min-h-[44px] min-w-[44px] disabled:opacity-50">Reset</button>
+          <motion.button type="submit" whileTap={{ scale: 0.96 }} disabled={saving} className="btn-primary min-h-[44px] min-w-[44px] disabled:opacity-60">{saving ? "Saving…" : "Save changes"}</motion.button>
         </div>
       </motion.form>
 
-      <form onSubmit={(e) => { e.preventDefault(); updatePassword(); }} className="card mt-5 space-y-5 p-6">
+      <form aria-labelledby="password-heading" onSubmit={(e) => { e.preventDefault(); updatePassword(); }} className="card mt-5 space-y-5 p-5 md:p-6">
         <div>
-          <h2 className="text-lg font-semibold">Password</h2>
+          <h2 id="password-heading" className="text-lg font-semibold">Password</h2>
           <p className="text-xs text-muted">Update your password or complete a password reset link.</p>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
-          <label><span className="label text-muted">New password</span><input type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} minLength={8} placeholder="At least 8 characters" className="input mt-1.5" /></label>
-          <label><span className="label text-muted">Confirm password</span><input type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} minLength={8} placeholder="Repeat new password" className="input mt-1.5" /></label>
+          <div>
+            <label htmlFor="new_password" className="label text-muted">New password</label>
+            <input id="new_password" name="new-password" type="password" autoComplete="new-password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} minLength={8} placeholder="At least 8 characters" className="input mt-1.5" />
+          </div>
+          <div>
+            <label htmlFor="confirm_password" className="label text-muted">Confirm password</label>
+            <input id="confirm_password" name="confirm-password" type="password" autoComplete="new-password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} minLength={8} placeholder="Repeat new password" className="input mt-1.5" />
+          </div>
         </div>
         <div className="flex justify-end border-t border-hair pt-5">
-          <motion.button whileTap={{ scale: 0.96 }} disabled={pwSaving || !newPassword} className="btn-dark disabled:opacity-50">{pwSaving ? "Updating…" : "Update password"}</motion.button>
+          <motion.button type="submit" whileTap={{ scale: 0.96 }} disabled={pwSaving || !newPassword} className="btn-dark min-h-[44px] disabled:opacity-50">{pwSaving ? "Updating…" : "Update password"}</motion.button>
         </div>
       </form>
 
-      <section className="card mt-5 flex items-center justify-between p-6">
-        <div><p className="font-semibold">Sign out</p><p className="text-sm text-muted">You can sign back in anytime.</p></div>
-        <button onClick={signOut} className="btn-soft"><Icon name="logout" className="!text-[16px]" />Sign out</button>
+      <section aria-labelledby="sign-out-heading" className="card mt-5 flex flex-wrap items-center justify-between gap-4 p-5 md:p-6">
+        <div className="min-w-0 flex-1"><h2 id="sign-out-heading" className="text-base font-semibold text-slate">Sign out</h2><p className="text-sm text-muted">You can sign back in anytime.</p></div>
+        <button type="button" onClick={signOut} className="btn-soft min-h-[44px] shrink-0"><Icon name="logout" className="!text-[16px]" />Sign out</button>
       </section>
     </main>
   );

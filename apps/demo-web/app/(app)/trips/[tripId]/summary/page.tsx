@@ -20,7 +20,7 @@ export default function Summary() {
   const s = useLoad(() => api.summary(tripId), [tripId]);
 
   if (s.error) return (s.error as ApiError).code === "NOT_FOUND" ? <Empty icon="summarize" title="Nothing to summarise yet" text="Generate an itinerary first." /> : <ErrorBox error={s.error} onRetry={s.reload} />;
-  if (!s.data) return <LoadingCards n={3} h="h-56" />;
+  if (!s.data) return <div role="status" aria-label="Loading trip summary"><LoadingCards n={3} h="h-56" /></div>;
   const { trip, days, costs, unresolved_findings } = s.data;
   const stops = days.reduce((n, d) => n + d.items.length, 0);
   const km = days.flatMap((d) => d.items).reduce((t, x) => t + (x.travel_from_previous?.distance_m ?? 0), 0) / 1000;
@@ -47,36 +47,36 @@ export default function Summary() {
       <motion.div initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} className="relative h-56 overflow-hidden rounded-2xl md:h-72">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={destinationPhoto(trip.destination.name)} alt="" className="h-full w-full object-cover" />
-        <div className="absolute inset-0 bg-gradient-to-t from-slate/80 to-transparent" />
-        <div className="absolute bottom-5 left-6 right-6 text-white">
+        <div className="absolute inset-0 bg-gradient-to-t from-slate/85 via-slate/35 to-transparent" />
+        <div className="absolute bottom-5 left-5 right-5 text-white sm:left-6 sm:right-6">
           <span className={unresolved_findings.length ? "rounded-full bg-amber-400 px-2 py-0.5 text-[11px] font-bold text-slate" : "badge-mint"}>{unresolved_findings.length ? `${unresolved_findings.length} things to check` : "Ready to go"}</span>
           <h2 className="mt-2 text-2xl font-extrabold md:text-3xl">{trip.title}</h2>
-          <p className="text-sm opacity-90">{trip.destination.name} • {fmtDate(trip.start_date, { month: "short", day: "numeric" })} – {fmtDate(trip.end_date, { month: "short", day: "numeric", year: "numeric" })} • {trip.adults + trip.children} travellers</p>
+          <p className="text-sm text-white/95">{trip.destination.name} • {fmtDate(trip.start_date, { month: "short", day: "numeric" })} – {fmtDate(trip.end_date, { month: "short", day: "numeric", year: "numeric" })} • {trip.adults + trip.children} travellers</p>
         </div>
       </motion.div>
 
-      <div className="grid gap-4 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {[["calendar_month", "Days", <CountUp key="d" to={days.length} />], ["place", "Stops", <CountUp key="s" to={stops} />], ["payments", "Planning total", money(costs.planning_total, costs.currency)], ["route", "Travel", `${km.toFixed(1)} km`]].map(([i, l, v]) => (
-          <div key={l as string} className="card print-keep p-4"><Icon name={i as string} className="text-coral" /><p className="mt-2 text-xl font-extrabold">{v}</p><p className="text-xs text-muted">{l}</p></div>
+          <div key={l as string} className="card print-keep p-4"><Icon name={i as string} className="text-coral-deep" aria-hidden="true" /><p className="mt-2 text-xl font-extrabold">{v}</p><p className="text-xs text-slate-600">{l}</p></div>
         ))}
       </div>
 
-      <section className="card p-6">
+      <section aria-label="Trip itinerary at a glance" className="card p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="font-semibold">At a glance</h3>
           <div className="no-print flex flex-wrap gap-2">
-            <button onClick={duplicate} disabled={duplicating} className="btn-soft !text-xs disabled:opacity-50"><Icon name="content_copy" className="!text-[15px]" />{duplicating ? "Duplicating…" : "Duplicate trip"}</button>
-            <button onClick={() => window.print()} className="btn-soft !text-xs"><Icon name="print" className="!text-[15px]" />Print</button>
-            <button onClick={share} className="btn-primary !text-xs"><Icon name="ios_share" className="!text-[15px]" />Copy plan</button>
+            <button type="button" onClick={duplicate} disabled={duplicating} className="btn-soft min-h-[44px] !text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-deep focus-visible:ring-offset-2 disabled:opacity-50 sm:min-h-[36px]"><Icon name="content_copy" className="!text-[15px]" aria-hidden="true" />{duplicating ? "Duplicating…" : "Duplicate trip"}</button>
+            <button type="button" onClick={() => window.print()} className="btn-soft min-h-[44px] !text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-deep focus-visible:ring-offset-2 sm:min-h-[36px]"><Icon name="print" className="!text-[15px]" aria-hidden="true" />Print</button>
+            <button type="button" onClick={share} className="btn-primary min-h-[44px] !text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-deep focus-visible:ring-offset-2 sm:min-h-[36px]"><Icon name="ios_share" className="!text-[15px]" aria-hidden="true" />Copy plan</button>
           </div>
         </div>
         <div className="mt-5 space-y-6">
           {days.map((d) => (
-            <div key={d.day_number} className="print-keep flex gap-4">
-              <span className="h-fit rounded-lg bg-slate px-2.5 py-1 text-xs font-bold text-white">Day {d.day_number}</span>
-              <div className="flex-1">
+            <div key={d.day_number} className="print-keep flex gap-3 sm:gap-4">
+              <span className="h-fit shrink-0 rounded-lg bg-slate px-2.5 py-1 text-xs font-bold text-white">Day {d.day_number}</span>
+              <div className="min-w-0 flex-1">
                 <p className="font-semibold">{d.theme ?? fmtDate(d.date)}</p>
-                <p className="text-xs text-muted">{fmtDate(d.date)} • {money(d.day_cost.max, d.day_cost.currency)} max</p>
+                <p className="text-xs text-slate-600">{fmtDate(d.date)} • {money(d.day_cost.max, d.day_cost.currency)} max</p>
                 <ol className="mt-2 space-y-1">
                   {d.items.map((x) => <li key={x.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-body"><span className="w-20 shrink-0 text-xs font-semibold text-coral-deep">{fmtTime(x.start_time)}</span>{x.place.name}{live && <SourceBadge live />}{live && (!x.cost || x.cost.label === "unavailable") && <PriceUnknown />}</li>)}
                 </ol>
@@ -87,10 +87,10 @@ export default function Summary() {
       </section>
 
       {unresolved_findings.length > 0 && (
-        <section className="card p-6">
+        <section aria-label="Before you go" className="card p-5 sm:p-6">
           <h3 className="font-semibold">Before you go</h3>
           <ul className="mt-3 space-y-2 text-sm text-body">
-            {unresolved_findings.map((f) => <li key={f.id} className="flex items-start gap-2"><Icon name={f.severity === "error" ? "error" : "warning"} className={f.severity === "error" ? "text-coral" : "text-amber-500"} />{f.day_number ? <b>Day {f.day_number}:</b> : null} {f.message}</li>)}
+            {unresolved_findings.map((f) => <li key={f.id} className="flex items-start gap-2"><Icon name={f.severity === "error" ? "error" : "warning"} className={`mt-0.5 shrink-0 ${f.severity === "error" ? "text-coral-deep" : "text-amber-700"}`} aria-hidden="true" /><span>{f.day_number ? <b>Day {f.day_number}: </b> : null}{f.message}</span></li>)}
           </ul>
         </section>
       )}

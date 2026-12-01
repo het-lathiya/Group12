@@ -12,7 +12,7 @@ import { useLoad } from "@/lib/session";
 
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
 
-function TimeInput({ value, disabled, onCommit }: { value: string; disabled: boolean; onCommit: (next: string) => Promise<boolean> }) {
+function TimeInput({ value, disabled, label, onCommit }: { value: string; disabled: boolean; label: string; onCommit: (next: string) => Promise<boolean> }) {
   const [val, setVal] = useState(value);
   return (
     <input type="time" value={val} disabled={disabled}
@@ -23,7 +23,7 @@ function TimeInput({ value, disabled, onCommit }: { value: string; disabled: boo
           void onCommit(val).then((ok) => { if (!ok) setVal(value); });
         }
       }}
-      className="w-28 rounded-lg border border-line bg-white px-2 py-1.5 text-xs" aria-label="Start time" />
+      className="min-h-[44px] w-32 rounded-lg border border-line bg-white px-2.5 py-1.5 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-deep sm:min-h-[34px] sm:w-28 sm:px-2" aria-label={label} />
   );
 }
 
@@ -67,57 +67,57 @@ export default function Edit() {
     } finally { setBusy(null); }
   };
 
-  if (it.error) return (it.error as ApiError).code === "NOT_FOUND" ? <Empty icon="edit_note" title="Nothing to edit yet" text="Generate an itinerary first." action={<Link href={`/trips/${tripId}/generate/`} className="btn-primary"><Icon name="auto_awesome" />Generate</Link>} /> : <ErrorBox error={it.error} onRetry={it.reload} />;
-  if (!it.data) return <LoadingCards n={3} h="h-48" />;
+  if (it.error) return (it.error as ApiError).code === "NOT_FOUND" ? <Empty icon="edit_note" title="Nothing to edit yet" text="Generate an itinerary first." action={<Link href={`/trips/${tripId}/generate/`} className="btn-primary min-h-[44px]"><Icon name="auto_awesome" aria-hidden="true" />Generate</Link>} /> : <ErrorBox error={it.error} onRetry={it.reload} />;
+  if (!it.data) return <div role="status" aria-label="Loading itinerary editor"><LoadingCards n={3} h="h-48" /></div>;
   const days = it.data.days;
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <div className="card flex flex-wrap items-center justify-between gap-3 p-4">
-        <div className="flex items-center gap-3">
-          <span className="grid h-10 w-10 place-items-center rounded-xl bg-coral-wash text-coral"><Icon name="edit_note" /></span>
-          <div><p className="font-semibold">Edit itinerary</p><p className="text-xs text-muted">Move, retime, lock or remove stops. The server recalculates times and costs. Rev {it.data.plan_revision}.</p></div>
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-coral-wash text-coral-deep" aria-hidden="true"><Icon name="edit_note" /></span>
+          <div className="min-w-0"><p className="font-semibold">Edit itinerary</p><p className="text-xs text-slate-600">Move, retime, lock or remove stops. The server recalculates times and costs. Rev {it.data.plan_revision}.</p></div>
         </div>
-        <motion.button whileTap={{ scale: 0.95 }} onClick={validate} disabled={busy !== null} className="btn-soft disabled:opacity-50"><Icon name="fact_check" className="!text-[16px]" />{busy === "validate" ? "Checking…" : "Validate plan"}</motion.button>
+        <motion.button type="button" whileTap={{ scale: 0.95 }} onClick={validate} disabled={busy !== null} className="btn-soft min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-deep focus-visible:ring-offset-2 disabled:opacity-50 sm:min-h-[36px]"><Icon name="fact_check" className="!text-[16px]" aria-hidden="true" />{busy === "validate" ? "Checking…" : "Validate plan"}</motion.button>
       </div>
 
       {days.map((day) => (
-        <section key={day.day_number} className="card p-5">
+        <section key={day.day_number} aria-label={`Day ${day.day_number}${day.theme ? `: ${day.theme}` : ""}`} className="card p-4 sm:p-5">
           <div className="flex flex-wrap items-center gap-3">
-            <span className="rounded-lg bg-slate px-2.5 py-1 text-xs font-bold text-white">Day {day.day_number}</span>
-            <p className="flex-1 font-semibold">{day.theme ?? fmtDate(day.date)}</p>
-            <span className="text-xs text-muted">{range(day.day_cost.min, day.day_cost.max, day.day_cost.currency)}</span>
+            <span className="shrink-0 rounded-lg bg-slate px-2.5 py-1 text-xs font-bold text-white">Day {day.day_number}</span>
+            <p className="min-w-0 flex-1 font-semibold">{day.theme ?? fmtDate(day.date)}</p>
+            <span className="shrink-0 text-xs text-slate-600">{range(day.day_cost.min, day.day_cost.max, day.day_cost.currency)}</span>
           </div>
           <ul className="mt-4 space-y-2">
             <AnimatePresence initial={false}>
               {day.items.map((x, i) => (
                 <motion.li key={x.id} layout initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: -30 }}
-                  className={`flex flex-wrap items-center gap-3 rounded-xl border border-hair bg-canvas/60 p-2 ${busy?.startsWith(x.id) ? "opacity-50" : ""}`}>
-                  <div className="flex flex-col">
-                    <button onClick={() => run(x.id + "up", (rev) => api.moveItem(x.id, { plan_revision: rev, position: i, day_number: day.day_number }), "Moved up")} disabled={i === 0 || busy !== null || x.is_locked} className="text-muted disabled:opacity-30" aria-label="Move up"><Icon name="keyboard_arrow_up" /></button>
-                    <button onClick={() => run(x.id + "dn", (rev) => api.moveItem(x.id, { plan_revision: rev, position: i + 2, day_number: day.day_number }), "Moved down")} disabled={i === day.items.length - 1 || busy !== null || x.is_locked} className="text-muted disabled:opacity-30" aria-label="Move down"><Icon name="keyboard_arrow_down" /></button>
+                  className={`flex flex-wrap items-center gap-2.5 rounded-xl border border-hair bg-canvas/60 p-2 sm:gap-3 ${busy?.startsWith(x.id) ? "opacity-50" : ""}`}>
+                  <div className="flex flex-row sm:flex-col">
+                    <button type="button" onClick={() => run(x.id + "up", (rev) => api.moveItem(x.id, { plan_revision: rev, position: i, day_number: day.day_number }), "Moved up")} disabled={i === 0 || busy !== null || x.is_locked} className="grid h-11 w-11 place-items-center rounded-lg text-slate-600 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-deep disabled:opacity-30 sm:h-7 sm:w-7" aria-label={`Move ${x.place.name} up`}><Icon name="keyboard_arrow_up" aria-hidden="true" /></button>
+                    <button type="button" onClick={() => run(x.id + "dn", (rev) => api.moveItem(x.id, { plan_revision: rev, position: i + 2, day_number: day.day_number }), "Moved down")} disabled={i === day.items.length - 1 || busy !== null || x.is_locked} className="grid h-11 w-11 place-items-center rounded-lg text-slate-600 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-deep disabled:opacity-30 sm:h-7 sm:w-7" aria-label={`Move ${x.place.name} down`}><Icon name="keyboard_arrow_down" aria-hidden="true" /></button>
                   </div>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={placePhoto(x.place.category, x.place.id)} alt="" className="h-12 w-12 rounded-lg object-cover" />
-                  <div className="min-w-0 flex-1">
+                  <img src={placePhoto(x.place.category, x.place.id)} alt="" className="h-12 w-12 shrink-0 rounded-lg object-cover" />
+                  <div className="min-w-[140px] flex-1">
                     <p className="truncate text-sm font-semibold">{x.place.name}</p>
-                    <p className="text-xs capitalize text-muted">{fmtTime(x.start_time)}–{fmtTime(x.end_time)} • {x.place.category} • {x.duration_min} min</p>
+                    <p className="text-xs capitalize text-slate-600">{fmtTime(x.start_time)}–{fmtTime(x.end_time)} • {x.place.category} • {x.duration_min} min</p>
                   </div>
                   {days.length > 1 && (
-                    <select value={day.day_number} disabled={busy !== null || x.is_locked} onChange={(e) => run(x.id + "day", (rev) => api.moveItem(x.id, { plan_revision: rev, day_number: +e.target.value }), `Moved to Day ${e.target.value}`)} className="rounded-lg border border-line bg-white px-2 py-1.5 text-xs" aria-label="Move to day">
+                    <select value={day.day_number} disabled={busy !== null || x.is_locked} onChange={(e) => run(x.id + "day", (rev) => api.moveItem(x.id, { plan_revision: rev, day_number: +e.target.value }), `Moved to Day ${e.target.value}`)} className="min-h-[44px] rounded-lg border border-line bg-white px-2.5 py-1.5 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-deep sm:min-h-[34px] sm:px-2" aria-label={`Move ${x.place.name} to day`}>
                       {days.map((d) => <option key={d.day_number} value={d.day_number}>Day {d.day_number}</option>)}
                     </select>
                   )}
-                  <TimeInput key={`${x.id}:${x.start_time}`} value={x.start_time} disabled={busy !== null || x.is_locked}
+                  <TimeInput key={`${x.id}:${x.start_time}`} value={x.start_time} disabled={busy !== null || x.is_locked} label={`Start time for ${x.place.name}`}
                     onCommit={(next) => run(x.id + "t", (rev) => api.moveItem(x.id, { plan_revision: rev, start_time: next }), "Time updated")} />
-                  <button onClick={() => run(x.id + "lock", (rev) => api.moveItem(x.id, { plan_revision: rev, is_locked: !x.is_locked }), x.is_locked ? "Unlocked" : "Locked")} disabled={busy !== null} className={`rounded-lg p-1.5 hover:bg-white ${x.is_locked ? "text-coral" : "text-muted"}`} aria-label={x.is_locked ? "Unlock" : "Lock"}><Icon name={x.is_locked ? "lock" : "lock_open"} /></button>
-                  <button onClick={() => run(x.id + "del", (rev) => api.deleteItem(x.id, rev), `Removed ${x.place.name}`)} disabled={busy !== null || x.is_locked} className="rounded-lg p-1.5 text-muted hover:bg-white hover:text-coral disabled:opacity-30" aria-label="Remove"><Icon name="delete" /></button>
+                  <button type="button" aria-pressed={x.is_locked} onClick={() => run(x.id + "lock", (rev) => api.moveItem(x.id, { plan_revision: rev, is_locked: !x.is_locked }), x.is_locked ? "Unlocked" : "Locked")} disabled={busy !== null} className={`grid h-11 w-11 place-items-center rounded-lg hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-deep sm:h-9 sm:w-9 ${x.is_locked ? "text-coral-deep" : "text-slate-600"}`} aria-label={`Lock ${x.place.name}`}><Icon name={x.is_locked ? "lock" : "lock_open"} aria-hidden="true" /></button>
+                  <button type="button" onClick={() => run(x.id + "del", (rev) => api.deleteItem(x.id, rev), `Removed ${x.place.name}`)} disabled={busy !== null || x.is_locked} className="grid h-11 w-11 place-items-center rounded-lg text-slate-600 hover:bg-white hover:text-coral-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-deep disabled:opacity-30 sm:h-9 sm:w-9" aria-label={`Remove ${x.place.name}`}><Icon name="delete" aria-hidden="true" /></button>
                 </motion.li>
               ))}
             </AnimatePresence>
           </ul>
-          <Link href={`/trips/${tripId}/explore/`} className="mt-3 flex w-full items-center justify-center gap-1 rounded-xl border-2 border-dashed border-line py-2.5 text-sm font-semibold text-muted hover:border-coral hover:text-coral">
-            <Icon name="add" />Add a stop from Explore
+          <Link href={`/trips/${tripId}/explore/`} className="mt-3 flex min-h-[44px] w-full items-center justify-center gap-1 rounded-xl border-2 border-dashed border-line py-2.5 text-sm font-semibold text-slate-600 hover:border-coral-deep hover:text-coral-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-deep focus-visible:ring-offset-2">
+            <Icon name="add" aria-hidden="true" />Add a stop from Explore
           </Link>
         </section>
       ))}

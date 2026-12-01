@@ -9,5 +9,5 @@ export default function TripIndex() {
   const { tripId } = useTrip();
   const router = useRouter();
   useEffect(() => { if (tripId) router.replace(`/trips/${tripId}/itinerary/`); }, [tripId, router]);
-  return <FullPageSpinner text="Opening itinerary…" />;
+  return <div role="status" aria-live="polite"><FullPageSpinner text="Opening itinerary…" /></div>;
 }
