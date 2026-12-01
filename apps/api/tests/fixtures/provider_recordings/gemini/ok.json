@@ -17,7 +17,7 @@
         "content": [
           {
             "type": "text",
-            "text": "{\"days\": [{\"day_number\": 1, \"theme\": \"Old city and lunch\", \"items\": [{\"place_id\": \"00000000-0000-4000-8000-000000000001\", \"start_time\": \"09:30\", \"duration_min\": 120, \"slot_type\": \"activity\", \"note\": \"Start at the fort while it is cool.\"}, {\"place_id\": \"00000000-0000-4000-8000-000000000005\", \"start_time\": \"12:00\", \"duration_min\": 60, \"slot_type\": \"meal\", \"note\": \"Local thali for lunch.\"}]}], \"summary\": \"A relaxed day mixing history and food.\", \"assumptions\": [\"Travel times are calculated by the application.\"]}"
+            "text": "{\"days\": [{\"day_number\": 1, \"theme\": \"Old city and lunch\", \"items\": [{\"place_id\": \"00000000-0000-4000-8000-000000000001\", \"start_time\": \"09:30\", \"duration_min\": 120, \"slot_type\": \"activity\", \"note\": \"Start at the fort while it is cool.\"}, {\"place_id\": \"00000000-0000-4000-8000-000000000005\", \"start_time\": \"12:00\", \"duration_min\": 60, \"slot_type\": \"meal\", \"note\": \"Local thali for lunch.\"}]}, {\"day_number\": 2, \"theme\": \"Market morning\", \"items\": [{\"place_id\": \"00000000-0000-4000-8000-000000000004\", \"start_time\": \"10:00\", \"duration_min\": 60, \"slot_type\": \"activity\", \"note\": \"Browse the market stalls.\"}]}], \"summary\": \"A relaxed day mixing history and food.\", \"assumptions\": [\"Travel times are calculated by the application.\"]}"
           }
         ]
       }

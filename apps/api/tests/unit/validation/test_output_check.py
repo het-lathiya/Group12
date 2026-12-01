@@ -338,7 +338,7 @@ def test_output_check_a_refused_answer_counts_no_citation() -> None:
 def test_output_check_imd_126_the_pipeline_saves_the_answer_without_the_outside_day(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    answer = plan((1, [FORT]), (3, [MARKET]))  # the sample trip has 2 days
+    answer = plan((1, [FORT]), (2, [THALI]), (3, [MARKET]))  # the sample trip has 2 days
 
     class Answers(MockProvider):
         async def generate_itinerary(self, request: Any) -> Any:
@@ -350,6 +350,6 @@ def test_output_check_imd_126_the_pipeline_saves_the_answer_without_the_outside_
     journal.run(Answers("ok", app_env="test"))
 
     assert journal.completed["outcome"] == "model_repaired"  # the drop is a repair (IMP-502)
-    assert journal.saved_ids() == {FORT}
+    assert journal.saved_ids() == {FORT, THALI}
     recorded = journal.completed["validation_summary"]
     assert (recorded["errors"], recorded["rejected_items"]) == (1, 1)

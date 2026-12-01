@@ -9,7 +9,7 @@ from typing import Any
 
 import httpx
 import pytest
-from fixtures.ai import sample_request
+from fixtures.ai import sample_request, sample_request_one_day
 from fixtures.pipeline import Journal
 
 from app.ai import factory
@@ -248,7 +248,7 @@ def test_breaker_a_half_open_probe_that_succeeds_saves_the_model_plan(
         breaker.record_failure(ProviderUnavailable())
     clock.now += TRANSIENT_COOL_DOWN_S
 
-    journal = Journal(monkeypatch, sample_request())
+    journal = Journal(monkeypatch, sample_request_one_day())
     journal.run(provider)
 
     assert provider.generate_calls == 1

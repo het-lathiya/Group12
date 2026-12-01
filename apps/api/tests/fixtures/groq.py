@@ -4,7 +4,7 @@ import json
 from typing import Any
 
 import httpx
-from fixtures.ai import SAMPLE_OUTPUT
+from fixtures.ai import SAMPLE_OUTPUT_ALL_DAYS
 
 from app.ai.providers.groq import GroqProvider
 from app.core.config import Settings
@@ -20,7 +20,7 @@ def completion(content: str | None = None, **overrides: Any) -> dict[str, Any]:
             {
                 "message": {
                     "role": "assistant",
-                    "content": json.dumps(SAMPLE_OUTPUT) if content is None else content,
+                    "content": json.dumps(SAMPLE_OUTPUT_ALL_DAYS) if content is None else content,
                 },
                 "finish_reason": "stop",
             }
