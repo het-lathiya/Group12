@@ -9,9 +9,12 @@ test("GET /health/ready is proxied to the API and is ready", async ({ request })
   expect(await res.json()).toMatchObject({ status: "ready" });
 });
 
-test("landing page has no serious or critical axe violations", async ({ page }) => {
+test("landing and sign-up pages have no serious or critical axe violations", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("link", { name: /TripBook/ }).first()).toBeVisible();
+  await expectNoSeriousA11y(page);
+  await page.goto("/sign-up/");
+  await expect(page.getByRole("paragraph").filter({ hasText: "Already have an account?" }).getByRole("link", { name: "Sign in", exact: true })).toBeVisible();
   await expectNoSeriousA11y(page);
 });
 
@@ -35,5 +38,6 @@ test("sign in → dashboard → new trip with a curated city → generate → it
   await expect(page).toHaveURL(/\/trips\/[0-9a-f-]+\/itinerary\/$/, { timeout: 90_000 });
   await expect(page.getByRole("heading", { level: 2 }).first()).toBeVisible();
   await expect(page.getByText(/^Day 1$/).first()).toBeVisible();
+  await expect(page.getByText("Curated places not in your plan")).toBeVisible();
   await expectNoSeriousA11y(page);
 });

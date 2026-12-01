@@ -40,6 +40,21 @@ it("links the actual trip tabs and discloses stale or saved state", () => {
   expect(screen.getByRole("link", { name: /Regenerate/ })).toHaveAttribute("href", expect.stringMatching(/^\/trips\/trip-1\/generate\/?$/));
 });
 
+describe("environment badge", () => {
+  it.each(["Production", "Staging", "Local"])("shows the configured %s label", (label) => {
+    vi.stubEnv("NEXT_PUBLIC_ENV_LABEL", ` ${label} `);
+    render(<AppNav />);
+    expect(screen.getByText(label)).toBeVisible();
+    expect(screen.queryByText("Live • staging API")).not.toBeInTheDocument();
+  });
+  it.each([undefined, "", "   "])("hides the badge when the label is %s", (label) => {
+    vi.stubEnv("NEXT_PUBLIC_ENV_LABEL", label);
+    render(<AppNav />);
+    expect(screen.getByRole("banner")).not.toHaveTextContent(/Production|Staging|Local|staging API/);
+    expect(screen.queryByText("", { selector: ".bg-mint-wash" })).not.toBeInTheDocument();
+  });
+});
+
 describe("account menu", () => {
   it("shows the signed-in user and dismisses on Escape or outside click", async () => {
     auth.getSession.mockResolvedValue({ data: { session } }); render(<AppNav />);

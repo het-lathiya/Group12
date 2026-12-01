@@ -9,7 +9,7 @@ import { TripMap } from "@/components/map";
 import { useTrip } from "@/components/shell";
 import { Empty, ErrorBox, LoadingCards } from "@/components/states";
 import { Icon } from "@/components/ui";
-import { api, ApiError, categoryIcon, fmtDate, fmtTime, formatApiError, legIcon, money, placePhoto, range, type Day, type EditResult, type Finding, type Item, type Itinerary as It, type Place } from "@/lib/api";
+import { api, ApiError, categoryIcon, fmtDate, fmtTime, formatApiError, legIcon, placePhoto, range, type Day, type EditResult, type Finding, type Item, type Itinerary as It, type Place } from "@/lib/api";
 import { priceText } from "@/lib/price-label";
 import { useLoad } from "@/lib/session";
 
@@ -324,7 +324,7 @@ function StopCard({ x, i, color, cur, live, busy, active, expanded, findings, on
                 <div className="mt-3 grid grid-cols-3 gap-2 text-center text-[11px]">
                   <div className="rounded-lg bg-canvas p-2"><Icon name="schedule" className="text-coral" /><p className="mt-1 font-semibold">{x.duration_min} min</p></div>
                   <div className="rounded-lg bg-canvas p-2"><Icon name={categoryIcon[x.place.category] ?? "place"} className="text-coral" /><p className="mt-1 font-semibold capitalize">{x.place.category}</p></div>
-                  <div className="rounded-lg bg-canvas p-2"><Icon name="sell" className="text-coral" /><p className="mt-1 font-semibold capitalize">{x.cost?.label ?? "no price"}</p></div>
+                  <div className="rounded-lg bg-canvas p-2"><Icon name="sell" className="text-coral" /><p className="mt-1 font-semibold capitalize">{!x.cost || x.cost.label === "unavailable" ? "Price unknown" : x.cost.label}</p></div>
                 </div>
                 <Citations sources={x.sources} />
               </motion.div>
@@ -332,7 +332,7 @@ function StopCard({ x, i, color, cur, live, busy, active, expanded, findings, on
           </AnimatePresence>
           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-body">
             <span>{fmtTime(x.start_time)} – {fmtTime(x.end_time)}</span>
-            {!x.cost || x.cost.label === "unavailable" ? <PriceUnknown /> : <span>{live ? priceText(x.cost.min, x.cost.max, x.cost.currency || cur, true) : `${range(x.cost.min, x.cost.max, x.cost.currency || cur)}${x.cost.label === "estimate" ? " (est.)" : ""}`}</span>}
+            {!x.cost || x.cost.label === "unavailable" ? <PriceUnknown /> : <span>{priceText(x.cost.min, x.cost.max, x.cost.currency || cur, live)}{!live && x.cost.label === "estimate" ? " (est.)" : ""}</span>}
             <span className="ml-auto flex items-center gap-1">
               <button type="button" aria-expanded={expanded} onClick={(e) => { e.stopPropagation(); onToggle(); }} className="min-h-[44px] rounded-md bg-sky px-3 py-1 text-[11px] font-semibold text-slate focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral sm:min-h-[30px] sm:px-2">{expanded ? "Less" : "Details"}</button>
               <button type="button" onClick={(e) => { e.stopPropagation(); onRemove(); }} disabled={x.is_locked || busy} className="grid min-h-[44px] min-w-[44px] place-items-center rounded-md p-1 text-slate-600 hover:bg-coral-wash hover:text-coral-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral disabled:opacity-30 sm:min-h-[30px] sm:min-w-[30px]" aria-label={`Remove ${x.place.name}`}><Icon name="delete" className="!text-[16px]" aria-hidden="true" /></button>
@@ -426,7 +426,7 @@ function Picks({ picks, loading, busy, days, onAdd, cityName, live }: { picks: P
               <p className="font-semibold leading-snug text-slate">{p.name}</p>
               <p className="mt-1 line-clamp-1 text-[11px] text-slate-600">{p.tags.slice(0, 3).join(" • ") || " "}</p>
               <div className="mt-3 flex items-center justify-between gap-2">
-                <span className="text-xs text-body">{p.price ? (p.price.max && p.price.max !== p.price.min ? range(p.price.min, p.price.max, p.price.currency) : money(p.price.min, p.price.currency)) : "Free / unknown"} • {p.typical_duration_min}m</span>
+                <span className="text-xs text-body">{!p.price || p.price_label === "unavailable" || p.price.label === "unavailable" ? "Price unknown" : priceText(p.price.min, p.price.max, p.price.currency, p.verification_status === "imported_osm")} • {p.typical_duration_min}m</span>
                 {days.length > 0 && (
                   <motion.button type="button" whileTap={{ scale: 0.9 }} disabled={busy} onClick={() => onAdd(activeTarget, p)} className="flex min-h-[44px] shrink-0 items-center gap-1 rounded-lg border border-line px-3 py-1 text-[11px] font-semibold text-coral-deep hover:bg-coral-wash disabled:opacity-40 sm:min-h-[30px] sm:px-2">
                     <Icon name="add" className="!text-[14px]" />Day {activeTarget}

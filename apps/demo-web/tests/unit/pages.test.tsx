@@ -2,9 +2,10 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import NewTrip from "@/app/(app)/trips/new/page";
 import Itinerary from "@/app/(app)/trips/[tripId]/itinerary/page";
+import Explore from "@/app/(app)/trips/[tripId]/explore/page";
 import Costs from "@/app/(app)/trips/[tripId]/costs/page";
 import Summary from "@/app/(app)/trips/[tripId]/summary/page";
-import { ApiError } from "@/lib/api";
+import { ApiError, type Place } from "@/lib/api";
 import type { Pin } from "@/components/map";
 import { apiMock, resetApi } from "../helpers/api-mock";
 import * as fixture from "../helpers/fixtures";
@@ -73,6 +74,19 @@ describe("new-trip form", () => {
 });
 
 describe("itinerary", () => {
+  it.each([
+    ["curated", "Curated places not in your plan", "More places from OpenStreetMap", "Curated places carousel"],
+    ["live", "More places from OpenStreetMap", "Curated places not in your plan", "OpenStreetMap places carousel"],
+  ] as const)("labels recommendations using the %s destination tier", async (tier, label, otherLabel, carouselLabel) => {
+    vi.stubEnv("NEXT_PUBLIC_FEATURES_DISABLED", "!any_city_mode");
+    apiMock.destination.mockResolvedValue({ ...fixture.liveDetail, data_tier: tier });
+    renderTrip(<Itinerary />);
+    const recommendations = await screen.findByRole("region", { name: "Recommended places in Sampleton" });
+    expect(await within(recommendations).findByText(label)).toBeVisible();
+    expect(within(recommendations).queryByText(otherLabel)).not.toBeInTheDocument();
+    expect(within(recommendations).getByLabelText(carouselLabel)).toBeVisible();
+    expect(apiMock.destination).toHaveBeenCalledWith(fixture.trip.destination_id);
+  });
   it("renders stops, source citations and findings, and filters/selects map stops", async () => {
     renderTrip(<Itinerary />);
     expect(await screen.findByRole("heading", { name: "Sample Museum" })).toBeVisible();
@@ -119,6 +133,38 @@ describe("itinerary", () => {
     renderTrip(<Itinerary />); expect(await screen.findByText("Rule-based plan")).toBeVisible();
     expect(await screen.findByRole("heading", { name: "Data sources" })).toBeVisible();
     expect(screen.getByText("Place data © OpenStreetMap contributors")).toBeVisible();
+  });
+});
+
+describe.each([
+  { name: "itinerary recommendations", page: <Itinerary />, tab: "itinerary" },
+  { name: "Explore cards", page: <Explore />, tab: "explore" },
+])("$name prices", ({ page, tab }) => {
+  const priceCases: { price: Place["price"]; label?: Place["price_label"]; text: string }[] = [
+    { price: null, text: "Price unknown" },
+    { price: { min: "0.00", max: null, currency: "INR", label: "curated" }, text: "Free" },
+    { price: { min: "50.00", max: null, currency: "INR", label: "curated" }, text: "₹50" },
+    { price: { min: "20.00", max: "30.00", currency: "INR", label: "curated" }, text: "₹20–30" },
+    { price: { min: "0.00", max: "50.00", currency: "INR", label: "curated" }, text: "₹0–50" },
+    { price: { min: "0.00", max: null, currency: "INR", label: "estimate" }, label: "unavailable", text: "Price unknown" },
+    { price: { min: "0.00", max: null, currency: "INR", label: "unavailable" }, text: "Price unknown" },
+  ];
+  it.each(priceCases)("shows $text for a curated place", async ({ price, label, text }) => {
+    apiMock.places.mockResolvedValue({ items: [{ ...fixture.place, price, price_label: label ?? "curated" }], total: 1, limit: 40, offset: 0 });
+    renderTrip(page, tab);
+    const card = (await screen.findByText(fixture.place.name, { selector: "article p" })).closest("article")!;
+    expect(card).toHaveTextContent(tab === "itinerary" ? `${text} • 45m` : text);
+    expect(card).not.toHaveTextContent(/Free \/ unknown|OpenStreetMap/);
+  });
+  it.each([
+    ["0.00", null, "Free · OpenStreetMap"],
+    ["50.00", null, "₹50 · OpenStreetMap (not checked)"],
+    ["20.00", "30.00", "₹20–30 · OpenStreetMap (not checked)"],
+  ] as const)("keeps the imported price source for %s–%s", async (min, max, text) => {
+    apiMock.places.mockResolvedValue({ items: [{ ...fixture.place, verification_status: "imported_osm", price_label: "estimate", price: { min, max, currency: "INR", label: "estimate" } }], total: 1, limit: 40, offset: 0 });
+    renderTrip(page, tab);
+    const card = (await screen.findByText(fixture.place.name, { selector: "article p" })).closest("article")!;
+    expect(card).toHaveTextContent(tab === "itinerary" ? `${text} • 45m` : text);
   });
 });
 

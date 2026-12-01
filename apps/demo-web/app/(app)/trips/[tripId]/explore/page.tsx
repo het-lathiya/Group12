@@ -177,7 +177,7 @@ export default function Explore() {
                     <p className="mt-1 flex flex-wrap items-center gap-2 font-semibold">{p.name}<SourceBadge live={live} sourceName={p.source_name} /></p>
                     <div className="mt-2 flex items-center justify-between gap-2 text-xs text-body">
                       <span>{p.typical_duration_min} min{p.suitability.step_free ? " • step-free" : ""}{p.suitability.child_friendly ? " • kids" : ""}</span>
-                      {!p.price || p.price_label === "unavailable" ? <PriceUnknown /> : <span className="shrink-0">{priceText(p.price.min, p.price.max, p.price.currency, p.verification_status === "imported_osm")}</span>}
+                      {!p.price || p.price_label === "unavailable" || p.price.label === "unavailable" ? <PriceUnknown /> : <span className="shrink-0">{priceText(p.price.min, p.price.max, p.price.currency, p.verification_status === "imported_osm")}</span>}
                     </div>
                     {trip?.has_itinerary && p.category !== "stay" && (
                       <div className="mt-3 flex items-center justify-between border-t border-hair pt-3">

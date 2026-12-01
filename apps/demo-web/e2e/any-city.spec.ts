@@ -34,6 +34,9 @@ test.describe("@live any-city mode", () => {
     // icon ligature text before it is aria-hidden but still in textContent).
     await expect(page.getByText(/Source: OpenStreetMap$/).first()).toBeVisible();
     await expect(page.getByText("Price unknown").first()).toBeVisible();
+    await expect(page.getByText("More places from OpenStreetMap")).toBeVisible();
+    await expect(page.getByText("Curated places not in your plan")).toHaveCount(0);
+    await expect(page.getByText("Free / unknown")).toHaveCount(0);
     const footer = page.locator("footer").filter({ has: page.getByRole("heading", { name: "Data sources" }) });
     await expect(footer).toContainText("Place data © OpenStreetMap contributors");
     await expect(footer).toContainText("Wikivoyage");
