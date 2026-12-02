@@ -48,7 +48,7 @@ function BrowserMap(props: Props) {
         <p className="text-sm font-semibold">Map unavailable. Your itinerary is still available in the stop list.</p>
         <ol className="mt-3 space-y-2">
           {props.pins.map((pin, index) => (
-            <li key={pin.id}><button type="button" onClick={() => props.onSelect?.(pin.id)} aria-current={pin.id === props.selected ? "true" : undefined} className="text-sm font-semibold text-coral underline">{pin.label ?? `Stop ${index + 1}`}</button></li>
+            <li key={pin.id}><button type="button" onClick={() => props.onSelect?.(pin.id)} aria-current={pin.id === props.selected ? "true" : undefined} className="text-sm font-semibold text-moss underline">{pin.label ?? `Stop ${index + 1}`}</button></li>
           ))}
         </ol>
         <a href="https://www.openstreetmap.org/copyright" className="mt-3 text-xs text-muted">© OpenStreetMap contributors</a>
@@ -76,7 +76,7 @@ function LiveMap({ pins, selected, onSelect, route = true, onFail }: Props & { o
       instance.on("error", () => fail());
       instance.once("load", () => {
         instance.addSource(LINE, { type: "geojson", data: { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: [] } } });
-        instance.addLayer({ id: LINE, type: "line", source: LINE, paint: { "line-color": "#0f172a", "line-width": 3, "line-dasharray": [2, 2] } });
+        instance.addLayer({ id: LINE, type: "line", source: LINE, paint: { "line-color": "#1c2822", "line-width": 3, "line-dasharray": [2, 2] } });
         setMap(instance);
       });
     } catch {
@@ -94,7 +94,7 @@ function LiveMap({ pins, selected, onSelect, route = true, onFail }: Props & { o
       button.type = "button";
       button.textContent = String(index + 1);
       button.className = "grid h-8 w-8 place-items-center rounded-full border-2 border-white text-xs font-bold text-white shadow-lg";
-      button.style.backgroundColor = pin.color ?? "#c93816";
+      button.style.backgroundColor = pin.color ?? "#2f6b4f";
       button.setAttribute("aria-label", pin.label ?? `Stop ${index + 1}`);
       button.addEventListener("click", () => select(pin.id));
       owned.set(pin.id, button);
@@ -108,7 +108,7 @@ function LiveMap({ pins, selected, onSelect, route = true, onFail }: Props & { o
   useEffect(() => {
     markers.current.forEach((button, id) => {
       button.setAttribute("aria-current", String(id === selected));
-      button.style.outline = id === selected ? "3px solid #0f172a" : "";
+      button.style.outline = id === selected ? "3px solid #1c2822" : "";
     });
     const pin = pins.find((candidate) => candidate.id === selected);
     if (map && pin) map.panTo([pin.lon, pin.lat], { duration: 0 });

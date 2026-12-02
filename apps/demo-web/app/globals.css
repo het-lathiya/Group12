@@ -1,29 +1,49 @@
 @import "tailwindcss";
 
-/* Tokens from the Stitch DESIGN.md */
+/* Ink and paper carry the interface, moss marks actions and lime the main one; red is only for errors and deleting. */
 @theme {
-  --color-canvas: #f8fafc;
+  --color-canvas: #f7f8f4;
   --color-card: #ffffff;
-  --color-slate: #0f172a;
-  --color-body: #334155;
-  --color-muted: #57637a; /* AA 4.5:1 on canvas, sky and line */
-  --color-line: #e2e8f0;
-  --color-hair: #f1f5f9;
-  --color-coral: #c93816; /* AA 4.5:1 with white text and on canvas, sky and coral-wash */
-  --color-coral-deep: #b52603;
-  --color-coral-wash: #fff1ec;
-  --color-mint: #047857; /* AA 4.5:1 on mint-wash */
-  --color-mint-wash: #ecfdf5;
-  --color-mint-line: #a7f3d0;
-  --color-sky: #eff4ff;
-  --font-sans: var(--font-jakarta), system-ui, sans-serif;
+  --color-ink: #1c2822;
+  --color-body: #3d4a43;
+  --color-muted: #56635b; /* AA 4.5:1 on canvas, sky and line */
+  --color-line: #dde3d8;
+  --color-hair: #ecefe7;
+  --color-field: #7a877f; /* 3:1 field borders on white and canvas */
+  --color-moss: #2f6b4f; /* AA 4.5:1 with white text and on canvas, sky and moss-wash */
+  --color-moss-deep: #1f4d38;
+  --color-moss-wash: #edf5e6;
+  --color-sage: #cfe3c4;
+  --color-lime: #ddf59a; /* always with ink text, or as an accent on ink */
+  --color-mint: #1b6845; /* AA 4.5:1 on mint-wash */
+  --color-mint-wash: #e6f4e3;
+  --color-mint-line: #b9d9b4;
+  --color-sky: #eaf1e4;
+  --color-danger: #a82318; /* AA 4.5:1 with white text and on danger-wash */
+  --color-danger-wash: #fdeeeb;
+  --color-cobalt: #14307f;
+  --color-rust: #8f3518;
+  --color-olive: #4a5220;
+  --font-sans: var(--font-figtree), system-ui, sans-serif;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+  --radius-2xl: 1.5rem;
+  --radius-3xl: 2rem;
 }
 
 body {
   background: var(--color-canvas);
-  color: var(--color-slate);
+  color: var(--color-ink);
   font-family: var(--font-sans);
+  accent-color: var(--color-moss);
+  caret-color: var(--color-moss);
 }
+::selection { background: var(--color-lime); color: var(--color-ink); }
+::placeholder { color: var(--color-muted); opacity: 1; }
+@layer base {
+  :focus-visible { outline: 2px solid var(--color-moss); outline-offset: 2px; }
+}
+h1, h2, h3 { text-wrap: balance; }
 
 .ms {
   font-family: "Material Symbols Outlined";
@@ -43,71 +63,59 @@ body {
 .card {
   background: #fff;
   border: 1px solid var(--color-hair);
-  border-radius: 1rem;
-  box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.05);
+  border-radius: 1.5rem;
+  box-shadow: 0 6px 24px -8px rgba(28, 40, 34, 0.08);
 }
-.card-hover { transition: box-shadow 0.2s, transform 0.2s; }
-.card-hover:hover { box-shadow: 0 12px 32px -4px rgba(15, 23, 42, 0.1); }
 
 .glass {
-  background: rgba(255, 255, 255, 0.85);
+  background: rgba(255, 255, 255, 0.92);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   border: 1px solid rgba(255, 255, 255, 0.6);
 }
 
-.btn-primary {
+.btn-primary, .btn-soft, .btn-dark {
   display: inline-flex; align-items: center; justify-content: center; gap: 0.375rem;
-  background: var(--color-coral); color: #fff; font-weight: 600; font-size: 14px; min-height: 44px;
-  padding: 0.6rem 1.1rem; border-radius: 0.75rem;
-  box-shadow: 0 8px 20px -4px rgba(255, 90, 54, 0.35);
-  transition: filter 0.15s, transform 0.1s;
+  min-height: 44px; border-radius: 9999px; font-weight: 600; font-size: 14px;
+  transition: background 0.15s, transform 0.1s;
 }
-.btn-primary:hover { filter: brightness(1.05); }
+.btn-primary { background: var(--color-lime); color: var(--color-ink); padding: 0.6rem 1.25rem; }
+.btn-primary:hover { background: #d0ec83; }
 .btn-primary:active { transform: scale(0.97); }
-.btn-soft {
-  display: inline-flex; align-items: center; justify-content: center; gap: 0.375rem;
-  background: var(--color-sky); color: var(--color-slate); font-weight: 600; font-size: 13px;
-  padding: 0.55rem 0.9rem; border-radius: 0.75rem; transition: background 0.15s; min-height: 44px;
-}
-.btn-soft:hover { background: #dce9ff; }
-.btn-dark {
-  display: inline-flex; align-items: center; justify-content: center; gap: 0.375rem;
-  background: var(--color-slate); color: #fff; font-weight: 600; font-size: 14px;
-  padding: 0.6rem 1.1rem; border-radius: 0.75rem; min-height: 44px;
-}
+.btn-soft { background: var(--color-sky); color: var(--color-ink); font-size: 13px; padding: 0.55rem 1rem; }
+.btn-soft:hover { background: var(--color-sage); }
+.btn-dark { background: var(--color-ink); color: #fff; padding: 0.6rem 1.25rem; }
+.btn-dark:hover { background: #2c3c34; }
+
 .chip {
   display: inline-flex; align-items: center; gap: 0.3rem;
   border: 1px solid var(--color-line); background: #fff; border-radius: 9999px;
   padding: 0.3rem 0.75rem; font-size: 12px; font-weight: 600; color: var(--color-body);
 }
-.chip-active { background: var(--color-slate); color: #fff; border-color: var(--color-slate); }
+.chip-active { background: var(--color-ink); color: #fff; border-color: var(--color-ink); }
 .badge-mint {
   display: inline-flex; align-items: center; gap: 0.25rem;
   background: var(--color-mint-wash); border: 1px solid var(--color-mint-line); color: var(--color-mint);
   border-radius: 9999px; padding: 0.15rem 0.6rem; font-size: 11px; font-weight: 700;
 }
-.label {
-  font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
-}
+.label { font-size: 12px; font-weight: 600; }
 @layer components {
   .input {
-    height: 48px; width: 100%; border-radius: 0.75rem; border: 1px solid var(--color-line);
+    height: 48px; width: 100%; border-radius: 1rem; border: 1px solid var(--color-field);
     background: #fff; padding: 0 1rem; font-size: 14px; outline: none; transition: border 0.15s, box-shadow 0.15s;
   }
-  .input:focus { border-color: var(--color-coral); box-shadow: 0 0 0 3px rgba(255, 90, 54, 0.15); }
+  .input:focus { border-color: var(--color-moss); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-moss) 35%, transparent); }
 }
 
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { scrollbar-width: none; }
 
-@keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }
 @media print {
   body { background: #fff !important; }
   .no-print { display: none !important; }
-  .card { box-shadow: none !important; border-color: #cbd5e1 !important; }
+  .card { box-shadow: none !important; border-color: #c5cec1 !important; }
   .print-keep { break-inside: avoid; }
 }
