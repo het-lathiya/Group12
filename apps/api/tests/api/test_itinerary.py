@@ -212,7 +212,15 @@ async def test_us_153_the_saved_plan_is_returned_in_order(
         start = datetime.strptime(item["start_time"], "%H:%M")
         end = start + timedelta(minutes=item["duration_min"])
         assert item["end_time"] == end.strftime("%H:%M")
-        assert set(item["place"]) == {"id", "name", "category", "lat", "lon", "hours_label"}
+        assert set(item["place"]) == {
+            "id",
+            "name",
+            "category",
+            "lat",
+            "lon",
+            "hours_label",
+            "image",
+        }
     # BF-07 to BF-09 with no traveller inputs and the default 10 percent contingency.
     priced = [item["cost"] for item in items if item["cost"]]
     high = sum(Decimal(cost["max"]) for cost in priced)

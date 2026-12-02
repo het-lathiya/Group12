@@ -57,6 +57,7 @@ PLACE_FIELDS = {
     "suitability",
     "source_name",
     "distance_m",
+    "image",  # IMD-230: null for curated SAMPLE places (no OSM links)
 }
 SAMPLE_SOURCE = "SAMPLE fixture (synthetic)"
 
