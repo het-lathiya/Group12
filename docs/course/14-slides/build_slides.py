@@ -3,6 +3,7 @@
 import argparse
 import html
 import json
+import math
 import os
 import re
 import shutil
@@ -34,18 +35,9 @@ TITLES = [
     "Rating of software artefacts (0–5)",
     "Overall project rating (out of 10)",
 ]
-ASSIGNMENTS = [
-    ("Nidhi · group leader", "Providers, pipeline, repair", "IMP-110 / 305 / 502"),
-    ("Kirtan", "CI, deployment, limits", "IMP-102 / 217 / 511"),
-    ("Manal", "Trips, budget, validation", "IMP-203 / 308 / 404"),
-    ("Het", "Auth, generation jobs, edits", "IMP-108 / 210 / 407"),
-    ("Junaid", "Routing, validation, security QA", "IMP-307 / 501 / 702"),
-    ("Malhar", "Migrations, place data, fallback", "IMP-106 / 205 / 402"),
-    ("Jeel", "ORM, retrieval, versions", "IMP-106 / 315 / 610"),
-    ("Manya", "Prompts, constraints, evaluation", "IMP-111 / 406 / 514"),
-    ("Manasvi", "Trip wizard, itinerary, map", "IMP-212 / 309 / 508"),
-    ("Krrish", "Sign-in, keyboard, browser QA", "IMP-109 / 513 / 701"),
-]
+HEADER = "GROUP 12  /  IT314  /  AI TRAVEL PLANNER · TRIPBOOK"
+PLACEHOLDER = "to be filled by the team"
+OVERFLOW: list[str] = []
 
 
 def browser_path() -> str:
@@ -136,7 +128,17 @@ def render_use_cases() -> Path:
     return focus
 
 
-def text_box(slide, x, y, width, height, text, size=24, color=INK, bold=False):
+def check_fit(text, width, height, size, label):
+    """Estimate wrapped height (Arial, about 0.55 em a character) and record a warning on overflow."""
+    chars_per_line = max(1, int(width * 72 / (size * 0.55)))
+    lines = sum(max(1, math.ceil(len(line) / chars_per_line)) for line in text.split("\n"))
+    needed = lines * size * 1.2 / 72 + (len(text.split("\n")) - 1) * 9 / 72
+    if needed > height + 0.05:
+        OVERFLOW.append(f"{label}: {text[:40]!r} needs {needed:.2f} in, box {height:.2f} in")
+
+
+def text_box(slide, x, y, width, height, text, size=24, color=INK, bold=False, label=""):
+    check_fit(text, width - 0.06, height, size, label)
     shape = slide.shapes.add_textbox(Inches(x), Inches(y), Inches(width), Inches(height))
     frame = shape.text_frame
     frame.word_wrap = True
@@ -174,7 +176,7 @@ def base_slide(deck, number, title):
         0.17,
         11.5,
         0.3,
-        "GROUP 12  /  IT314  /  COURSE DRAFT",
+        HEADER,
         10,
         TEAL,
         True,
@@ -185,7 +187,7 @@ def base_slide(deck, number, title):
         7.03,
         10.8,
         0.3,
-        COURSE_FORMAT + " · rehearsal [after staging]",
+        COURSE_FORMAT,
         10,
         MUTED,
     )
@@ -193,9 +195,13 @@ def base_slide(deck, number, title):
     return slide
 
 
+def content():
+    return json.loads((HERE / "slides.json").read_text())
+
+
 def definitions():
     """Load the shared slide content, including gate dates and measured testing results."""
-    return json.loads((HERE / "slides.json").read_text())["slides"]
+    return content()["slides"]
 
 
 def build(output: Path, diagram: Path):
@@ -204,46 +210,67 @@ def build(output: Path, diagram: Path):
     deck.core_properties.last_modified_by = "Group 12"
     deck.core_properties.subject = "IT314 Software Engineering, Autumn 2026-27; " + COURSE_FORMAT
     deck.slide_width, deck.slide_height = Inches(13.333), Inches(7.5)
-    for number, item in enumerate(definitions(), 1):
+    data = content()
+    for number, item in enumerate(data["slides"], 1):
         slide = base_slide(deck, number, item["title"])
-        kind, lines = item["kind"], item["lines"]
+        kind, lines, tag = item["kind"], item["lines"], f"S{number}"
         if kind == "title":
-            text_box(slide, 0.72, 2.0, 11.9, 1.0, lines[0], 56, TEAL, True)
-            text_box(slide, 0.77, 3.3, 11.6, 0.8, lines[1], 29)
-            text_box(slide, 0.77, 4.7, 11.6, 1.1, "\n".join(lines[2:]), 22, MUTED)
-        elif kind == "assignments":
-            for i, row in enumerate(ASSIGNMENTS):
-                y = 1.67 + i * 0.48
-                text_box(slide, 0.65, y, 2.65, 0.43, row[0], 16, TEAL, True)
-                text_box(slide, 3.30, y, 5.15, 0.43, row[1], 16)
-                text_box(slide, 8.45, y, 4.0, 0.43, row[2], 15, MUTED)
-        elif kind == "diagram":
-            slide.shapes.add_picture(str(diagram), Inches(0.6), Inches(1.6), height=Inches(5.2))
-            text_box(slide, 7.3, 1.85, 5.2, 4.6, "\n\n".join(lines), 18)
-        elif kind == "rating":
-            text_box(slide, 0.85, 2.2, 11.6, 1.5, lines[0], 44, TEAL, True)
-            text_box(slide, 0.85, 4.4, 11.6, 1.0, lines[1], 24, MUTED)
-        else:
-            for i, line in enumerate(lines):
+            text_box(slide, 0.72, 1.55, 11.9, 1.0, lines[0], 50, TEAL, True, tag)
+            text_box(slide, 0.77, 2.7, 11.6, 0.7, lines[1], 28, INK, False, tag)
+            text_box(slide, 0.77, 3.55, 11.6, 0.5, lines[2], 20, MUTED, False, tag)
+            members = data["members"]
+            half = math.ceil(len(members) / 2)
+            for column, names in enumerate((members[:half], members[half:])):
                 text_box(
                     slide,
-                    0.85,
-                    1.85 + i * 1.0,
-                    11.6,
-                    0.85,
-                    line,
-                    27 if kind == "bullets" else 24,
+                    0.77 + column * 5.9,
+                    4.35,
+                    5.7,
+                    2.5,
+                    "\n".join(names),
+                    16,
+                    INK,
+                    False,
+                    tag,
+                )
+        elif kind == "assignments":
+            text_box(slide, 0.65, 1.38, 11.8, 0.4, lines[0], 15, MUTED, False, tag)
+            for i, row in enumerate(data["assignments"]):
+                y = 1.85 + i * 0.5
+                text_box(slide, 0.65, y, 2.75, 0.43, row[0], 15, TEAL, True, tag)
+                text_box(slide, 3.40, y, 2.25, 0.43, row[1], 15, MUTED, False, tag)
+                text_box(slide, 5.65, y, 4.6, 0.43, row[2], 15, INK, False, tag)
+                text_box(slide, 10.25, y, 2.5, 0.43, row[3], 14, MUTED, False, tag)
+        elif kind == "diagram":
+            slide.shapes.add_picture(str(diagram), Inches(0.6), Inches(1.6), height=Inches(5.2))
+            text_box(slide, 7.3, 1.85, 5.2, 4.9, "\n\n".join(lines), 16, INK, False, tag)
+        elif kind == "rating":
+            text_box(slide, 0.85, 2.2, 11.6, 1.5, lines[0], 44, TEAL, True, tag)
+            text_box(slide, 0.85, 4.4, 11.6, 1.0, lines[1], 24, MUTED, False, tag)
+        else:
+            step = min(1.0, 5.0 / len(lines))
+            size = 27 if kind == "bullets" and len(lines) <= 5 else 24
+            for i, line in enumerate(lines):
+                text_box(
+                    slide, 0.85, 1.85 + i * step, 11.6, step - 0.12, line, size, INK, False, tag
                 )
         slide.notes_slide.notes_text_frame.text = item["notes"]
     assert sum(item["target_seconds"] for item in definitions()) == 300
-    assert all("[team to fill]" in line for line in definitions()[8]["lines"])
-    assert definitions()[9]["lines"][0] == "[team to fill]"
+    assert all(
+        line.endswith(PLACEHOLDER) or line[-1].isdigit() for line in definitions()[8]["lines"]
+    )
+    assert len(definitions()[8]["lines"]) == 6, "S9 rates six artefacts"
+    assert definitions()[9]["lines"][0] in (PLACEHOLDER,) or "/10" in definitions()[9]["lines"][0]
+    assert len(data["members"]) == 10 and len(data["assignments"]) == 10
     deck.save(output)
     reloaded = Presentation(output)
     titles = [slide.shapes.title.text for slide in reloaded.slides]
     assert titles == TITLES, titles
     assert all(slide.notes_slide.notes_text_frame.text for slide in reloaded.slides)
     print(f"PPTX reload: {len(titles)} slides; titles in order; speaker notes present")
+    for warning in OVERFLOW:
+        print("Overflow warning: " + warning)
+    print(f"Overflow check: {len(OVERFLOW)} warnings")
     print("Target slot: 300 seconds planned; rehearsal not run")
     print("Course order: " + COURSE_FORMAT + "; all 10 members present")
     print("Slide titles: " + " | ".join(titles))
@@ -258,9 +285,13 @@ def write_html(path: Path, diagram: Path):
                 "<table>"
                 + "".join(
                     "<tr>" + "".join(f"<td>{html.escape(c)}</td>" for c in row) + "</tr>"
-                    for row in ASSIGNMENTS
+                    for row in content()["assignments"]
                 )
                 + "</table>"
+            )
+        if item["kind"] == "title":
+            body += (
+                "<p class='members'>" + " · ".join(map(html.escape, content()["members"])) + "</p>"
             )
         if item["kind"] == "diagram":
             body = (
@@ -268,11 +299,11 @@ def write_html(path: Path, diagram: Path):
                 + body
             )
         sections.append(
-            f"<section data-kind='{item['kind']}'><small>GROUP 12 / IT314 / DRAFT · S{number}</small><h1>{html.escape(item['title'])}</h1><article>{body}</article><footer>Autumn 2026-27 · rehearsal pending</footer></section>"
+            f"<section data-kind='{item['kind']}'><small>{html.escape(HEADER)} · S{number}</small><h1>{html.escape(item['title'])}</h1><article>{body}</article><footer>Autumn 2026-27 · {COURSE_FORMAT}</footer></section>"
         )
     path.write_text(
         """<!doctype html><meta charset="utf-8"><title>Group 12 course slides</title><style>
-@page {size:13.333in 7.5in;margin:0}*{box-sizing:border-box}body{margin:0;background:#FAFAF9;color:#16302E;font:24pt Arial,sans-serif}section{height:7.5in;width:13.333in;padding:.35in .6in;border-left:.16in solid #0F766E;position:relative;break-after:page}section:last-child{break-after:auto}small{font-size:10pt;color:#0F766E}h1{font-size:27pt;margin:.22in 0 .35in}article p{margin:.22in 0 .4in}table{border-collapse:collapse;width:100%;font-size:16pt}td{padding:.13in .04in;border-bottom:1px solid #deded9}td:first-child{color:#0F766E;font-weight:bold}td:last-child{font-size:15pt;color:#57534E}.diagram{height:5.05in;max-width:6.5in;object-fit:contain;float:left;margin-right:.35in}section[data-kind="diagram"] article p{font-size:18pt;margin:.12in 0 .25in}section[data-kind="title"] article p:first-child{font-size:56pt;color:#0F766E;font-weight:bold}section[data-kind="rating"] article p:first-child{font-size:44pt;color:#0F766E}footer{position:absolute;bottom:.25in;font-size:10pt;color:#57534E}</style>"""
+@page {size:13.333in 7.5in;margin:0}*{box-sizing:border-box}body{margin:0;background:#FAFAF9;color:#16302E;font:24pt Arial,sans-serif}section{height:7.5in;width:13.333in;padding:.35in .6in;border-left:.16in solid #0F766E;position:relative;break-after:page}section:last-child{break-after:auto}small{font-size:10pt;color:#0F766E}h1{font-size:27pt;margin:.22in 0 .35in}article p{margin:.22in 0 .4in}table{border-collapse:collapse;width:100%;font-size:16pt}td{padding:.13in .04in;border-bottom:1px solid #deded9}td:first-child{color:#0F766E;font-weight:bold}td:last-child{font-size:15pt;color:#57534E}.diagram{height:5.05in;max-width:6.5in;object-fit:contain;float:left;margin-right:.35in}section[data-kind="diagram"] article p{font-size:18pt;margin:.12in 0 .25in}section[data-kind="title"] article p:first-child{font-size:56pt;color:#0F766E;font-weight:bold}section[data-kind="rating"] article p:first-child{font-size:44pt;color:#0F766E}.members{font-size:15pt}footer{position:absolute;bottom:.25in;font-size:10pt;color:#57534E}</style>"""
         + "".join(sections)
     )
 
