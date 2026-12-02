@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import Home from "@/app/page";
 import { AuthPage } from "@/components/auth";
@@ -104,6 +104,13 @@ describe("sign-in and registration", () => {
     render(<AuthPage mode="in" />);
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Continue with Google" })));
     expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't start Google sign-in. Try again, or use email and password.");
+  });
+  it.each(["in", "up"] as const)("shows the Terms and Privacy line under the Google button on the %s page", (mode) => {
+    render(<AuthPage mode={mode} />);
+    const line = screen.getByText((_, el) => el?.tagName === "P" && /^By continuing you agree to the Terms and Privacy\.$/.test(el.textContent ?? ""));
+    expect(within(line).getByRole("link", { name: "Terms" }).getAttribute("href")).toBe("/terms");
+    expect(within(line).getByRole("link", { name: "Privacy" }).getAttribute("href")).toBe("/privacy");
+    expect(screen.getByRole("button", { name: "Continue with Google" }).compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
   it.each(["in", "up"] as const)("offers no magic link on the %s page", (mode) => {
     const { container } = render(<AuthPage mode={mode} />);

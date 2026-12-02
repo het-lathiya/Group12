@@ -32,6 +32,22 @@ test("sign-in and sign-up offer Google and no magic link (IMD-232)", async ({ pa
   expect(box && box.width <= 375 && box.height < 60).toBe(true);
 });
 
+test("Privacy, Terms and Support are public pages linked from the footer and sign-in", async ({ page, request }) => {
+  for (const [path, title] of [["/privacy/", "Privacy"], ["/terms/", "Terms"], ["/support/", "Support"]] as const) {
+    expect((await request.get(path)).status()).toBe(200);
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
+    await expect(page.getByRole("link", { name: "github.com/het-lathiya/Group12/issues" }).first()).toHaveAttribute("href", "https://github.com/het-lathiya/Group12/issues");
+    await expectNoSeriousA11y(page);
+  }
+  await page.goto("/");
+  await page.getByRole("navigation", { name: "Information" }).getByRole("link", { name: "Terms" }).click();
+  await expect(page).toHaveURL(/\/terms\/$/);
+  await page.goto("/sign-in/");
+  await page.getByText("By continuing you agree to the").getByRole("link", { name: "Privacy" }).click();
+  await expect(page).toHaveURL(/\/privacy\/$/);
+});
+
 test("the landing preview map and its stop list select each other", async ({ page }) => {
   await page.goto("/");
   const preview = page.locator(".card").filter({ hasText: "Illustrative preview" });

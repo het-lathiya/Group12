@@ -71,11 +71,10 @@ describe("account menu", () => {
     await waitFor(() => expect(auth.signOut).toHaveBeenCalledOnce()); expect(assign).toHaveBeenCalledWith("/sign-in/");
   });
 });
-it.each(["Privacy", "Terms", "Support"])("opens and closes the %s information dialog", (name) => {
-  render(<Footer />); fireEvent.click(screen.getByRole("button", { name }));
-  expect(screen.getByRole("dialog")).toBeVisible();
-  fireEvent.keyDown(document, { key: "Escape" }); expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name }));
-  fireEvent.click(screen.getAllByRole("button", { name: "Close" })[0]);
-  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+it.each([["Privacy", "/privacy/"], ["Terms", "/terms/"], ["Support", "/support/"]])("links the footer's %s to its page", (name, href) => {
+  render(<Footer />);
+  expect(screen.getByRole("navigation", { name: "Information" })).toBeVisible();
+  // next/link drops the trailing slash without the app's trailingSlash config (the build keeps it).
+  expect(screen.getByRole("link", { name }).getAttribute("href")).toBe(href.replace(/\/$/, ""));
+  expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
 });
