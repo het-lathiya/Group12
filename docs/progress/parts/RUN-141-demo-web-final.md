@@ -198,3 +198,42 @@ Fix: `aria-controls` is set only while the list exists (Manasvi, `components/any
 ## Proposed decisions
 
 None beyond IMD-232 and IMD-233, which the operator's prompt specified and Het records here.
+
+## Step 2 (RUN-141.2): footer pages for Google sign-in publishing
+
+- **Base:** `c8062a8` (this branch). Pushed to PR #351. No new pull request.
+- **Root cause:** the footer's Privacy, Terms and Support were buttons that opened small in-page dialogs. There was no URL, so Google's OAuth consent screen had nothing to link to.
+
+**Changes (Manasvi):**
+- New public pages `/privacy/`, `/terms/` and `/support/`, in `apps/demo-web/app/{privacy,terms,support}/page.tsx`. They share a layout in `components/legal.tsx`: logo header with Sign in and Get started, then the content and the footer.
+- The pages are static server components, so they need no sign-in and no API call.
+- **Content, from the repository only:**
+  - What is stored: account email and sign-in through Supabase Auth, including the email and name that Google sends; the profile; trips, itineraries and versions in the project database.
+  - Outside services: Supabase Auth and Google sign-in; Gemini with Groq as backup; OpenStreetMap through Nominatim and Overpass, plus OpenFreeMap tiles; Wikivoyage, Wikipedia and Wikimedia Commons; OpenRouteService.
+  - What TripBook does not do: no payments, bookings or live prices (IMD-46); data is not sold or shared beyond these services.
+  - About the service: a course project of Group 12, IT314, Autumn 2026-27, which may be taken offline after the evaluation.
+  - Contact and account deletion: https://github.com/het-lathiya/Group12/issues.
+  - No company name, address or other legal claims.
+- **Footer** (`components/ui.tsx`): the three items are now links in a navigation named "Information". The old dialogs and their texts are removed.
+- **Sign-in and sign-up** (`components/auth.tsx`): under the Google button, "By continuing you agree to the Terms and Privacy." with both words linked.
+
+**Tests (Krrish):**
+- `tests/unit/legal-pages.test.tsx`: each page renders its heading, the contact link and the footer, and has no company or booking text. The Privacy page lists what is stored, the services and what TripBook does not do.
+- `tests/unit/states-ui.test.tsx`: the footer links point to the pages; this replaces the dialog test.
+- `tests/unit/marketing-auth.test.tsx`: the agreement line sits under the Google button on both pages.
+- `e2e/smoke.spec.ts`: "Privacy, Terms and Support are public pages linked from the footer and sign-in" checks a 200 response, the heading, the contact link and axe on each page, then follows the footer link and the sign-in link.
+
+**Commands (from `apps/demo-web`):**
+
+| Command | Result line |
+| --- | --- |
+| `npm run lint` | exit 0 |
+| `npx tsc --noEmit` | exit 0 |
+| `NO_COLOR=1 npx vitest run --coverage` | `Test Files  17 passed (17)`; `Tests  270 passed (270)`; `Lines        : 79.62% ( 1286/1615 )` |
+| `npm run build` | `✓ Compiled successfully in 2.1s`; routes `○ /privacy`, `○ /support`, `○ /terms` (static) |
+| `npm run build:static` | exit 0; `out/privacy/index.html`, `out/terms/index.html`, `out/support/index.html` written |
+| `make demo-web-check` (repository root) | exit 0; `found 0 vulnerabilities`; `Tests  270 passed (270)`; `✓ Compiled successfully in 2.4s` |
+| `npx playwright test e2e/smoke.spec.ts -g "Privacy, Terms\|Google\|landing preview\|landing and sign-up"` (local `next dev`) | `4 passed (17.3s)` |
+| axe, all impact levels (scratch script, local `next dev`) | `/privacy/ 200 no violations`; `/terms/ 200 no violations`; `/support/ 200 no violations`; `/sign-in/ 200 no violations` |
+
+**Note on the tests:** without the app's `trailingSlash` setting, `next/link` in Vitest renders `/terms` rather than `/terms/`. The unit tests check that form. The build and the e2e check use the real `/terms/` URLs.
