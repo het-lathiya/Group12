@@ -1,7 +1,7 @@
 # End-to-end journey and regression suite (IMP-216, IMP-414, IMP-701; specification §13, E2E-01 to
 # E2E-08, TC-369 to TC-376, TC-432). Runs on every push to
-# main and by manual dispatch (workflow_dispatch) on each pull request's branch before it is merged;
-# there is no nightly or pull_request trigger (IMD-185, which lifts IMD-183's one-E2E limit), so it
+# main, on every pull request to main (RUN-137) and by manual dispatch (workflow_dispatch);
+# there is no nightly trigger (IMD-185, which lifts IMD-183's one-E2E limit), so it
 # is not one of the six required checks. Dispatched with base_url, only the "staging" job runs,
 # against that deployment (IMD-137: only inside a staging window); a push never runs it.
 #
@@ -14,6 +14,9 @@ name: E2E
 
 on:
   push:
+    branches: [main]
+  # RUN-137: the same jobs (e2e, live, demo-web) run on pull requests to main, so a green PR is green on main.
+  pull_request:
     branches: [main]
   workflow_dispatch:
     inputs:

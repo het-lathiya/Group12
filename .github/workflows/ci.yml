@@ -136,17 +136,9 @@ jobs:
           echo "${GITLEAKS_SHA256}  $RUNNER_TEMP/$archive" | sha256sum -c -
           tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP" gitleaks
           "$RUNNER_TEMP/gitleaks" version
-      - name: Secret scan of the pull-request commits
-        if: github.event_name == 'pull_request'
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: |
-          "$RUNNER_TEMP/gitleaks" git --redact --no-banner --verbose \
-            --log-opts="--no-merges ${BASE_SHA}..${HEAD_SHA}" .
-      # IMD-214: scan the pushed branch's full history only; side branches are not part of main.
+      # RUN-137: one scan for both events, so a green pull request is green on main. On a pull request
+      # HEAD is the merge commit, so main's full history and the PR commits are both scanned.
       - name: Secret scan of the full history
-        if: github.event_name == 'push'
         run: '"$RUNNER_TEMP/gitleaks" git --redact --no-banner --verbose --log-opts="HEAD" .'
 
   attribution:
@@ -180,7 +172,9 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-          cache-dependency-path: apps/web/package-lock.json
+          cache-dependency-path: |
+            apps/web/package-lock.json
+            apps/demo-web/package-lock.json
       - run: make setup
       - name: pip-audit of the API dependencies (any known vulnerability fails)
         # Audits every installed runtime and dev dependency at its installed version. pip freeze
@@ -193,9 +187,13 @@ jobs:
         run: |
           apps/api/.venv/bin/pip-audit --skip-editable \
             || echo "::warning title=pip-audit (venv installer)::the venv's own pip has known vulnerabilities; see the log above"
+      # RUN-137: npm ci then npm audit for both apps; only registry/endpoint errors are retried.
+      - name: npm ci (apps/demo-web)
+        run: npm ci --prefix apps/demo-web
       - name: npm audit (critical findings fail)
-        working-directory: apps/web
-        run: npm audit --audit-level=critical
+        run: |
+          scripts/npm_audit.sh apps/web
+          scripts/npm_audit.sh apps/demo-web
 
   api:
     name: api
