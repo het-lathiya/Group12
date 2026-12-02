@@ -10,10 +10,12 @@ Offline only: live-data fakes, MOCK provider and embeddings. The app is built wi
 ``any_city_mode`` ON through a settings override; jobs run in savepoints of the test session.
 """
 
+import dataclasses
 import json
 import uuid
 from collections.abc import AsyncIterator, Callable
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
+from types import SimpleNamespace
 from typing import Any
 
 import httpx
@@ -31,11 +33,13 @@ from app.ai.providers.mock import MockProvider
 from app.auth import deps
 from app.core.config import Settings
 from app.db.models import AiGeneration, ItineraryItem, ItineraryVersion, Place
-from app.generation import jobs
+from app.generation import jobs, ranking, retrieval
 from app.livedata.factory import LiveProviders, get_geocoder
+from app.livedata.providers.base import WikiSection
 from app.livedata.providers.fake import LIVETON, FakeGeocoder, FakeGuides, FakePlaces
 from app.main import create_app
 from app.places import live_import, live_jobs, repository
+from app.rag import service as rag_service
 
 pytestmark = [pytest.mark.any_city, pytest.mark.asyncio]
 
@@ -321,3 +325,65 @@ async def test_live_generation_tc_480_quota_fails_with_the_rule_based_option_whi
         assert done["status"] == "completed", done
         await check_live_plan(client, auth_user, db_session, trip_id, destination_id)
     assert await origins(db_session, trip_id) == {"fallback_rule_based"}
+
+
+class SeeDoGuides(FakeGuides):
+    """The Liveton fakes plus a long enough Wikivoyage See section that names one place."""
+
+    def __init__(self, mentioned: str) -> None:
+        super().__init__("ok", app_env="test")
+        self.mentioned = mentioned
+
+    async def fetch(self, name: str, lat: float, lon: float) -> list[WikiSection]:
+        sections = await super().fetch(name, lat, lon)
+        see = (
+            f"{self.mentioned} is the best known sight of the town. " * 6
+            + "\n\nThe old quarter has narrow lanes and carved wooden balconies."
+        )
+        extra = dataclasses.replace(sections[0], index=40, heading="See", text=see)
+        return [*sections, extra]
+
+
+async def test_imd229_live_notability_reads_the_stored_see_and_do_text(
+    db_session: AsyncSession, sessions: Sessions
+) -> None:
+    elements = await FakePlaces("ok", app_env="test").fetch(LIVETON.bbox)
+    plain = [
+        e.tags["name"]
+        for e in elements
+        if not {"website", "addr:street", "wikidata", "wikipedia", "amenity"} & e.tags.keys()
+    ]
+    mentioned, other = plain[0], plain[1]
+    row = await repository.insert_live_destination(
+        db_session, live_import.build_live_row(LIVETON, LIVETON.osm_ref)
+    )
+    outcome = await live_jobs.run_import(
+        row.id,
+        providers=LiveProviders(
+            geocoder=FakeGeocoder("ok", app_env="test"),
+            places=FakePlaces("ok", app_env="test"),
+            guides=SeeDoGuides(mentioned),
+        ),
+        sessions=sessions,
+        settings=Settings(_env_file=None, app_env="test", ai_provider="MOCK"),
+        embedder=MockProvider("ok", app_env="test"),
+    )
+    assert outcome == "completed"
+
+    text = await rag_service.live_see_do_text(db_session, row.id)
+    assert mentioned in text
+    assert "invented town used to test" not in text  # the Introduction is not See or Do
+
+    destination = await repository.destination_by_id(db_session, row.id)
+    assert destination is not None
+    rows = await repository.candidates(db_session, row.id)
+    candidates = [SimpleNamespace(place=place) for place, _ in rows]
+    by_id = await retrieval.live_notability(
+        db_session,
+        destination,
+        candidates,  # type: ignore[arg-type]  # only .place is read
+    )
+    assert by_id is not None
+    scores = {place.name: by_id[place.id] for place, _ in rows}
+    assert scores[mentioned] == ranking.GUIDE_MENTION_POINTS
+    assert scores[other] == 0

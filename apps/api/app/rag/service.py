@@ -652,3 +652,15 @@ def _page_attribution(row: Row[Any]) -> Any:
 async def document_keys(session: AsyncSession, document_ids: Sequence[UUID]) -> dict[UUID, str]:
     """``doc_key`` by document ID, so the retrieval evaluation can score guide passages (IMP-318)."""
     return await repository.document_keys(session, set(document_ids))
+
+
+async def live_see_do_text(session: AsyncSession, destination_id: UUID) -> str:
+    """The stored Wikivoyage "See" and "Do" text of a live destination, for IMD-229 notability.
+    Stored data only: no network call."""
+    texts = await repository.guide_section_texts(
+        session,
+        destination_id,
+        title_prefix=f"{live_guides.SOURCE_NAMES['wikivoyage']}: ",
+        headings=("See", "Do"),
+    )
+    return "\n\n".join(texts)

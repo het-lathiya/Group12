@@ -318,3 +318,24 @@ async def document_keys(session: AsyncSession, document_ids: Collection[UUID]) -
         RagDocument.id.in_(list(document_ids))
     )
     return {row.id: row.doc_key for row in await session.execute(query)}
+
+
+async def guide_section_texts(
+    session: AsyncSession, destination_id: UUID, *, title_prefix: str, headings: Collection[str]
+) -> list[str]:
+    """The active guide chunk texts of a destination whose document title starts with
+    ``title_prefix`` and whose section heading (case folded) is one of ``headings``."""
+    query = (
+        select(RagChunk.content)
+        .join(RagDocument, RagDocument.id == RagChunk.document_id)
+        .where(
+            RagDocument.destination_id == destination_id,
+            RagDocument.kind == "guide",
+            RagDocument.is_active.is_(True),
+            RagChunk.is_active.is_(True),
+            RagDocument.title.startswith(title_prefix, autoescape=True),
+            func.lower(RagChunk.heading).in_([heading.lower() for heading in headings]),
+        )
+        .order_by(RagChunk.id)
+    )
+    return list((await session.scalars(query)).all())

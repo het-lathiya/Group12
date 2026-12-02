@@ -18,14 +18,21 @@ only from pm-2 (``trips/preference_mapping.py``, IMD-29, IMD-108); the signal we
   signal: it never becomes must-visit or locked.
 
 The share and the radius are PD-IMP-304-4: blueprint §20.2 is not in the repository.
+
+Live destinations (IMD-229, ``notability`` given): the shortlist first reserves
+min(2 x days, 8) slots for the most notable non-food places, whatever their interest match, and
+the interest "museum" also matches a sight tagged history or architecture (palaces, forts,
+monuments). Curated destinations (``notability`` None) rank exactly as before.
 """
 
 import logging
+import re
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Any, Final, Protocol
 
+from app.livedata.normalise import name_key
 from app.routing.estimate import haversine_m
 from app.trips.preference_mapping import MAPPING_VERSION, MappedPreferences
 
@@ -38,6 +45,11 @@ PRICE_UNAVAILABLE: Final = 0.5
 FOOD_CATEGORY: Final = "food"
 SIGNAL_BY_RELATION: Final = {"saved": 1.0, "rejected": 0.0}
 SIGNAL_NEUTRAL: Final = 0.5
+NOTABLE_PER_DAY: Final = 2
+NOTABLE_MAX: Final = 8
+GUIDE_MENTION_POINTS: Final = 3
+MENTION_MIN_CHARS: Final = 6  # shorter names ("Lake", "Fort") match almost any guide
+HISTORY_TAGS: Final = frozenset({"history", "architecture"})
 
 
 class RankablePlace(Protocol):
@@ -92,6 +104,9 @@ class RankingContext:
     radius_m: float
     semantic: Mapping[object, float] = field(default_factory=dict)  # by place ID
     relations: Mapping[object, str] | None = None  # trip_places relation by place ID; None: off
+    notability: Mapping[object, int] | None = (
+        None  # live destinations only (IMD-229); None: curated
+    )
 
 
 @dataclass(frozen=True)
@@ -148,6 +163,7 @@ def build_context(
     activity_budget: Decimal | None,
     similarities: Mapping[Any, float] | None = None,
     relations: Mapping[Any, str] | None = None,
+    notability: Mapping[Any, int] | None = None,
 ) -> RankingContext:
     """The context of one trip: its centre is the must-visit centroid, else the destination's."""
     candidates = list(candidates)
@@ -173,13 +189,28 @@ def build_context(
         radius_m=max(diagonal / 2, 1.0),
         semantic=c_semantic((c.place.id for c in candidates), similarities or {}),
         relations=relations,
+        notability=notability,
     )
 
 
-def _interest(place: RankablePlace, wanted: frozenset[str]) -> float:
+def live_notability(name: str, website_url: str | None, address: str | None, guide_key: str) -> int:
+    """IMD-229, stored data only: website +1, address +1, and +3 when the name is a whole phrase
+    of ``guide_key`` (the ``name_key`` of the destination's Wikivoyage See and Do text). The OSM
+    wikidata and wikipedia tags are not stored, so they cannot count here."""
+    score = (website_url is not None) + (address is not None)
+    key = name_key(name)
+    if len(key) >= MENTION_MIN_CHARS and re.search(rf"(?<!\w){re.escape(key)}(?!\w)", guide_key):
+        score += GUIDE_MENTION_POINTS
+    return score
+
+
+def _interest(place: RankablePlace, wanted: frozenset[str], live: bool = False) -> float:
     if not wanted:
         return 0.0
-    return len(wanted & {*place.tags, place.category}) / len(wanted)
+    matched = set(wanted & {*place.tags, place.category})
+    if live and "museum" in wanted and place.category == "sight" and HISTORY_TAGS & {*place.tags}:
+        matched.add("museum")
+    return len(matched) / len(wanted)
 
 
 def _price(cost: Decimal | None, ctx: RankingContext) -> float:
@@ -199,7 +230,7 @@ def _distance(place: RankablePlace, ctx: RankingContext) -> float:
 
 def score(candidate: Rankable, ctx: RankingContext) -> ScoreParts:
     place, weights = candidate.place, ctx.mapped.weights
-    interest = _interest(place, weights.interests)
+    interest = _interest(place, weights.interests, ctx.notability is not None)
     semantic = ctx.semantic.get(place.id, 0.0)
     price = _price(candidate.min_group_cost, ctx)
     distance = _distance(place, ctx)
@@ -229,9 +260,27 @@ def rank[C: Rankable](candidates: Iterable[C], ctx: RankingContext) -> list[Scor
     )
 
 
+def _reserved[C: Rankable](ranked: list[Scored[C]], ctx: RankingContext) -> list[Scored[C]]:
+    """IMD-229: the most notable non-food places of a live destination, most notable first and
+    ties in rank order; empty for a curated destination. They lead the shortlist, so the input
+    limit (which trims from its end) and the rule-based planner reach them first."""
+    notability = ctx.notability
+    if not notability:
+        return []
+    notable = [
+        entry
+        for entry in ranked
+        if entry.candidate.place.category != FOOD_CATEGORY
+        and notability.get(entry.candidate.place.id, 0) > 0
+    ]
+    notable.sort(key=lambda entry: -notability.get(entry.candidate.place.id, 0))
+    return notable[: min(NOTABLE_PER_DAY * ctx.num_days, NOTABLE_MAX)]
+
+
 def rank_shortlist[C: Rankable](candidates: Iterable[C], ctx: RankingContext) -> Shortlist[C]:
     """The best places by score (ties by place ID), plus every must-visit place, plus enough food
-    places for the meal slots (§8.9), in rank order.
+    places for the meal slots (§8.9), in rank order; for a live destination its reserved notable
+    places come first (IMD-229).
 
     Category stay is left out unless the traveller named it: a must-visit place is never dropped
     silently, and its conflict note already says it will not be planned.
@@ -246,11 +295,14 @@ def rank_shortlist[C: Rankable](candidates: Iterable[C], ctx: RankingContext) ->
         ctx,
     )
     size = shortlist_size(ctx.num_days)
-    chosen = ranked[:size]
+    reserved = _reserved(ranked, ctx)
+    taken = {id(entry) for entry in reserved}
+    rest = [entry for entry in ranked if id(entry) not in taken]
+    chosen = reserved + rest[: size - len(reserved)]
     food_needed = ctx.num_days * ctx.meal_slots_per_day - sum(
         entry.candidate.place.category == FOOD_CATEGORY for entry in chosen
     )
-    for entry in ranked[size:]:
+    for entry in rest[size - len(reserved) :]:
         is_food = entry.candidate.place.category == FOOD_CATEGORY
         if entry.candidate.must_visit or (is_food and food_needed > 0):
             chosen.append(entry)

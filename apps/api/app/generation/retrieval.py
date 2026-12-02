@@ -23,8 +23,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.ai.providers.base import ModelProvider
 from app.core.errors import NotFound
-from app.db.models import Place, PlaceOpeningHours
+from app.db.models import Destination, Place, PlaceOpeningHours
 from app.generation import ranking, repository
+from app.livedata.normalise import name_key
 from app.places import repository as places_repository
 from app.rag import service as rag_service
 from app.rag.query import build_query_text
@@ -216,6 +217,21 @@ async def semantic_retrieval(
     return await rag_service.retrieve(context, provider=provider, sessions=sessions)
 
 
+async def live_notability(
+    session: AsyncSession, destination: Destination, candidates: Sequence[Candidate]
+) -> dict[object, int] | None:
+    """IMD-229 notability by place ID for a live destination; None for a curated one."""
+    if destination.data_tier != "live":
+        return None
+    guide_key = name_key(await rag_service.live_see_do_text(session, destination.id))
+    return {
+        c.place.id: ranking.live_notability(
+            c.place.name, c.place.website_url, c.place.address, guide_key
+        )
+        for c in candidates
+    }
+
+
 async def ranked_shortlist(
     session: AsyncSession,
     trip: TripOut,
@@ -254,5 +270,6 @@ async def ranked_shortlist(
         activity_budget=await _trip_activity_budget(session, trip),
         similarities=retrieved.place_similarity if retrieved and semantic else None,
         relations=await trips_service.place_relations(session, trip),
+        notability=await live_notability(session, destination, candidates),
     )
     return [entry.candidate for entry in ranking.rank_shortlist(candidates, context).entries]
