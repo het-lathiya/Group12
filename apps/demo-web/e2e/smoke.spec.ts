@@ -41,3 +41,22 @@ test("sign in → dashboard → new trip with a curated city → generate → it
   await expect(page.getByText("Curated places not in your plan")).toBeVisible();
   await expectNoSeriousA11y(page);
 });
+
+test("landing Jaipur card → sign in → new trip searches Jaipur", async ({ page, user }) => {
+  const liveOn = (process.env.NEXT_PUBLIC_FEATURES_DISABLED ?? "").split(",").some((t) => t.trim() === "!any_city_mode");
+  await page.goto("/");
+  await page.locator("#places").getByRole("button", { name: /Jaipur/ }).click();
+  // Signed out: sign in, then back to the same planner URL.
+  await expect(page).toHaveURL(/\/sign-in\/\?next=/, { timeout: 20_000 });
+  await page.getByPlaceholder("you@example.com").fill(user.email);
+  await page.getByPlaceholder("At least 8 characters").fill(user.password);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page).toHaveURL(/\/trips\/new\/\?city=Jaipur$/, { timeout: 20_000 });
+  if (liveOn) {
+    await expect(page.getByLabel("Any city (live data)")).toHaveValue("Jaipur");
+    await expect(page.getByText(/^(Searching cities…|No city, town or village matches “Jaipur”\.)$|Jaipur, /).first()).toBeVisible();
+  } else {
+    await expect(page.getByText(/“Jaipur” is not one of our curated destinations/)).toBeVisible();
+  }
+  await expectNoSeriousA11y(page);
+});
