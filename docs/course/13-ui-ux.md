@@ -4,6 +4,7 @@
 | --- | --- |
 | Course document | 13 of the IT314 set ([index](README.md)), IMD-221 |
 | Owner | Manasvi Rathore |
+| Final refresh | RUN-138, 2 December 2026, `main` at `7b3658d`. The deployed frontend is now `apps/demo-web`, named **TripBook** (IMD-225). §6 is rewritten for it: screens, flows, design tokens, wireframe-level layout and screenshots. §1 to §5 describe `apps/web`, which stays as the tested reference and the rollback target |
 | Built from | `apps/web/app/`, `apps/web/components/`, `apps/web/app/globals.css`, [docs/guides/ui-design.md](../guides/ui-design.md) (IMD-118), [docs/guides/keyboard-map.md](../guides/keyboard-map.md), the IMP-513 and IMP-703 records, at `77e52ba` |
 
 ## 1. Screen inventory
@@ -124,23 +125,116 @@ Screenshots already in the repository:
 
 No screenshot is in the repository for: dashboard, profile, explore, costs, summary, versions, warnings panel, item editor, move controls, alternatives dialog, map, city search and import progress. These are **to be added at demo**.
 
-## 6. Final design front-end (apps/demo-web)
+## 6. TripBook: the final frontend `apps/demo-web` (IMD-225)
 
-`apps/demo-web` is the team's final design front-end, a second Next.js app beside `apps/web` (RUN-119). `apps/web` stays the deployed product. Set-up, configuration and deployment are in [apps/demo-web/README.md](../../apps/demo-web/README.md).
+`apps/demo-web` is the team's design, deployed instead of `apps/web` when `<ENV>_WEB_APP_DIR=apps/demo-web` (IMD-225, [03 §9](03-system-design.md#9-web-tier-the-final-frontend-appsdemo-web-imd-225)). It is Next.js 16 with React 19, Tailwind CSS 4, `motion` and MapLibre GL. The browser calls only same-origin `/api/v1/...`, which `next.config.ts` rewrites to `API_ORIGIN`. Everything after sign-in comes from the API; the browser never computes prices, totals, times or travel gaps. Set-up is in [apps/demo-web/README.md](../../apps/demo-web/README.md).
 
-| Route | File |
+### 6.1 Screens
+
+| Route | File | What the traveller does | Main components |
+| --- | --- | --- | --- |
+| `/` | `app/page.tsx` | Landing page; when signed in, the header shows the account. Destination cards (for example Jaipur) start the any-city search for that city (`d5f9b29`) | `AppNav`, `Footer`, `Reveal`, `RotatingWord` |
+| `/sign-in`, `/sign-up` | `app/sign-in/page.tsx`, `app/sign-up/page.tsx` | Email and password, magic link and reset; wrong credentials are shown in an alert | `AuthPage` (`components/auth.tsx`) |
+| `/dashboard` | `app/(app)/dashboard/page.tsx` | Trips as cards; New trip, Open latest, duplicate, archive and restore, delete; archived trips behind a filter; draft trips reopen the wizard | `AuthGate`, `LoadingCards`, `Empty`, `ErrorBox` |
+| `/profile` | `app/(app)/profile/page.tsx` | Name, home country and preferred currency (API-03, API-04) | `useProfile` |
+| `/trips/new` | `app/(app)/trips/new/page.tsx`, `must-visit.tsx` | Four steps: **Where** (curated list or any-city search), **When & who**, **Your vibe** (interests, pace, must-visit places, accommodation type, step-free access), **Review**, then **Create & generate**. A draft can be saved from the dates step | `CitySearch`, `ImportProgress`, `LiveAttribution` |
+| `/trips/{tripId}/generate` | `.../generate/page.tsx` | AI notice, then progress until the plan is saved; a fallback says "The AI was unavailable, so a rule-based plan was made." | `TypingDots`, `ErrorBox` |
+| `/trips/{tripId}/itinerary` | `.../itinerary/page.tsx` | "Day-by-Day" plan with times, travel legs, labels, warnings, sources, map and "More to see" places; remove (with confirmation), lock, add, undo, regenerate | `TripHeader`, `TripMap`, `PlacePhoto`, `SourceBadge`, `PriceUnknown`, `Citations`, `LiveAttribution` |
+| `/trips/{tripId}/explore` | `.../explore/page.tsx`, `place-details.tsx` | Search, category, price and distance filters, "Near here" sorting, map pins, place details with labelled hours, price, source and photo credit; add a place to a day | `TripMap`, `PlacePhoto`, `PhotoCredit` |
+| `/trips/{tripId}/edit` | `.../edit/page.tsx` | Move, retime, change duration (15 to 480 min), remove and lock stops | `TripHeader` |
+| `/trips/{tripId}/costs` | `.../costs/page.tsx` | Daily and category costs, budget, contingency and transport allowance; legend "curated = checked by our team · estimate · OpenStreetMap (not checked) · unavailable = price unknown" | `priceText` (`lib/price-label.ts`) |
+| `/trips/{tripId}/versions` | `.../versions/page.tsx` | Save a named version, list and restore | `ErrorBox` |
+| `/trips/{tripId}/summary` | `.../summary/page.tsx` | Printable day list with travel notes and photo credits; copy, print, duplicate | `PhotoRow` |
+
+All `(app)` routes are wrapped in `AuthGate` (`components/shell.tsx`); trip routes also in `TripShell`, which loads the trip once. The trip id comes from the address bar (`lib/session.tsx` `useTripId`).
+
+### 6.2 Navigation flow
+
+`AppNav` has **My Trips**, **New Trip** and **Profile**. Inside a trip, `TripHeader` shows **Find places**, **Summary** and **Generate** or **Regenerate**, and the tabs **Day-by-Day**, **Explore**, **Edit**, **Costs**, **Versions** and **Summary**.
+
+```mermaid
+flowchart TD
+    landing["/ landing"] -->|destination card| signin["/sign-in"]
+    landing --> signup["/sign-up"]
+    signin --> dash["/dashboard"]
+    signup --> dash
+    landing -->|signed in, destination card| newtrip
+    dash -->|New Trip| newtrip["/trips/new: Where → When & who → Your vibe → Review"]
+    dash -->|draft| newtrip
+    dash -->|Open latest or trip card| itin
+    dash --> profile["/profile"]
+    newtrip -->|any-city ON, live city| imp[ImportProgress until Ready or not enough data]
+    imp -->|Ready| newtrip
+    imp -->|not enough data| near[Search the nearby city] --> newtrip
+    newtrip -->|Create & generate| gen["/trips/id/generate"]
+    gen -->|saved| itin["/trips/id/itinerary (Day-by-Day)"]
+    itin <--> explore["/explore"]
+    itin <--> edit["/edit"]
+    itin <--> costs["/costs"]
+    itin <--> versions["/versions"]
+    itin <--> summary["/summary"]
+    explore -->|add to a day| itin
+```
+
+### 6.3 Design tokens
+
+`app/globals.css` defines the tokens with Tailwind CSS 4 `@theme`. The type face is Plus Jakarta Sans (`next/font/google`, `--font-jakarta`), with Material Symbols Outlined for icons.
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `--color-canvas` | `#f8fafc` | Page background |
+| `--color-card` | `#ffffff` | Cards |
+| `--color-slate` | `#0f172a` | Headings and main text |
+| `--color-body` | `#334155` | Body text |
+| `--color-muted` | `#57637a` | Secondary text (AA 4.5:1 on canvas, sky and line) |
+| `--color-line`, `--color-hair` | `#e2e8f0`, `#f1f5f9` | Borders and dividers |
+| `--color-coral`, `--color-coral-deep`, `--color-coral-wash` | `#c93816`, `#b52603`, `#fff1ec` | Brand, primary buttons, saved map pins |
+| `--color-mint`, `--color-mint-wash`, `--color-mint-line` | `#047857`, `#ecfdf5`, `#a7f3d0` | Success and "ready" badges |
+| `--color-sky` | `#eff4ff` | Tab bar and chips |
+
+Shared classes in the same file: `.card`, `.card-hover`, `.btn-primary`, `.btn-soft`, `.chip`, `.chip-active`, `.input` and `.label`. Animations are turned off under `prefers-reduced-motion: reduce`. The darker muted, coral and mint values come from the RUN-120B contrast fix (`1319aae`); `e7b9ecc` fixed the sign-in link contrast (D-F6). Unsaved explore map pins became slate `#475569` (7.6:1) in `cad31bb`.
+
+### 6.4 Content and data rules in TripBook
+
+- A plan carries one chip: **AI plan • provider** or **Rule-based plan**.
+- Live places carry **OpenStreetMap** source badges and the **Data sources** footer, which lists OpenStreetMap (ODbL), Wikipedia and Wikivoyage (CC BY-SA 4.0).
+- A missing price reads **Price unknown**. An OpenStreetMap tag price reads "OpenStreetMap (not checked)" (IMD-227).
+- A photo is shown only with "Photo: {credit}, {licence} · Wikimedia Commons" (IMD-230). Otherwise a neutral category picture is shown, never a photo of another real place (D-F5 fix).
+- The "More to see" strip of a live city is headed "More places from OpenStreetMap" (D-F3 fix).
+
+### 6.5 Wireframe-level layout
+
+| Screen | Layout (top to bottom) |
 | --- | --- |
-| `/` | `app/page.tsx` |
-| `/sign-in`, `/sign-up` | `app/sign-in/page.tsx`, `app/sign-up/page.tsx` |
-| `/dashboard`, `/profile` | `app/(app)/dashboard/page.tsx`, `app/(app)/profile/page.tsx` |
-| `/trips/new` | `app/(app)/trips/new/page.tsx` |
-| `/trips/{tripId}/` `generate`, `itinerary`, `explore`, `edit`, `costs`, `versions`, `summary` | `app/(app)/trips/[tripId]/<name>/page.tsx` |
+| Landing | `AppNav` · hero · "Choose, generate, then review" steps · "Destination inspiration" city cards · "What you can do" · "Start with your trip details" call to action · `Footer` |
+| New trip | `AppNav` · step bar (4 steps) · one step card (Where: curated list and city search with import progress) · Back / Continue |
+| Itinerary | `AppNav` · `TripHeader` (title, dates, travellers, budget, status, plan chip, actions, tabs) · day columns with stop cards (photo or category picture, time, duration, source and price badges, AI note, sources) and travel legs · map panel · warnings · "More to see" · Data sources footer |
+| Explore | `TripHeader` · search and filters · place cards with photo · map with numbered pins · place details panel |
+| Costs | `TripHeader` · totals and budget state · day and category breakdown with price labels · budget settings |
 
-How it differs from `apps/web`:
+### 6.6 Accessibility evidence for TripBook
 
-- No any-city screens or calls (A2): only curated destinations. Any-city mode is in `apps/web` only.
-- Its own components (`components/*.tsx`) and API wrapper (`lib/api.ts`), not the shadcn/ui components, generated OpenAPI types or TanStack Query hooks of `apps/web`.
-- The browser calls same-origin `/api/v1`; `next dev` or Amplify proxies it to `API_ORIGIN`, so the API's CORS list does not change.
-- It can be exported as a static site (`npm run build:static`). Trip pages are prerendered once as `/trips/_/...` and read the trip ID from the address bar.
-- The landing and sign-in pictures are sample photos from `lib/data.ts`. Everything after sign-in comes from the API.
-- It has no E2E or component tests, and it is not part of `make check` or CI.
+- The E2E smoke and any-city specs fail on any serious or critical axe finding. They scan landing, sign-up, dashboard, new trip (curated and live), itinerary (curated and live) and, since RUN-136, explore. The E2E run on `7b3658d` passed: [46884091633](https://github.com/het-lathiya/Group12/actions/runs/46884091633), job `demo-web`.
+- RUN-129 ran axe on 11 production-build pages; only sign-up had 1 serious finding, which was fixed (D-F6, re-checked in RUN-132).
+- Keyboard: 25 stops on new trip and 30 on itinerary, all labelled with visible focus. At 375 px there is no horizontal scroll.
+- Details are in [07 GUI testing](07-gui-testing.md) and [09](09-non-functional-testing.md).
+
+### 6.7 Screenshots of TripBook
+
+Screenshots in the repository, from the RUN-129 production build of `apps/demo-web` (1 December 2026) and the RUN-132 re-check:
+
+| Screen | File |
+| --- | --- |
+| Landing | [01-landing.png](../test-reports/live-final/01-landing.png) |
+| Sign-in, wrong password | [02-sign-in-wrong-password.png](../test-reports/live-final/02-sign-in-wrong-password.png) |
+| Dashboard | [03-dashboard.png](../test-reports/live-final/03-dashboard.png) |
+| New trip: any-city search | [04-new-trip-any-city-search.png](../test-reports/live-final/04-new-trip-any-city-search.png) |
+| New trip: import progress, review | [05-import-progress.png](../test-reports/live-final/05-import-progress.png), [05b-new-trip-review.png](../test-reports/live-final/05b-new-trip-review.png) |
+| Generate | [06-generate.png](../test-reports/live-final/06-generate.png) |
+| Itinerary of a live city, badges and footer | [07-itinerary-live-badges-footer.png](../test-reports/live-final/07-itinerary-live-badges-footer.png) |
+| Costs (live, curated Ahmedabad) | [08-costs.png](../test-reports/live-final/08-costs.png), [08b-costs-ahmedabad-curated.png](../test-reports/live-final/08b-costs-ahmedabad-curated.png) |
+| Versions, summary | [09-versions.png](../test-reports/live-final/09-versions.png), [10-summary.png](../test-reports/live-final/10-summary.png) |
+| Mobile 375 px: new trip, itinerary | [11-mobile-new-trip.png](../test-reports/live-final/11-mobile-new-trip.png), [12-mobile-itinerary.png](../test-reports/live-final/12-mobile-itinerary.png) |
+| After the fixes (RUN-132) | [recheck-rule-based-itinerary.png](../test-reports/live-final/recheck-rule-based-itinerary.png), [recheck-groq-itinerary.png](../test-reports/live-final/recheck-groq-itinerary.png), [recheck-live-itinerary-heading-prices.png](../test-reports/live-final/recheck-live-itinerary-heading-prices.png) |
+
+These screenshots predate the RUN-136 changes of 2 December: place photos with credits, the landing destination cards and the explore contrast fixes. No screenshot is in the repository for explore, edit, profile, place details or a stop with a Commons photo. **Screenshots added in RUN-140.**
