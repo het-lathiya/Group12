@@ -1,12 +1,14 @@
 """Sliding-window boundaries and UTC daily caps (IMP-511)."""
 
 from datetime import UTC, datetime
+from types import SimpleNamespace
 from uuid import uuid4
 
 import pytest
 
+from app.auth.tokens import TokenClaims
 from app.core.errors import QuotaReached, RateLimited
-from app.core.rate_limit import SlidingWindowLimiter
+from app.core.rate_limit import SlidingWindowLimiter, expensive_request
 from app.generation import service
 
 
@@ -25,6 +27,19 @@ def test_rate_limit_tc_294_user_and_address_windows_and_exact_expiry() -> None:
     clock[0] = 60.0
     limiter.check(["user:a", "address:a"], 1)
     limiter.check(["user:b", "address:b"], 1)  # rejected requests consumed neither key
+
+
+@pytest.mark.asyncio
+async def test_rate_limit_users_behind_one_proxy_address_do_not_share_a_window() -> None:
+    state = SimpleNamespace(settings=SimpleNamespace(rate_limit_per_min=1))
+    request = SimpleNamespace(
+        app=SimpleNamespace(state=state), client=SimpleNamespace(host="10.0.0.1")
+    )
+    first, second = (TokenClaims(user_id=uuid4(), email=None) for _ in range(2))
+    await expensive_request(request, first)  # type: ignore[arg-type]  # only .app and .client are read
+    await expensive_request(request, second)  # type: ignore[arg-type]
+    with pytest.raises(RateLimited):
+        await expensive_request(request, first)  # type: ignore[arg-type]
 
 
 def test_rate_limit_prunes_expired_keys() -> None:

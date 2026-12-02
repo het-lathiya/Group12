@@ -46,8 +46,6 @@ async def expensive_request(request: Request, user: CurrentUser) -> None:
     if limiter is None:
         limiter = SlidingWindowLimiter()
         request.app.state.rate_limiter = limiter
-    address = request.client.host if request.client else "unknown"
-    limiter.check(
-        [f"user:{user.user_id}", f"address:{address}"],
-        request.app.state.settings.rate_limit_per_min,
-    )
+    # Per user only (§6: the client address is for unauthenticated routes). Behind the web proxy and
+    # the load balancer every caller shares one address, so keying on it would pool all users.
+    limiter.check([f"user:{user.user_id}"], request.app.state.settings.rate_limit_per_min)
