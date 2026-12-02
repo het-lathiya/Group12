@@ -113,20 +113,22 @@ export function DestinationSearch({ curated, selectedId, inputId, labelledBy, in
   // A curated city found by Nominatim is listed once, in the curated part.
   const liveList = submitted ? (results.data?.results ?? []).filter((c) => !(c.destination_id && shown.has(c.destination_id))) : [];
   const tooShort = liveOn && term.trim().length > 0 && term.trim().length < MIN_CHARS && curatedMatches.length === 0;
+  // aria-controls may only name the list while it exists.
+  const hasOptions = curatedMatches.length > 0 || liveList.length > 0;
   const nothing = needle !== "" && curatedMatches.length === 0 && (!liveOn ? true : !!results.data && liveList.length === 0 && submitted !== "");
 
   return (
     <div className="space-y-3">
       <div className="relative">
         <Icon name="search" className="absolute left-4 top-3.5 text-coral" />
-        <input id={inputId} type="search" value={term} maxLength={100} autoComplete="off" autoFocus aria-labelledby={labelledBy} aria-controls="destination-options"
+        <input id={inputId} type="search" value={term} maxLength={100} autoComplete="off" autoFocus aria-labelledby={labelledBy} aria-controls={hasOptions ? "destination-options" : undefined}
           onChange={(e) => { setTerm(e.target.value); setChosen(null); setResolveErr(null); onEdit?.(); }}
           onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); if (liveOn && term.trim().length >= MIN_CHARS) setSubmitted(term.trim()); } }}
           placeholder={liveOn ? "Search a city, town or village" : "Search destinations"} className="input pl-11 !text-base" />
         {results.loading && <span aria-hidden className="absolute right-4 top-4 h-4 w-4 animate-spin rounded-full border-2 border-coral/30 border-t-coral" />}
       </div>
       {tooShort && <p className="text-xs text-coral-deep" aria-live="polite">Enter at least {MIN_CHARS} characters.</p>}
-      {(curatedMatches.length > 0 || liveList.length > 0) && (
+      {hasOptions && (
         <ul id="destination-options" aria-label="Destination suggestions" className="divide-y divide-line overflow-hidden rounded-xl border border-line">
           {curatedMatches.map((d) => (
             <li key={d.id}>
