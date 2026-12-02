@@ -104,13 +104,12 @@ export default function Profile() {
 
   return (
     <main id="main-content" className="mx-auto max-w-3xl px-4 py-8 md:px-6">
-      <p className="label text-coral-deep">Account</p>
       <h1 className="mt-1 text-[32px] font-extrabold tracking-tight">Profile</h1>
 
       <motion.section initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="card mt-6 flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:gap-5 md:p-6">
         <div className="flex min-w-0 flex-1 items-center gap-4 sm:gap-5">
-          <motion.span whileHover={{ rotate: 8, scale: 1.05 }} aria-hidden="true" className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-slate text-xl font-bold text-white">{initials}</motion.span>
-          <div className="min-w-0 flex-1"><p className="truncate text-lg font-bold text-slate">{me.data.display_name ?? "No name yet"}</p><p className="truncate text-sm text-muted" title={me.data.email ?? undefined}>{me.data.email}</p></div>
+          <motion.span whileHover={{ rotate: 8, scale: 1.05 }} aria-hidden="true" className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-ink text-xl font-bold text-white">{initials}</motion.span>
+          <div className="min-w-0 flex-1"><p className="truncate text-lg font-bold text-ink">{me.data.display_name ?? "No name yet"}</p><p className="truncate text-sm text-muted" title={me.data.email ?? undefined}>{me.data.email}</p></div>
         </div>
         {me.data.ai_notice_ack_at && <span className="badge-mint ml-20 shrink-0 self-start sm:ml-0 sm:self-auto"><Icon name="verified" className="!text-[13px]" />AI notice accepted</span>}
       </motion.section>
@@ -118,7 +117,7 @@ export default function Profile() {
       <motion.form noValidate aria-labelledby="details-heading" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.08 }} onSubmit={(e) => { e.preventDefault(); save(); }} className="card mt-5 space-y-5 p-5 md:p-6">
         <h2 id="details-heading" className="text-lg font-semibold">Details</h2>
         {saveError && (
-          <div role="alert" className="flex items-center gap-2 rounded-xl border border-coral/20 bg-coral-wash px-4 py-3 text-sm font-medium text-coral-deep">
+          <div role="alert" className="flex items-center gap-2 rounded-xl border border-danger/20 bg-danger-wash px-4 py-3 text-sm font-medium text-danger">
             <Icon name="error" className="!text-[18px] shrink-0" />
             <span>{saveError}</span>
           </div>
@@ -130,8 +129,8 @@ export default function Profile() {
           </div>
           <div>
             <label htmlFor="home_country" className="label text-muted">Home country (2 letters)</label>
-            <input id="home_country" name="country" autoComplete="country-name" value={country} onChange={(e) => { update({ country: e.target.value }); if (countryError) validateCountry(e.target.value); if (saveError) setSaveError(null); }} onBlur={() => validateCountry(country)} aria-invalid={Boolean(countryError)} aria-describedby={countryError ? "country-error" : undefined} className={`input mt-1.5 uppercase ${countryError ? "!border-coral-deep focus:!border-coral-deep focus:!shadow-[0_0_0_3px_rgba(181,38,3,0.18)]" : ""}`} maxLength={2} placeholder="IN" />
-            {countryError && <p id="country-error" role="alert" className="mt-1 text-xs font-semibold text-coral-deep">{countryError}</p>}
+            <input id="home_country" name="country" autoComplete="country-name" value={country} onChange={(e) => { update({ country: e.target.value }); if (countryError) validateCountry(e.target.value); if (saveError) setSaveError(null); }} onBlur={() => validateCountry(country)} aria-invalid={Boolean(countryError)} aria-describedby={countryError ? "country-error" : undefined} className={`input mt-1.5 uppercase ${countryError ? "!border-danger focus:!border-danger focus:!shadow-[0_0_0_3px_rgba(181,38,3,0.18)]" : ""}`} maxLength={2} placeholder="IN" />
+            {countryError && <p id="country-error" role="alert" className="mt-1 text-xs font-semibold text-danger">{countryError}</p>}
           </div>
           <div>
             <label htmlFor="preferred_currency" className="label text-muted">Preferred currency</label>
@@ -165,7 +164,7 @@ export default function Profile() {
       </form>
 
       <section aria-labelledby="sign-out-heading" className="card mt-5 flex flex-wrap items-center justify-between gap-4 p-5 md:p-6">
-        <div className="min-w-0 flex-1"><h2 id="sign-out-heading" className="text-base font-semibold text-slate">Sign out</h2><p className="text-sm text-muted">You can sign back in anytime.</p></div>
+        <div className="min-w-0 flex-1"><h2 id="sign-out-heading" className="text-base font-semibold text-ink">Sign out</h2><p className="text-sm text-muted">You can sign back in anytime.</p></div>
         <button type="button" onClick={signOut} className="btn-soft min-h-[44px] shrink-0"><Icon name="logout" className="!text-[16px]" />Sign out</button>
       </section>
     </main>

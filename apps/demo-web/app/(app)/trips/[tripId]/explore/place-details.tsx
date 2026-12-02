@@ -37,12 +37,12 @@ export function PlaceDetails({ id, live }: { id: string; live: boolean }) {
     <div className="mt-3 rounded-lg bg-canvas p-3 text-xs text-body">
       {p.description && <p className="mb-3">{p.description}</p>}
       <dl className="space-y-2 break-words">
-        <div><dt className="font-bold text-slate">Opening hours</dt><dd><Hours place={p} live={live} /></dd></div>
-        <div><dt className="font-bold text-slate">Price</dt><dd>{!p.price || p.price_label === "unavailable" || p.price.label === "unavailable" ? <PriceUnknown /> : <>{priceText(p.price.min, p.price.max, p.price.currency, imported)}{!imported && ` (${p.price.label === "estimate" ? "Estimate" : "Curated"})`}</>}</dd></div>
-        <div><dt className="font-bold text-slate">Verification</dt><dd>{verification[p.verification_status] ?? "Not verified"}</dd></div>
-        {p.address && <div><dt className="font-bold text-slate">Address</dt><dd>{p.address}</dd></div>}
+        <div><dt className="font-bold text-ink">Opening hours</dt><dd><Hours place={p} live={live} /></dd></div>
+        <div><dt className="font-bold text-ink">Price</dt><dd>{!p.price || p.price_label === "unavailable" || p.price.label === "unavailable" ? <PriceUnknown /> : <>{priceText(p.price.min, p.price.max, p.price.currency, imported)}{!imported && ` (${p.price.label === "estimate" ? "Estimate" : "Curated"})`}</>}</dd></div>
+        <div><dt className="font-bold text-ink">Verification</dt><dd>{verification[p.verification_status] ?? "Not verified"}</dd></div>
+        {p.address && <div><dt className="font-bold text-ink">Address</dt><dd>{p.address}</dd></div>}
         <div>
-          <dt className="font-bold text-slate">Source</dt>
+          <dt className="font-bold text-ink">Source</dt>
           <dd>
             {url ? <a href={url} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} className="font-semibold underline">{p.source.name}<span className="sr-only"> (opens in a new tab)</span></a> : p.source.name} · {p.source.licence}
             {p.source.retrieved_on && ` · retrieved ${day(p.source.retrieved_on)}`}

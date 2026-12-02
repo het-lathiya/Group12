@@ -14,8 +14,8 @@ import { priceText } from "@/lib/price-label";
 import { useLoad } from "@/lib/session";
 
 // White "Day N" text sits on these, so each meets AA 4.5:1.
-const dayColor = ["#c93816", "#0f172a", "#047857", "#4f46e5", "#b45309", "#0369a1", "#be185d"];
-const sevCls = { error: "bg-coral-wash text-coral-deep", warning: "bg-amber-50 text-amber-700", info: "bg-sky text-body" };
+const dayColor = ["#2f6b4f", "#1c2822", "#a21caf", "#4f46e5", "#b45309", "#0369a1", "#be185d"];
+const sevCls = { error: "bg-danger-wash text-danger", warning: "bg-amber-50 text-amber-700", info: "bg-sky text-body" };
 const sevIcon = { error: "error", warning: "warning", info: "info" };
 
 export default function ItineraryPage() {
@@ -184,11 +184,11 @@ export default function ItineraryPage() {
       <div className="min-w-0 space-y-8">
         {/* totals strip */}
         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="card flex flex-wrap items-center gap-x-6 gap-y-3 p-4 text-sm">
-          <div className="flex items-center gap-2"><Icon name="place" className="text-coral" /><b>{all.length}</b> stops</div>
-          <div className="flex items-center gap-2"><Icon name="payments" className="text-coral" /><b>{range(data.totals.estimate.min, data.totals.estimate.max, cur)}</b> est.</div>
-          <div className="flex items-center gap-2"><Icon name="route" className="text-coral" /><b>{(all.reduce((s, x) => s + (x.travel_from_previous?.distance_m ?? 0), 0) / 1000).toFixed(1)} km</b> travel</div>
+          <div className="flex items-center gap-2"><Icon name="place" className="text-moss" /><b>{all.length}</b> stops</div>
+          <div className="flex items-center gap-2"><Icon name="payments" className="text-moss" /><b>{range(data.totals.estimate.min, data.totals.estimate.max, cur)}</b> est.</div>
+          <div className="flex items-center gap-2"><Icon name="route" className="text-moss" /><b>{(all.reduce((s, x) => s + (x.travel_from_previous?.distance_m ?? 0), 0) / 1000).toFixed(1)} km</b> travel</div>
           {data.source && <span className={data.source.outcome === "fallback_rule_based" ? "chip" : "badge-mint"}><Icon name={data.source.outcome === "fallback_rule_based" ? "rule" : "auto_awesome"} className="!text-[13px]" />{data.source.outcome === "fallback_rule_based" ? "Rule-based plan" : `AI plan • ${data.source.provider}`}</span>}
-          <div role="status" className="ml-auto flex items-center gap-2 text-xs text-muted">{busy ? <><span className="h-3 w-3 animate-spin rounded-full border-2 border-coral/30 border-t-coral" />Saving…</> : <><Icon name="drag_indicator" className="!text-[16px]" aria-hidden="true" />Drag cards to reorder</>}</div>
+          <div role="status" className="ml-auto flex items-center gap-2 text-xs text-muted">{busy ? <><span className="h-3 w-3 animate-spin rounded-full border-2 border-moss/30 border-t-moss" />Saving…</> : <><Icon name="drag_indicator" className="!text-[16px]" aria-hidden="true" />Drag cards to reorder</>}</div>
         </motion.div>
 
         {days.map((day, d) => {
@@ -197,19 +197,19 @@ export default function ItineraryPage() {
           return (
             <section key={day.day_number} aria-label={`Day ${day.day_number}`}>
               <div className="flex items-start gap-2.5 sm:gap-3">
-                <button type="button" aria-expanded={!isCol} onClick={() => setCollapsed((c) => isCol ? c.filter((x) => x !== day.day_number) : [...c, day.day_number])} className="flex min-h-[44px] min-w-0 flex-1 items-start gap-2.5 rounded-xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral sm:gap-3">
-                  <span className="shrink-0 rounded-lg px-2.5 py-1 text-xs font-bold text-white" style={{ background: d === 0 ? "#b52603" : color }}>Day {day.day_number}</span>
+                <button type="button" aria-expanded={!isCol} onClick={() => setCollapsed((c) => isCol ? c.filter((x) => x !== day.day_number) : [...c, day.day_number])} className="flex min-h-[44px] min-w-0 flex-1 items-start gap-2.5 rounded-xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-moss sm:gap-3">
+                  <span className="shrink-0 rounded-lg px-2.5 py-1 text-xs font-bold text-white" style={{ background: d === 0 ? "#1f4d38" : color }}>Day {day.day_number}</span>
                   <div className="min-w-0 flex-1">
                     <h2 className="text-lg font-bold leading-tight md:text-xl">{day.theme ?? `Day ${day.day_number} in ${trip?.destination.name ?? ""}`}</h2>
-                    <p className="text-xs text-slate-600">{fmtDate(day.date)} • {range(day.day_cost.min, day.day_cost.max, day.day_cost.currency)}{day.day_cost.complete ? "" : " (some prices unknown)"}</p>
+                    <p className="text-xs text-muted">{fmtDate(day.date)} • {range(day.day_cost.min, day.day_cost.max, day.day_cost.currency)}{day.day_cost.complete ? "" : " (some prices unknown)"}</p>
                   </div>
                 </button>
                 <span className="shrink-0 rounded-full bg-sky px-2.5 py-1 text-[11px] font-semibold text-body">{day.items.length} stops</span>
                 <motion.button type="button" whileTap={{ scale: 0.9 }} disabled={regen !== null || busy} onClick={() => regenerateDay(day.day_number)} title="Regenerate this day with AI"
-                  className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-slate-600 hover:bg-coral-wash hover:text-coral-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral disabled:opacity-40 sm:h-9 sm:w-9" aria-label={`Regenerate day ${day.day_number}`}>
-                  {regen === day.day_number ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-coral/30 border-t-coral" /> : <Icon name="autorenew" aria-hidden="true" />}
+                  className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-muted hover:bg-moss-wash hover:text-moss-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-moss disabled:opacity-40 sm:h-9 sm:w-9" aria-label={`Regenerate day ${day.day_number}`}>
+                  {regen === day.day_number ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-moss/30 border-t-moss" /> : <Icon name="autorenew" aria-hidden="true" />}
                 </motion.button>
-                <motion.span aria-hidden="true" animate={{ rotate: isCol ? -90 : 0 }} className="mt-0.5 shrink-0 text-slate-600"><Icon name="expand_more" /></motion.span>
+                <motion.span aria-hidden="true" animate={{ rotate: isCol ? -90 : 0 }} className="mt-0.5 shrink-0 text-muted"><Icon name="expand_more" /></motion.span>
               </div>
 
               <AnimatePresence initial={false}>
@@ -238,8 +238,8 @@ export default function ItineraryPage() {
         <div className="card overflow-hidden p-3">
           <div role="group" aria-label="Filter map by day" className="flex flex-wrap gap-1.5">
             {[{ label: "All Days", value: 0 }, ...days.map((d) => ({ label: `Day ${d.day_number}`, value: d.day_number }))].map((opt) => (
-              <button key={opt.value} type="button" aria-pressed={filter === opt.value} onClick={() => setFilter(opt.value)} className={`relative min-h-[44px] rounded-full px-3.5 py-2 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral sm:min-h-[32px] sm:px-3 sm:py-1 ${filter === opt.value ? "text-white" : "text-body hover:bg-canvas"}`}>
-                {filter === opt.value && <motion.span layoutId="mapfilter" className="absolute inset-0 rounded-full bg-slate" transition={{ type: "spring", stiffness: 400, damping: 30 }} />}
+              <button key={opt.value} type="button" aria-pressed={filter === opt.value} onClick={() => setFilter(opt.value)} className={`relative min-h-[44px] rounded-full px-3.5 py-2 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-moss sm:min-h-[32px] sm:px-3 sm:py-1 ${filter === opt.value ? "text-white" : "text-body hover:bg-canvas"}`}>
+                {filter === opt.value && <motion.span layoutId="mapfilter" className="absolute inset-0 rounded-full bg-ink" transition={{ type: "spring", stiffness: 400, damping: 30 }} />}
                 <span className="relative">{opt.label}</span>
               </button>
             ))}
@@ -254,9 +254,9 @@ export default function ItineraryPage() {
                   <div className="min-w-0 flex-1">
                     <p className="text-[10px] font-bold capitalize text-mint">● Day {selected.day} • {selected.place.category}</p>
                     <p className="truncate text-sm font-bold">{selected.place.name}</p>
-                    <p className="truncate text-[11px] text-slate-600">{fmtTime(selected.start_time)} – {fmtTime(selected.end_time)}</p>
+                    <p className="truncate text-[11px] text-muted">{fmtTime(selected.start_time)} – {fmtTime(selected.end_time)}</p>
                   </div>
-                  <button type="button" onClick={() => document.getElementById("stop-" + selected.id)?.scrollIntoView({ behavior: "smooth", block: "center" })} className="min-h-[44px] shrink-0 rounded-lg bg-coral-deep px-3 py-1.5 text-xs font-bold text-white hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-deep focus-visible:ring-offset-2 sm:min-h-[36px]">Focus</button>
+                  <button type="button" onClick={() => document.getElementById("stop-" + selected.id)?.scrollIntoView({ behavior: "smooth", block: "center" })} className="min-h-[44px] shrink-0 rounded-lg bg-moss-deep px-3 py-1.5 text-xs font-bold text-white hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-moss-deep focus-visible:ring-offset-2 sm:min-h-[36px]">Focus</button>
                 </motion.div>
               </AnimatePresence>
             )}
@@ -286,36 +286,36 @@ function StopCard({ x, i, color, cur, live, busy, active, expanded, findings, on
       initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: -40 }}
       whileDrag={{ scale: 1.02, boxShadow: "0 24px 40px -8px rgba(15,23,42,0.25)", zIndex: 30 }} className="relative list-none">
       {leg && i > 0 && (
-        <p className={`mb-3 flex items-center gap-2 text-[12px] ${leg.mode === "local_transport" ? "rounded-xl bg-coral-wash/60 px-3 py-2 text-coral-deep" : "pl-1 text-muted"}`}>
+        <p className={`mb-3 flex items-center gap-2 text-[12px] ${leg.mode === "local_transport" ? "rounded-xl bg-moss-wash/60 px-3 py-2 text-moss-deep" : "pl-1 text-muted"}`}>
           <Icon name={legIcon[leg.mode]} className="!text-[16px]" />{legText(leg)}
         </p>
       )}
       <motion.article tabIndex={0} aria-current={active ? "true" : undefined} onClick={onSelect} onKeyDown={(e) => { if ((e.key === "Enter" || e.key === " ") && e.target === e.currentTarget) { e.preventDefault(); onSelect(); } }} whileHover={{ y: -2 }} layout="position"
-        className={`card relative flex cursor-pointer flex-col gap-4 p-3 transition-shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral sm:flex-row ${active ? "ring-2 ring-coral/50" : ""}`}>
+        className={`card relative flex cursor-pointer flex-col gap-4 p-3 transition-shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-moss sm:flex-row ${active ? "ring-2 ring-moss/50" : ""}`}>
         <span aria-hidden="true" className="absolute -left-[30px] top-6 grid h-4 w-4 place-items-center rounded-full ring-4 ring-canvas sm:-left-[34px]" style={{ background: color }}>
           {active && <span className="absolute h-4 w-4 animate-ping rounded-full" style={{ background: color, opacity: 0.4 }} />}
         </span>
         <button type="button" disabled={!canDrag} onPointerDown={(e) => { if (canDrag) controls.start(e); }} onClick={(e) => e.stopPropagation()}
-          className="absolute right-2 top-3 cursor-grab touch-none rounded p-1 text-slate-600 hover:bg-canvas hover:text-slate focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-25 sm:top-1/2 sm:-translate-y-1/2" aria-label={x.is_locked ? "Locked stop cannot be reordered" : `Drag to reorder ${x.place.name}`}>
+          className="absolute right-2 top-3 cursor-grab touch-none rounded p-1 text-muted hover:bg-canvas hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-moss active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-25 sm:top-1/2 sm:-translate-y-1/2" aria-label={x.is_locked ? "Locked stop cannot be reordered" : `Drag to reorder ${x.place.name}`}>
           <Icon name="drag_indicator" aria-hidden="true" />
         </button>
         <div className="group relative h-40 shrink-0 overflow-hidden rounded-xl sm:h-32 sm:w-44">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={placePhoto(x.place.category)} alt="" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110" />
           <span className="absolute bottom-2 left-2 grid h-6 w-6 place-items-center rounded-full text-[11px] font-bold text-white" style={{ background: color }}>{i + 1}</span>
-          {x.must_visit && <span className="absolute left-2 top-2 rounded-md bg-slate/80 px-1.5 py-0.5 text-[10px] font-bold text-white backdrop-blur">★ Must visit</span>}
-          {x.is_locked && <span aria-label="Locked stop" className="glass absolute right-2 top-2 grid h-7 w-7 place-items-center rounded-full text-slate"><Icon name="lock" className="!text-[14px]" aria-hidden="true" /></span>}
+          {x.must_visit && <span className="absolute left-2 top-2 rounded-md bg-ink/80 px-1.5 py-0.5 text-[10px] font-bold text-white backdrop-blur">★ Must visit</span>}
+          {x.is_locked && <span aria-label="Locked stop" className="glass absolute right-2 top-2 grid h-7 w-7 place-items-center rounded-full text-ink"><Icon name="lock" className="!text-[14px]" aria-hidden="true" /></span>}
         </div>
         <div className="min-w-0 flex-1 pr-7 sm:pr-6">
           <div className="flex items-start justify-between gap-2">
-            <p className="label text-coral-deep">{fmtTime(x.start_time)} • {x.slot_type === "meal" ? "Meal" : x.place.category}</p>
+            <p className="label capitalize text-moss-deep">{fmtTime(x.start_time)} • {x.slot_type === "meal" ? "Meal" : x.place.category}</p>
             <span className="flex flex-wrap justify-end gap-1">
               <SourceBadge live={live} />
               {x.place.hours_label === "curated" ? <span className="badge-mint">Hours checked</span> : x.place.hours_label === "unavailable" ? <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-bold text-amber-800">Hours unknown</span> : null}
             </span>
           </div>
           <h3 className="mt-1 font-semibold">{x.place.name}</h3>
-          {x.note && <p className={`mt-1 text-[13px] leading-5 text-body ${expanded ? "" : "line-clamp-2"}`}>{x.note_origin === "ai" && <Icon name="auto_awesome" className="!text-[13px] text-coral" />} {x.note}</p>}
+          {x.note && <p className={`mt-1 text-[13px] leading-5 text-body ${expanded ? "" : "line-clamp-2"}`}>{x.note_origin === "ai" && <Icon name="auto_awesome" className="!text-[13px] text-moss" />} {x.note}</p>}
           {findings.map((f) => (
             <p key={f.id} className={`mt-2 flex gap-1.5 rounded-lg p-2 text-[12px] leading-4 ${sevCls[f.severity]}`}><Icon name={sevIcon[f.severity]} className="!text-[14px]" />{f.message}</p>
           ))}
@@ -323,9 +323,9 @@ function StopCard({ x, i, color, cur, live, busy, active, expanded, findings, on
             {expanded && (
               <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
                 <div className="mt-3 grid grid-cols-3 gap-2 text-center text-[11px]">
-                  <div className="rounded-lg bg-canvas p-2"><Icon name="schedule" className="text-coral" /><p className="mt-1 font-semibold">{x.duration_min} min</p></div>
-                  <div className="rounded-lg bg-canvas p-2"><Icon name={categoryIcon[x.place.category] ?? "place"} className="text-coral" /><p className="mt-1 font-semibold capitalize">{x.place.category}</p></div>
-                  <div className="rounded-lg bg-canvas p-2"><Icon name="sell" className="text-coral" /><p className="mt-1 font-semibold capitalize">{!x.cost || x.cost.label === "unavailable" ? "Price unknown" : x.cost.label}</p></div>
+                  <div className="rounded-lg bg-canvas p-2"><Icon name="schedule" className="text-moss" /><p className="mt-1 font-semibold">{x.duration_min} min</p></div>
+                  <div className="rounded-lg bg-canvas p-2"><Icon name={categoryIcon[x.place.category] ?? "place"} className="text-moss" /><p className="mt-1 font-semibold capitalize">{x.place.category}</p></div>
+                  <div className="rounded-lg bg-canvas p-2"><Icon name="sell" className="text-moss" /><p className="mt-1 font-semibold capitalize">{!x.cost || x.cost.label === "unavailable" ? "Price unknown" : x.cost.label}</p></div>
                 </div>
                 <Citations sources={x.sources} />
               </motion.div>
@@ -335,8 +335,8 @@ function StopCard({ x, i, color, cur, live, busy, active, expanded, findings, on
             <span>{fmtTime(x.start_time)} – {fmtTime(x.end_time)}</span>
             {!x.cost || x.cost.label === "unavailable" ? <PriceUnknown /> : <span>{priceText(x.cost.min, x.cost.max, x.cost.currency || cur, live)}{!live && x.cost.label === "estimate" ? " (est.)" : ""}</span>}
             <span className="ml-auto flex items-center gap-1">
-              <button type="button" aria-expanded={expanded} onClick={(e) => { e.stopPropagation(); onToggle(); }} className="min-h-[44px] rounded-md bg-sky px-3 py-1 text-[11px] font-semibold text-slate focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral sm:min-h-[30px] sm:px-2">{expanded ? "Less" : "Details"}</button>
-              <button type="button" onClick={(e) => { e.stopPropagation(); onRemove(); }} disabled={x.is_locked || busy} className="grid min-h-[44px] min-w-[44px] place-items-center rounded-md p-1 text-slate-600 hover:bg-coral-wash hover:text-coral-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral disabled:opacity-30 sm:min-h-[30px] sm:min-w-[30px]" aria-label={`Remove ${x.place.name}`}><Icon name="delete" className="!text-[16px]" aria-hidden="true" /></button>
+              <button type="button" aria-expanded={expanded} onClick={(e) => { e.stopPropagation(); onToggle(); }} className="min-h-[44px] rounded-md bg-sky px-3 py-1 text-[11px] font-semibold text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-moss sm:min-h-[30px] sm:px-2">{expanded ? "Less" : "Details"}</button>
+              <button type="button" onClick={(e) => { e.stopPropagation(); onRemove(); }} disabled={x.is_locked || busy} className="grid min-h-[44px] min-w-[44px] place-items-center rounded-md p-1 text-muted hover:bg-danger-wash hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-moss disabled:opacity-30 sm:min-h-[30px] sm:min-w-[30px]" aria-label={`Remove ${x.place.name}`}><Icon name="delete" className="!text-[16px]" aria-hidden="true" /></button>
             </span>
           </div>
         </div>
@@ -352,9 +352,9 @@ function PlanChecks({ data, onRegenerate, busyDay, disabled, onJump }: { data: I
   return (
     <div className="card p-4">
       <div className="flex items-center gap-3">
-        <span aria-hidden="true" className={`relative grid h-9 w-9 shrink-0 place-items-center rounded-xl ${ok ? "bg-mint-wash text-[#047857]" : "bg-coral-wash text-coral-deep"}`}><Icon name={ok ? "verified" : "fact_check"} />
+        <span aria-hidden="true" className={`relative grid h-9 w-9 shrink-0 place-items-center rounded-xl ${ok ? "bg-mint-wash text-mint" : "bg-danger-wash text-danger"}`}><Icon name={ok ? "verified" : "fact_check"} />
           <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-mint" /></span>
-        <div className="flex-1"><p className="font-semibold">Plan checks</p><p className="text-[11px] text-slate-600">Validated by the server on every change</p></div>
+        <div className="flex-1"><p className="font-semibold">Plan checks</p><p className="text-[11px] text-muted">Validated by the server on every change</p></div>
         <span className="rounded-full bg-sky px-2 py-1 text-[10px] font-semibold text-body">Rev {data.plan_revision}</span>
       </div>
       <div className="mt-4 grid grid-cols-3 gap-2 text-center">
@@ -364,10 +364,10 @@ function PlanChecks({ data, onRegenerate, busyDay, disabled, onJump }: { data: I
       </div>
       <div className="mt-3 max-h-72 space-y-2 overflow-y-auto pr-1">
         <AnimatePresence initial={false}>
-          {data.findings.length === 0 && <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="rounded-xl bg-mint-wash p-3 text-[13px] text-[#047857]">Everything checks out. No problems found.</motion.p>}
+          {data.findings.length === 0 && <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="rounded-xl bg-mint-wash p-3 text-[13px] text-mint">Everything checks out. No problems found.</motion.p>}
           {data.findings.map((f) => (
             <motion.button key={f.id} type="button" layout initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }} onClick={() => onJump(f.item_id)}
-              className={`flex w-full gap-2 rounded-xl p-2.5 text-left text-[12px] leading-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral ${sevCls[f.severity]}`}>
+              className={`flex w-full gap-2 rounded-xl p-2.5 text-left text-[12px] leading-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-moss ${sevCls[f.severity]}`}>
               <Icon name={sevIcon[f.severity]} className="!text-[15px]" aria-hidden="true" />
               <span className="flex-1">{f.day_number ? <b>Day {f.day_number}: </b> : null}{f.message}{f.suggested_fix && <span className="mt-1 block">Fix: {f.suggested_fix}</span>}</span>
             </motion.button>
@@ -375,11 +375,11 @@ function PlanChecks({ data, onRegenerate, busyDay, disabled, onJump }: { data: I
         </AnimatePresence>
       </div>
       <div className="mt-4 border-t border-hair pt-3">
-        <p className="label mb-2 text-slate-600">AI tools</p>
+        <p className="label mb-2 text-muted">AI tools</p>
         <div className="flex flex-wrap gap-2">
           {data.days.map((d) => (
-            <motion.button type="button" whileTap={{ scale: 0.95 }} key={d.day_number} disabled={busyDay !== null || disabled} onClick={() => onRegenerate(d.day_number)} className="chip min-h-[44px] hover:border-coral disabled:opacity-50 sm:min-h-[30px]">
-              {busyDay === d.day_number ? <span className="h-3 w-3 animate-spin rounded-full border-2 border-coral/30 border-t-coral" /> : <Icon name="autorenew" className="!text-[14px] text-coral-deep" aria-hidden="true" />}Redo Day {d.day_number}
+            <motion.button type="button" whileTap={{ scale: 0.95 }} key={d.day_number} disabled={busyDay !== null || disabled} onClick={() => onRegenerate(d.day_number)} className="chip min-h-[44px] hover:border-moss disabled:opacity-50 sm:min-h-[30px]">
+              {busyDay === d.day_number ? <span className="h-3 w-3 animate-spin rounded-full border-2 border-moss/30 border-t-moss" /> : <Icon name="autorenew" className="!text-[14px] text-moss-deep" aria-hidden="true" />}Redo Day {d.day_number}
             </motion.button>
           ))}
         </div>
@@ -398,21 +398,21 @@ function Picks({ picks, loading, busy, days, onAdd, cityName, live }: { picks: P
     <section aria-label={`Recommended places in ${cityName || "destination"}`} className="min-w-0 lg:col-span-2">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="label flex items-center gap-1 text-coral-deep"><Icon name={live ? "public" : "auto_awesome"} className="!text-[14px]" aria-hidden="true" />{live ? "More places from OpenStreetMap" : "Curated places not in your plan"}</p>
+          <p className="label flex items-center gap-1 text-moss-deep"><Icon name={live ? "public" : "auto_awesome"} className="!text-[14px]" aria-hidden="true" />{live ? "More places from OpenStreetMap" : "Curated places not in your plan"}</p>
           <h2 className="mt-1 text-xl font-bold">More to see in {cityName}</h2>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {days.length > 0 && (
             <>
-              <span className="text-xs font-medium text-slate-600">Add to</span>
+              <span className="text-xs font-medium text-muted">Add to</span>
               <select aria-label="Day to add picks to" value={activeTarget} onChange={(e) => setTarget(+e.target.value)} className="input !h-11 !w-28 !text-xs sm:!h-9">{days.map((d) => <option key={d.day_number} value={d.day_number}>Day {d.day_number}</option>)}</select>
             </>
           )}
-          <motion.button type="button" whileTap={{ scale: 0.9 }} onClick={() => scroll(-1)} className="grid h-11 w-11 place-items-center rounded-full border border-line bg-white hover:bg-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral" aria-label="Previous"><Icon name="chevron_left" /></motion.button>
-          <motion.button type="button" whileTap={{ scale: 0.9 }} onClick={() => scroll(1)} className="grid h-11 w-11 place-items-center rounded-full border border-line bg-white hover:bg-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral" aria-label="Next"><Icon name="chevron_right" /></motion.button>
+          <motion.button type="button" whileTap={{ scale: 0.9 }} onClick={() => scroll(-1)} className="grid h-11 w-11 place-items-center rounded-full border border-line bg-white hover:bg-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-moss" aria-label="Previous"><Icon name="chevron_left" /></motion.button>
+          <motion.button type="button" whileTap={{ scale: 0.9 }} onClick={() => scroll(1)} className="grid h-11 w-11 place-items-center rounded-full border border-line bg-white hover:bg-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-moss" aria-label="Next"><Icon name="chevron_right" /></motion.button>
         </div>
       </div>
-      <div ref={row} tabIndex={0} aria-label={`${live ? "OpenStreetMap" : "Curated"} places carousel`} className="no-scrollbar mt-4 flex snap-x gap-4 overflow-x-auto pb-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral">
+      <div ref={row} tabIndex={0} aria-label={`${live ? "OpenStreetMap" : "Curated"} places carousel`} className="no-scrollbar mt-4 flex snap-x gap-4 overflow-x-auto pb-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-moss">
         {loading && [0, 1, 2, 3].map((i) => <div key={i} className="h-64 w-64 shrink-0 animate-pulse rounded-2xl bg-line/60" />)}
         {picks.map((p, i) => (
           <motion.article key={p.id} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: (i % 4) * 0.06 }}
@@ -420,16 +420,16 @@ function Picks({ picks, loading, busy, days, onAdd, cityName, live }: { picks: P
             <div className="group relative h-36 overflow-hidden">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={placePhoto(p.category)} alt="" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110" />
-              <span className="absolute left-2 top-2 rounded-md bg-coral-deep px-2 py-0.5 text-[10px] font-bold capitalize text-white">{p.category}</span>
+              <span className="absolute left-2 top-2 rounded-md bg-moss-deep px-2 py-0.5 text-[10px] font-bold capitalize text-white">{p.category}</span>
               {p.verification_status === "curated_checked" && <span className="badge-mint absolute right-2 top-2 !bg-white">✓ Curated</span>}
             </div>
             <div className="p-4">
-              <p className="font-semibold leading-snug text-slate">{p.name}</p>
-              <p className="mt-1 line-clamp-1 text-[11px] text-slate-600">{p.tags.slice(0, 3).join(" • ") || " "}</p>
+              <p className="font-semibold leading-snug text-ink">{p.name}</p>
+              <p className="mt-1 line-clamp-1 text-[11px] text-muted">{p.tags.slice(0, 3).join(" • ") || " "}</p>
               <div className="mt-3 flex items-center justify-between gap-2">
                 <span className="text-xs text-body">{!p.price || p.price_label === "unavailable" || p.price.label === "unavailable" ? "Price unknown" : priceText(p.price.min, p.price.max, p.price.currency, p.verification_status === "imported_osm")} • {p.typical_duration_min}m</span>
                 {days.length > 0 && (
-                  <motion.button type="button" whileTap={{ scale: 0.9 }} disabled={busy} onClick={() => onAdd(activeTarget, p)} className="flex min-h-[44px] shrink-0 items-center gap-1 rounded-lg border border-line px-3 py-1 text-[11px] font-semibold text-coral-deep hover:bg-coral-wash disabled:opacity-40 sm:min-h-[30px] sm:px-2">
+                  <motion.button type="button" whileTap={{ scale: 0.9 }} disabled={busy} onClick={() => onAdd(activeTarget, p)} className="flex min-h-[44px] shrink-0 items-center gap-1 rounded-lg border border-line px-3 py-1 text-[11px] font-semibold text-moss-deep hover:bg-moss-wash disabled:opacity-40 sm:min-h-[30px] sm:px-2">
                     <Icon name="add" className="!text-[14px]" />Day {activeTarget}
                   </motion.button>
                 )}
