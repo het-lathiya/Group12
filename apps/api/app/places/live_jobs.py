@@ -45,8 +45,10 @@ from app.livedata.providers.base import (
     LiveDataRateLimited,
     LiveDataTimeout,
     LiveDataUnavailable,
+    PhotoProvider,
     PlacesProvider,
 )
+from app.places import photos as place_photos
 from app.places import service as places_service
 from app.places.schemas import Destination
 from app.rag import live_guides
@@ -131,6 +133,7 @@ async def run_import(
                     deadline=scope.when() or 0.0,
                     places=live.places,
                     guides=live.guides,
+                    photos=live.photos,
                     sessions=sessions,
                     settings=settings or get_settings(),
                     embedder=embedder,
@@ -163,6 +166,7 @@ async def _import(
     settings: Settings,
     embedder: ModelProvider | None,
     deadline: float,
+    photos: PhotoProvider | None = None,
 ) -> ImportOutcome:
     destination = claimed.destination
     try:
@@ -219,6 +223,8 @@ async def _import(
         )
         if not await places_service.touch_live_import(session, destination.id):
             raise _NoLongerRunningError
+    if photos is not None:  # IMD-230: own 30 s budget; a failure is logged, never fatal
+        await place_photos.attach_photos(destination.id, photos, sessions=sessions)
     # The embedding budget ends before the import's timeout, so a stored import is never failed.
     left = deadline - asyncio.get_running_loop().time() - EMBED_CALL_MARGIN_S
     queued = await _embed(destination.id, sessions, embedder, min(RAG_EMBED_BUDGET_S, left))

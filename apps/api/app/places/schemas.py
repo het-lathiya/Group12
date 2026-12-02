@@ -90,6 +90,28 @@ class Suitability(BaseModel):
     indoor: bool | None
 
 
+class PlaceImage(BaseModel):
+    """IMD-230: a Wikimedia Commons photo; the credit must be shown wherever the photo is."""
+
+    url: str = Field(description="Thumbnail on upload.wikimedia.org, at most 640 px wide")
+    credit: str = Field(description="The author (Commons Artist), plain text")
+    license: str = Field(description="Licence short name: CC0, public domain, CC BY or CC BY-SA")
+    license_url: str | None
+    source_url: str = Field(description="The Wikimedia Commons file page")
+
+    @classmethod
+    def from_row(cls, row: PlaceRow) -> "PlaceImage | None":
+        if not (row.image_url and row.image_credit and row.image_license and row.image_source_url):
+            return None
+        return cls(
+            url=row.image_url,
+            credit=row.image_credit,
+            license=row.image_license,
+            license_url=row.image_license_url,
+            source_url=row.image_source_url,
+        )
+
+
 class PlaceSummary(BaseModel):
     id: UUID
     name: str
@@ -109,6 +131,7 @@ class PlaceSummary(BaseModel):
     distance_m: int | None = Field(
         None, description="Metres from near_lat/near_lon; set only when API-16 is given them"
     )
+    image: PlaceImage | None = Field(None, description="Null when the place has no photo")
 
     @classmethod
     def from_row(
@@ -139,6 +162,7 @@ class PlaceSummary(BaseModel):
             ),
             source_name=source_name,
             distance_m=None if distance_m is None else round(distance_m),
+            image=PlaceImage.from_row(row),
         )
 
 

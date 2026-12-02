@@ -16,7 +16,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.budget.schemas import AmountRange, CostSummaryOut
-from app.places.schemas import PlaceSummary
+from app.places.schemas import PlaceImage, PlaceSummary
 from app.places.vocabulary import Category, SourceLabel
 from app.routing.estimate import TravelMode, TravelSource
 from app.schemas.ai import HHMM, DayNumber, DurationMin, SlotType
@@ -82,6 +82,7 @@ class ItemPlace(BaseModel):
     lat: float
     lon: float
     hours_label: SourceLabel
+    image: PlaceImage | None = Field(None, description="Null when the place has no photo")
 
 
 class ItemCost(BaseModel):

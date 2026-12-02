@@ -17,7 +17,7 @@ import dataclasses
 import logging
 import uuid
 from collections import Counter
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterator, Callable, Sequence
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -49,6 +49,8 @@ from app.livedata.providers.base import (
     BBox,
     LiveDataUnavailable,
     OsmElement,
+    PhotoResult,
+    PlaceImage,
     PlacesProvider,
     WikiSection,
 )
@@ -66,6 +68,7 @@ from app.livedata.providers.fake import (
 )
 from app.main import create_app
 from app.places import live_import, live_jobs, repository
+from app.places import photos as place_photos
 from app.places import service as places_service
 from app.places.live_service import get_import_submitter
 
@@ -837,3 +840,119 @@ async def test_tc_479_resolve_import_trip_and_mock_generation(
     assert planned <= stored
     codes = {finding["code"] for finding in body["findings"]}
     assert {"COST_INCOMPLETE", "HOURS_UNVERIFIED"} <= codes
+
+
+# IMD-230: OSM links and place photos
+
+
+class StubPhotos:
+    """A PhotoProvider: one SAMPLE Commons image per Wikipedia link, or an error, or slow."""
+
+    def __init__(self, *, error: Exception | None = None, delay_s: float = 0.0) -> None:
+        self.error = error
+        self.delay_s = delay_s
+        self.calls: list[tuple[list[str], list[str]]] = []
+
+    async def fetch(self, wikipedia: Sequence[str], wikidata: Sequence[str]) -> PhotoResult:
+        self.calls.append((list(wikipedia), list(wikidata)))
+        if self.delay_s:
+            await asyncio.sleep(self.delay_s)
+        if self.error is not None:
+            raise self.error
+        images = {
+            link: PlaceImage(
+                url=f"https://upload.wikimedia.org/wikipedia/commons/thumb/{i}.jpg",
+                credit="Sample Photographer (SAMPLE)",
+                license="CC BY-SA 4.0",
+                license_url="https://creativecommons.org/licenses/by-sa/4.0",
+                source_url=f"https://commons.wikimedia.org/wiki/File:{i}.jpg",
+            )
+            for i, link in enumerate(wikipedia)
+        }
+        return PhotoResult(images=images, found=len(images), dropped=0)
+
+
+def with_photos(photos: StubPhotos) -> LiveProviders:
+    return dataclasses.replace(fakes(), photos=photos)
+
+
+async def test_imd_230_import_stores_osm_links_and_photos(
+    live_app: FastAPI, db_session: AsyncSession, auth_user: AuthUser, sessions: Sessions
+) -> None:
+    photos = StubPhotos()
+    destination_id = await queued(db_session)
+
+    assert await run(destination_id, sessions, with_photos(photos)) == "completed"
+
+    places = await places_of(db_session, destination_id)
+    linked = [p for p in places if p.osm_wikipedia]
+    assert linked
+    assert all(p.osm_wikipedia.startswith("en:Liveton ") for p in linked)
+    assert any(p.osm_wikidata and p.osm_wikidata.startswith("Q91") for p in places)
+    [(wikipedia, wikidata)] = photos.calls
+    assert sorted(wikipedia) == sorted(p.osm_wikipedia for p in linked)
+    assert set(wikidata) == {
+        p.osm_wikidata for p in places if p.osm_wikidata and not p.osm_wikipedia
+    }
+    with_image = [p for p in places if p.image_url]
+    assert {p.id for p in with_image} == {p.id for p in linked}
+    assert all(p.image_credit and p.image_license and p.image_source_url for p in with_image)
+
+    async with client_for(live_app) as client:
+        listed = await client.get(
+            f"{V1}/places",
+            params={"destination_id": str(destination_id), "limit": 50},
+            headers=auth_user.headers,
+        )
+        assert listed.status_code == 200, listed.text
+        items = listed.json()["items"]
+        shown = [item for item in items if item["image"] is not None]
+        assert len(shown) == len(linked)
+        assert all(item["image"] is None for item in items if item not in shown)
+        assert set(shown[0]["image"]) == {"url", "credit", "license", "license_url", "source_url"}
+        assert shown[0]["image"]["credit"] == "Sample Photographer (SAMPLE)"
+        detail = await client.get(f"{V1}/places/{shown[0]['id']}", headers=auth_user.headers)
+        assert detail.status_code == 200, detail.text
+        assert detail.json()["image"] == shown[0]["image"]
+
+
+@pytest.mark.parametrize(
+    "photos",
+    [StubPhotos(delay_s=5.0), StubPhotos(error=LiveDataUnavailable("http 503"))],
+    ids=["timeout", "provider_error"],
+)
+async def test_imd_230_photo_failure_never_fails_the_import(
+    db_session: AsyncSession,
+    sessions: Sessions,
+    photos: StubPhotos,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(place_photos, "PHOTO_BUDGET_S", 0.05)
+    destination_id = await queued(db_session)
+
+    assert await run(destination_id, sessions, with_photos(photos)) == "completed"
+
+    places = await places_of(db_session, destination_id)
+    assert places
+    assert not any(p.image_url for p in places)
+    assert any(p.osm_wikipedia for p in places)  # the links are stored all the same
+    assert (await row_of(db_session, destination_id)).import_status == "completed"
+
+
+async def test_imd_230_backfill_skips_places_with_a_photo_unless_forced(
+    db_session: AsyncSession, sessions: Sessions
+) -> None:
+    destination_id = await queued(db_session)
+    assert await run(destination_id, sessions, with_photos(StubPhotos())) == "completed"
+
+    places = await places_of(db_session, destination_id)
+    wikidata_only = sum(1 for p in places if p.osm_wikidata and not p.osm_wikipedia)
+    linked = sum(1 for p in places if p.osm_wikidata or p.osm_wikipedia)
+
+    missing = await place_photos.attach_photos(destination_id, StubPhotos(), sessions=sessions)
+    forced = await place_photos.attach_photos(
+        destination_id, StubPhotos(), sessions=sessions, force=True
+    )
+
+    assert missing.candidates == wikidata_only  # the stub has no photo for a Q-id alone
+    assert (forced.candidates, forced.failed) == (linked, None)

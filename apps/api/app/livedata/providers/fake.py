@@ -12,6 +12,7 @@ protects ``app.*.providers.mock``.
 """
 
 import math
+from collections.abc import Sequence
 from typing import Final, Literal, get_args
 
 from app.core.config import ConfigError
@@ -24,6 +25,7 @@ from app.livedata.providers.base import (
     LiveDataUnavailable,
     OsmElement,
     OsmType,
+    PhotoResult,
     WikiSection,
 )
 
@@ -320,3 +322,11 @@ class FakeGuides(_Fake):
         return _sections("wikivoyage", 9_000_001, LIVETON, _LIVETON_VOYAGE) + _sections(
             "wikipedia", 9_000_011, LIVETON, _LIVETON_PEDIA
         )
+
+
+class FakePhotos(_Fake):
+    """``PhotoProvider``: no photos offline (IMD-230); the error scenarios raise as the others."""
+
+    async def fetch(self, wikipedia: Sequence[str], wikidata: Sequence[str]) -> PhotoResult:
+        self._raise_for_scenario()
+        return PhotoResult(images={}, found=0, dropped=0)

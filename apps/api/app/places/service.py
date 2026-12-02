@@ -253,6 +253,8 @@ def _live_place_values(
         "website_url": place.website_url,
         "booking_url": None,
         "is_active": True,
+        "osm_wikidata": place.osm_wikidata,
+        "osm_wikipedia": place.osm_wikipedia,
     }
 
 

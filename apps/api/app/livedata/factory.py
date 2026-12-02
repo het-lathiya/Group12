@@ -12,7 +12,12 @@ from functools import lru_cache
 from typing import Final
 
 from app.core.config import ConfigError, Settings, get_settings
-from app.livedata.providers.base import GeocodingProvider, GuideSourceProvider, PlacesProvider
+from app.livedata.providers.base import (
+    GeocodingProvider,
+    GuideSourceProvider,
+    PhotoProvider,
+    PlacesProvider,
+)
 
 # The scenario of the fakes the factory builds; tests that need another scenario construct a fake
 # themselves or override the dependency.
@@ -25,23 +30,25 @@ class LiveProviders:
     geocoder: GeocodingProvider
     places: PlacesProvider
     guides: GuideSourceProvider
+    photos: PhotoProvider | None = None  # None: no photo step (tests that do not need one)
 
 
 def _build_fake(settings: Settings) -> LiveProviders:
     if settings.app_env not in ("local", "test"):
         raise ConfigError([FAKE_REFUSED])
-    from app.livedata.providers.fake import FakeGeocoder, FakeGuides, FakePlaces
+    from app.livedata.providers.fake import FakeGeocoder, FakeGuides, FakePhotos, FakePlaces
 
     return LiveProviders(
         geocoder=FakeGeocoder(DEFAULT_FAKE_SCENARIO, app_env=settings.app_env),
         places=FakePlaces(DEFAULT_FAKE_SCENARIO, app_env=settings.app_env),
         guides=FakeGuides(DEFAULT_FAKE_SCENARIO, app_env=settings.app_env),
+        photos=FakePhotos(DEFAULT_FAKE_SCENARIO, app_env=settings.app_env),
     )
 
 
 def _build_live(settings: Settings) -> LiveProviders:
     from app.livedata.providers.osm import NominatimGeocoder, OverpassPlaces
-    from app.livedata.providers.wiki import MediaWikiGuides
+    from app.livedata.providers.wiki import MediaWikiGuides, WikimediaPhotos
     from app.livedata.throttle import guard_geocoder, guard_guides, guard_places
 
     # A2 §7.1, §7.3: the real adapters are spaced per host and Nominatim and Overpass sit behind
@@ -62,12 +69,13 @@ def _build_live(settings: Settings) -> LiveProviders:
             )
         ),
         guides=guard_guides(MediaWikiGuides(settings.mediawiki_timeout_s, user_agent)),
+        photos=WikimediaPhotos(settings.mediawiki_timeout_s, user_agent),
     )
 
 
 @lru_cache
 def get_providers() -> LiveProviders:
-    """The process's three providers, built from the settings on first use."""
+    """The process's providers, built from the settings on first use."""
     settings = get_settings()
     if settings.live_data_provider == "LIVE":
         return _build_live(settings)

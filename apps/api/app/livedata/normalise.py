@@ -32,6 +32,12 @@ DEFAULT_MIN_USABLE_PLACES: Final = 40
 NAME_MAX_CHARS: Final = 160  # places.name CHECK (migration 0002)
 ADDRESS_MAX_CHARS: Final = 150
 WEBSITE_MAX_CHARS: Final = 2048
+WIKIPEDIA_TITLE_MAX_CHARS: Final = 255  # MediaWiki's title limit
+_WIKIDATA_ID: Final = re.compile(r"Q[1-9][0-9]{0,11}")
+# "lang:Title"; the language becomes a host name (<lang>.wikipedia.org), so it is strictly checked.
+_WIKIPEDIA_LINK: Final = re.compile(
+    r"(?P<lang>[a-z]{2,3}(?:-[a-z]{2,8})*):(?P<title>[^\[\]{}|#<>]+)"
+)
 EARTH_RADIUS_M: Final = 6_371_008.8
 
 _OSM_TYPE_ORDER: Final[Mapping[str, int]] = {"n": 0, "w": 1, "r": 2}
@@ -96,6 +102,8 @@ class LivePlace:
     indoor: bool | None
     richness: int
     preference: int
+    osm_wikidata: str | None = None
+    osm_wikipedia: str | None = None
     child_friendly: None = None
     booking_url: None = None
     description: None = None
@@ -215,6 +223,23 @@ def website_url(tags: Mapping[str, str]) -> str | None:
         ):
             return value
     return None
+
+
+def osm_wikidata(tags: Mapping[str, str]) -> str | None:
+    """IMD-230: the ``wikidata`` tag when it is one Q-id; anything else is not stored."""
+    value = (tags.get("wikidata") or "").strip()
+    return value if _WIKIDATA_ID.fullmatch(value) else None
+
+
+def osm_wikipedia(tags: Mapping[str, str]) -> str | None:
+    """IMD-230: the ``wikipedia`` tag as ``lang:Title`` (one link, a safe language code)."""
+    match = _WIKIPEDIA_LINK.fullmatch((tags.get("wikipedia") or "").strip())
+    if match is None:
+        return None
+    title = _clean(match.group("title"))
+    if not 1 <= len(title) <= WIKIPEDIA_TITLE_MAX_CHARS:
+        return None
+    return f"{match.group('lang')}:{title}"
 
 
 def live_price(tags: Mapping[str, str], currency: str) -> Decimal | None:
@@ -373,6 +398,8 @@ def _to_place(
         indoor=indoor,
         richness=richness(tags),
         preference=dedupe_preference(tags),
+        osm_wikidata=osm_wikidata(tags),
+        osm_wikipedia=osm_wikipedia(tags),
         price_min=price,
         price_currency=None if price is None else currency,
         # "estimate" with verification_status imported_osm is shown as "OpenStreetMap (not checked)".

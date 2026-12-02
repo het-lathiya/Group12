@@ -44,6 +44,7 @@ from app.itinerary.schemas import (
 )
 from app.places import repository as places_repository
 from app.places import service as places_service
+from app.places.schemas import PlaceImage
 from app.rag import service as rag_service
 from app.routing.cache import RouteCacheRepository
 from app.routing.client import get_client
@@ -575,6 +576,7 @@ def _item(
                 "lat": float(place.lat),
                 "lon": float(place.lon),
                 "hours_label": place.hours_label,
+                "image": PlaceImage.from_row(place),
             },
             "slot_type": item.slot_type,
             "start_time": item.start_time.strftime("%H:%M"),

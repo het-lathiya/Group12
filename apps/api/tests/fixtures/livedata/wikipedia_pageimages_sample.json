@@ -1,0 +1,13 @@
+{
+  "batchcomplete": true,
+  "query": {
+    "normalized": [{"fromencoded": false, "from": "City_Palace_(SAMPLE)", "to": "City Palace (SAMPLE)"}],
+    "redirects": [{"from": "Old Fort (SAMPLE)", "to": "Old Fort of Liveton (SAMPLE)"}],
+    "pages": [
+      {"pageid": 9100001, "ns": 0, "title": "City Palace (SAMPLE)", "pageimage": "City_Palace_SAMPLE.jpg", "thumbnail": {"source": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/City_Palace_SAMPLE.jpg/640px-City_Palace_SAMPLE.jpg", "width": 640, "height": 427}, "pageprops": {"wikibase_item": "Q9100001"}},
+      {"pageid": 9100002, "ns": 0, "title": "Old Fort of Liveton (SAMPLE)", "pageimage": "Old_Fort_SAMPLE.jpg", "pageprops": {"wikibase_item": "Q9100002"}},
+      {"pageid": 9100003, "ns": 0, "title": "Lake Garden (SAMPLE)", "pageprops": {"wikibase_item": "Q9100003"}},
+      {"ns": 0, "title": "Nowhere Hall (SAMPLE)", "missing": true}
+    ]
+  }
+}

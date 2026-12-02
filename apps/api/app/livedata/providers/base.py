@@ -1,15 +1,17 @@
 """Live-data provider protocols, data shapes and errors (Amendment A2 §7.1; IMP-723).
 
-Three protocols: ``GeocodingProvider`` (Nominatim), ``PlacesProvider`` (Overpass) and
-``GuideSourceProvider`` (MediaWiki). Real adapters live in ``osm`` and ``wiki``, offline fakes in
-``fake``; ``app.livedata.factory`` builds them. Every adapter raises only the three errors below,
-with a message that is safe to log: never a response body, a query text or a user's input.
+Four protocols: ``GeocodingProvider`` (Nominatim), ``PlacesProvider`` (Overpass),
+``GuideSourceProvider`` (MediaWiki) and ``PhotoProvider`` (Wikimedia Commons, IMD-230). Real
+adapters live in ``osm`` and ``wiki``, offline fakes in ``fake``; ``app.livedata.factory`` builds
+them. Every adapter raises only the three errors below, with a message that is safe to log: never
+a response body, a query text or a user's input.
 
 The Overpass query is built here, from the numeric bounding box and the fixed tag list only, so
 the user's text can never reach Overpass QL (A2 §6.3, §11; TC-469). This module does no I/O.
 """
 
 import math
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Final, Literal, Protocol
 
@@ -150,6 +152,26 @@ class WikiSection:
     page_lon: float | None = None
 
 
+@dataclass(frozen=True)
+class PlaceImage:
+    """IMD-230: one Wikimedia Commons photo with its licence data, ready to store and credit."""
+
+    url: str  # an https://upload.wikimedia.org/ thumbnail, at most 640 px wide
+    credit: str  # the Commons "Artist", plain text, at most 200 characters
+    license: str  # the Commons "LicenseShortName", one of the allowed licences
+    license_url: str | None
+    source_url: str  # the Commons file page
+
+
+@dataclass(frozen=True)
+class PhotoResult:
+    """Images by the requested reference ("lang:Title" or a Q-id), with the counts to log."""
+
+    images: dict[str, PlaceImage]
+    found: int  # Commons files the references led to
+    dropped: int  # files refused: licence, host, missing credit or metadata
+
+
 class GeocodingProvider(Protocol):
     async def search(self, q: str) -> list[GeoCandidate]: ...
 
@@ -164,6 +186,10 @@ class PlacesProvider(Protocol):
 
 class GuideSourceProvider(Protocol):
     async def fetch(self, name: str, lat: float, lon: float) -> list[WikiSection]: ...
+
+
+class PhotoProvider(Protocol):
+    async def fetch(self, wikipedia: Sequence[str], wikidata: Sequence[str]) -> PhotoResult: ...
 
 
 def _number(value: float) -> str:

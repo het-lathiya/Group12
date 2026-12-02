@@ -21,6 +21,7 @@ from sqlalchemy import (
     ColumnElement,
     Text,
     and_,
+    case,
     func,
     literal,
     null,
@@ -34,6 +35,7 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import DataSource, Destination, Place, PlaceOpeningHours, RagDocument
+from app.livedata.providers.base import PlaceImage
 from app.routing.estimate import EARTH_RADIUS_M
 
 
@@ -504,3 +506,51 @@ async def set_live_counts(
         .where(Destination.id == destination_id)
         .values(places_found=found, places_usable=usable, updated_at=func.now())
     )
+
+
+# ---- IMD-230: place photos ---------------------------------------------------------------------
+
+
+def _points(condition: ColumnElement[bool], points: int) -> ColumnElement[int]:
+    return case((condition, points), else_=0)
+
+
+async def photo_candidates(
+    session: AsyncSession, destination_id: UUID, *, limit: int, missing_only: bool
+) -> list[Place]:
+    """The destination's active places with an OSM wikidata or wikipedia link, most notable first
+    (the IMD-229 stored score: wikidata 3, wikipedia 2, website 1, address 1, guide mention 3)."""
+    notability = (
+        _points(Place.osm_wikidata.is_not(None), 3)
+        + _points(Place.osm_wikipedia.is_not(None), 2)
+        + _points(Place.website_url.is_not(None), 1)
+        + _points(Place.address.is_not(None), 1)
+        + _points(Place.guide_mentioned.is_(True), 3)
+    )
+    query = select(Place).where(
+        Place.destination_id == destination_id,
+        Place.is_active.is_(True),
+        or_(Place.osm_wikidata.is_not(None), Place.osm_wikipedia.is_not(None)),
+    )
+    if missing_only:
+        query = query.where(Place.image_url.is_(None))
+    query = query.order_by(notability.desc(), Place.name, Place.id).limit(limit)
+    return list((await session.scalars(query)).all())
+
+
+async def set_place_images(session: AsyncSession, images: dict[UUID, PlaceImage]) -> int:
+    """Store one Commons photo per place (all five columns together); returns the count."""
+    for place_id, image in images.items():
+        await session.execute(
+            update(Place)
+            .where(Place.id == place_id)
+            .values(
+                image_url=image.url,
+                image_credit=image.credit,
+                image_license=image.license,
+                image_license_url=image.license_url,
+                image_source_url=image.source_url,
+                updated_at=func.now(),
+            )
+        )
+    return len(images)

@@ -1,0 +1,9 @@
+{
+  "entities": {
+    "Q9100003": {"type": "item", "id": "Q9100003", "claims": {"P18": [{"mainsnak": {"snaktype": "value", "property": "P18", "datavalue": {"value": "Lake Garden SAMPLE.jpg", "type": "string"}, "datatype": "commonsMedia"}, "type": "statement", "rank": "normal"}]}},
+    "Q9100004": {"type": "item", "id": "Q9100004", "claims": {"P18": [{"mainsnak": {"snaktype": "value", "property": "P18", "datavalue": {"value": "Fair Use Poster SAMPLE.jpg", "type": "string"}, "datatype": "commonsMedia"}, "type": "statement", "rank": "normal"}]}},
+    "Q9100005": {"type": "item", "id": "Q9100005", "claims": {"P18": [{"mainsnak": {"snaktype": "value", "property": "P18", "datavalue": {"value": "Step Well SAMPLE.jpg", "type": "string"}, "datatype": "commonsMedia"}, "type": "statement", "rank": "normal"}]}},
+    "Q9100006": {"type": "item", "id": "Q9100006", "claims": {}}
+  },
+  "success": 1
+}
