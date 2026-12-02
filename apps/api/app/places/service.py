@@ -10,7 +10,7 @@ upserted and deactivated in the job's one transaction (section at the end of thi
 """
 
 import logging
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime
 from decimal import ROUND_HALF_UP, Decimal
@@ -224,7 +224,7 @@ def _coordinate(value: float) -> Decimal:
 
 
 def _live_place_values(
-    place: LivePlace, destination_id: UUID, source_id: UUID
+    place: LivePlace, destination_id: UUID, source_id: UUID, mentioned: bool = False
 ) -> dict[str, object]:
     """The places columns of one normalised place: no hours, no description (§6.3); a price only
     from OSM fee/charge tags (IMD-227)."""
@@ -255,6 +255,7 @@ def _live_place_values(
         "is_active": True,
         "osm_wikidata": place.osm_wikidata,
         "osm_wikipedia": place.osm_wikipedia,
+        "guide_mentioned": mentioned,
     }
 
 
@@ -265,6 +266,7 @@ async def store_live_places(
     *,
     found: int,
     retrieved_on: date,
+    mentioned: Collection[str] = (),
 ) -> LiveStoreResult:
     """A2 §6.2 step 4, inside the caller's one transaction: the shared OpenStreetMap source,
     the places upserted by ``(source_id, external_ref)``, the destination's places missing from
@@ -279,7 +281,11 @@ async def store_live_places(
         attribution_text=OSM_ATTRIBUTION,
     )
     stored = await repository.upsert_places(
-        session, [_live_place_values(place, destination_id, source_id) for place in places]
+        session,
+        [
+            _live_place_values(place, destination_id, source_id, place.external_ref in mentioned)
+            for place in places
+        ],
     )
     deactivated = await repository.deactivate_places_except(
         session, destination_id, source_id, [place.external_ref for place in places]

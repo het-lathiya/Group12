@@ -226,7 +226,13 @@ async def live_notability(
     guide_key = name_key(await rag_service.live_see_do_text(session, destination.id))
     return {
         c.place.id: ranking.live_notability(
-            c.place.name, c.place.website_url, c.place.address, guide_key
+            c.place.name,
+            c.place.website_url,
+            c.place.address,
+            guide_key,
+            wikidata=c.place.osm_wikidata,
+            wikipedia=c.place.osm_wikipedia,
+            guide_mentioned=c.place.guide_mentioned,
         )
         for c in candidates
     }

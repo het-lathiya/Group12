@@ -387,3 +387,66 @@ async def test_imd229_live_notability_reads_the_stored_see_and_do_text(
     scores = {place.name: by_id[place.id] for place, _ in rows}
     assert scores[mentioned] == ranking.GUIDE_MENTION_POINTS
     assert scores[other] == 0
+
+
+class ListingGuides(FakeGuides):
+    """The Liveton fakes plus a Wikivoyage See section whose only mention of one place is a
+    listing paragraph with a price and hours (dropped from the embedded guide text)."""
+
+    def __init__(self, mentioned: str) -> None:
+        super().__init__("ok", app_env="test")
+        self.mentioned = mentioned
+
+    async def fetch(self, name: str, lat: float, lon: float) -> list[WikiSection]:
+        sections = await super().fetch(name, lat, lon)
+        see = (
+            "The old quarter has narrow lanes and carved wooden balconies. " * 6
+            + f"\n\n{self.mentioned}, Palace Road. ₹300 for adults. Open 9AM\u20135PM daily."
+        )
+        extra = dataclasses.replace(sections[0], index=41, heading="See", text=see)
+        return [*sections, extra]
+
+
+async def test_imd229_listing_mention_is_stored_for_notability_only(
+    db_session: AsyncSession, sessions: Sessions
+) -> None:
+    elements = await FakePlaces("ok", app_env="test").fetch(LIVETON.bbox)
+    plain = [
+        e.tags["name"]
+        for e in elements
+        if not {"website", "addr:street", "wikidata", "wikipedia", "amenity"} & e.tags.keys()
+    ]
+    mentioned = plain[0]
+    row = await repository.insert_live_destination(
+        db_session, live_import.build_live_row(LIVETON, LIVETON.osm_ref)
+    )
+    outcome = await live_jobs.run_import(
+        row.id,
+        providers=LiveProviders(
+            geocoder=FakeGeocoder("ok", app_env="test"),
+            places=FakePlaces("ok", app_env="test"),
+            guides=ListingGuides(mentioned),
+        ),
+        sessions=sessions,
+        settings=Settings(_env_file=None, app_env="test", ai_provider="MOCK"),
+        embedder=MockProvider("ok", app_env="test"),
+    )
+    assert outcome == "completed"
+
+    assert mentioned not in await rag_service.live_see_do_text(db_session, row.id)
+    destination = await repository.destination_by_id(db_session, row.id)
+    assert destination is not None
+    rows = await repository.candidates(db_session, row.id)
+    flags = {place.name: place.guide_mentioned for place, _ in rows}
+    assert flags[mentioned] is True
+    assert sum(bool(flag) for flag in flags.values()) == 1
+    candidates = [SimpleNamespace(place=place) for place, _ in rows]
+    by_id = await retrieval.live_notability(
+        db_session,
+        destination,
+        candidates,  # type: ignore[arg-type]  # only .place is read
+    )
+    assert by_id is not None
+    assert {by_id[place.id] for place, _ in rows if place.name == mentioned} == {
+        ranking.GUIDE_MENTION_POINTS
+    }

@@ -20,19 +20,19 @@ only from pm-2 (``trips/preference_mapping.py``, IMD-29, IMD-108); the signal we
 The share and the radius are PD-IMP-304-4: blueprint §20.2 is not in the repository.
 
 Live destinations (IMD-229, ``notability`` given): the shortlist first reserves
-min(2 x days, 8) slots for the most notable non-food places, whatever their interest match, and
+min(2 x days, 8) slots for the most notable non-food places (``live_notability``: OSM wikidata
+and wikipedia links, website, address, guide mention), whatever their interest match, and
 the interest "museum" also matches a sight tagged history or architecture (palaces, forts,
 monuments). Curated destinations (``notability`` None) rank exactly as before.
 """
 
 import logging
-import re
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Any, Final, Protocol
 
-from app.livedata.normalise import name_key
+from app.livedata.normalise import name_mentioned
 from app.routing.estimate import haversine_m
 from app.trips.preference_mapping import MAPPING_VERSION, MappedPreferences
 
@@ -48,7 +48,8 @@ SIGNAL_NEUTRAL: Final = 0.5
 NOTABLE_PER_DAY: Final = 2
 NOTABLE_MAX: Final = 8
 GUIDE_MENTION_POINTS: Final = 3
-MENTION_MIN_CHARS: Final = 6  # shorter names ("Lake", "Fort") match almost any guide
+WIKIDATA_POINTS: Final = 3
+WIKIPEDIA_POINTS: Final = 2
 HISTORY_TAGS: Final = frozenset({"history", "architecture"})
 
 
@@ -193,13 +194,27 @@ def build_context(
     )
 
 
-def live_notability(name: str, website_url: str | None, address: str | None, guide_key: str) -> int:
-    """IMD-229, stored data only: website +1, address +1, and +3 when the name is a whole phrase
-    of ``guide_key`` (the ``name_key`` of the destination's Wikivoyage See and Do text). The OSM
-    wikidata and wikipedia tags are not stored, so they cannot count here."""
-    score = (website_url is not None) + (address is not None)
-    key = name_key(name)
-    if len(key) >= MENTION_MIN_CHARS and re.search(rf"(?<!\w){re.escape(key)}(?!\w)", guide_key):
+def live_notability(
+    name: str,
+    website_url: str | None,
+    address: str | None,
+    guide_key: str,
+    *,
+    wikidata: str | None = None,
+    wikipedia: str | None = None,
+    guide_mentioned: bool | None = None,
+) -> int:
+    """IMD-229, stored data only: OSM wikidata +3, wikipedia +2, website +1, address +1, and +3
+    for a guide mention: ``guide_mentioned`` (the name is in the raw Wikivoyage See/Do text the
+    import read, listings with prices and hours included) or the name is a whole phrase of
+    ``guide_key`` (the stored See/Do text, for places imported before migration 0010)."""
+    score = (
+        WIKIDATA_POINTS * (wikidata is not None)
+        + WIKIPEDIA_POINTS * (wikipedia is not None)
+        + (website_url is not None)
+        + (address is not None)
+    )
+    if guide_mentioned or name_mentioned(name, guide_key):
         score += GUIDE_MENTION_POINTS
     return score
 

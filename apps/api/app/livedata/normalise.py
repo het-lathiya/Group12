@@ -310,6 +310,18 @@ def name_key(name: str) -> str:
     return " ".join(stripped.casefold().split())
 
 
+MENTION_MIN_CHARS: Final = 6  # shorter names ("Lake", "Fort") match almost any guide
+SEE_DO_HEADINGS: Final[frozenset[str]] = frozenset({"see", "do"})
+
+
+def name_mentioned(name: str, text_key: str) -> bool:
+    """IMD-229: the place name is a whole phrase of ``text_key`` (a ``name_key`` of guide text)."""
+    key = name_key(name)
+    return len(key) >= MENTION_MIN_CHARS and (
+        re.search(rf"(?<!\w){re.escape(key)}(?!\w)", text_key) is not None
+    )
+
+
 def haversine_m(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
     p1, p2 = math.radians(lat1), math.radians(lat2)
     dp = p2 - p1

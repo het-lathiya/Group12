@@ -38,7 +38,14 @@ from app.core.config import Settings, get_settings
 from app.db.models import Destination as DestinationRow
 from app.db.session import transaction
 from app.livedata.factory import LiveProviders, get_providers
-from app.livedata.normalise import choose_nearby_city, evaluate_gate, normalise
+from app.livedata.normalise import (
+    SEE_DO_HEADINGS,
+    choose_nearby_city,
+    evaluate_gate,
+    name_key,
+    name_mentioned,
+    normalise,
+)
 from app.livedata.providers.base import (
     BBox,
     GuideSourceProvider,
@@ -214,9 +221,24 @@ async def _import(
             destination.id,
             len(fetched) - len(sections),
         )
+    # IMD-229: names in the raw Wikivoyage See/Do text (listings with prices and hours included,
+    # which the guide documents drop) count for notability only; nothing of it is embedded.
+    see_do = name_key(
+        "\n\n".join(
+            s.text
+            for s in sections
+            if s.source == "wikivoyage" and s.heading.strip().casefold() in SEE_DO_HEADINGS
+        )
+    )
+    mentioned = {p.external_ref for p in result.places if name_mentioned(p.name, see_do)}
     async with sessions() as session:
         stored = await places_service.store_live_places(
-            session, destination.id, result.places, found=result.found, retrieved_on=now.date()
+            session,
+            destination.id,
+            result.places,
+            found=result.found,
+            retrieved_on=now.date(),
+            mentioned=mentioned,
         )
         indexed = await rag_service.index_live_destination(
             session, destination, sections, retrieved_on=now.date(), now=now
