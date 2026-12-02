@@ -14,12 +14,13 @@ import pytest
 import respx
 
 from app.livedata.normalise import osm_wikidata, osm_wikipedia
-from app.livedata.providers.base import LiveDataTimeout
+from app.livedata.providers.base import LiveDataTimeout, LiveDataUnavailable
 from app.livedata.providers.wiki import (
     COMMONS_API,
     WIKIDATA_API,
     WikimediaPhotos,
     allowed_licence,
+    image_from_info,
     plain_credit,
 )
 
@@ -65,6 +66,21 @@ def test_artist_html_is_stripped_and_capped() -> None:
     raw = '<a href="//commons.wikimedia.org/wiki/User:X">Ann &amp; Bo</a>\n<i>(SAMPLE)</i>'
     assert plain_credit(raw) == "Ann & Bo (SAMPLE)"
     assert len(plain_credit("<b>" + "x" * 500 + "</b>")) == 200
+
+
+def test_images_from_other_hosts_or_too_wide_are_refused() -> None:
+    info = {
+        "thumburl": "https://upload.wikimedia.org/x/500px-a.jpg",
+        "thumbwidth": 500,
+        "descriptionurl": "https://commons.wikimedia.org/wiki/File:A.jpg",
+        "extmetadata": {"LicenseShortName": {"value": "CC0"}, "Artist": {"value": "Ann"}},
+    }
+    assert image_from_info(info) is not None
+    assert image_from_info({**info, "thumbwidth": 960}) is None
+    assert image_from_info({**info, "thumburl": "https://evil.example/a.jpg"}) is None
+    assert image_from_info({**info, "thumburl": "http://upload.wikimedia.org/a.jpg"}) is None
+    assert image_from_info({**info, "descriptionurl": "https://evil.example/File:A"}) is None
+    assert image_from_info({k: v for k, v in info.items() if k != "thumburl"}) is None
 
 
 def test_osm_links_are_validated() -> None:
@@ -113,6 +129,11 @@ async def test_photos_keep_allowed_licences_and_drop_the_rest() -> None:
     fort = result.images["en:Old Fort (SAMPLE)"]
     assert (fort.license, fort.license_url) == ("Public domain", None)
     lake = result.images["en:Lake Garden (SAMPLE)"]
+    # A thumb.wikimedia.org thumbnail is stored on upload.wikimedia.org, without the utm query.
+    assert lake.url == (
+        "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ef/"
+        "Lake_Garden_SAMPLE.jpg/500px-Lake_Garden_SAMPLE.jpg"
+    )
     assert lake.license == "CC0"
     assert lake.license_url == "https://creativecommons.org/publicdomain/zero/1.0/deed.en"
 
@@ -124,9 +145,9 @@ async def test_photos_keep_allowed_licences_and_drop_the_rest() -> None:
     ]
     params = parse_qs(pedia.calls.last.request.url.query.decode())
     assert params["prop"] == ["pageimages|pageprops"]
-    assert params["pithumbsize"] == ["640"]
+    assert params["pithumbsize"] == ["500"]
     assert titles(wikidata.calls.last, "ids") == ["Q9100004", "Q9100005", "Q9100006", "Q9100003"]
-    assert parse_qs(commons.calls.last.request.url.query.decode())["iiurlwidth"] == ["640"]
+    assert parse_qs(commons.calls.last.request.url.query.decode())["iiurlwidth"] == ["500"]
     for route in (pedia, wikidata, commons):
         for call in route.calls:
             assert call.request.headers["User-Agent"] == USER_AGENT
@@ -164,3 +185,30 @@ async def test_a_timeout_is_a_safe_error() -> None:
         router.get(EN_API).mock(side_effect=httpx.ReadTimeout("slow"))
         with pytest.raises(LiveDataTimeout):
             await WikimediaPhotos(10, USER_AGENT).fetch(["en:X"], [])
+
+
+@pytest.mark.asyncio
+async def test_maxlag_is_retried_after_five_seconds_then_given_up() -> None:
+    waits: list[float] = []
+
+    async def sleep(seconds: float) -> None:
+        waits.append(seconds)
+
+    lagged = {
+        "error": {"code": "maxlag", "info": "Waiting for a database server: 6 seconds lagged."}
+    }
+    with respx.mock() as router:
+        route = router.get(EN_API)
+        route.side_effect = [
+            httpx.Response(200, json=lagged),
+            httpx.Response(200, json={"batchcomplete": True, "query": {"pages": []}}),
+        ]
+        result = await WikimediaPhotos(10, USER_AGENT, sleep=sleep).fetch(["en:X"], [])
+    assert (route.call_count, waits, result.images) == (2, [5.0], {})
+
+    waits.clear()
+    with respx.mock() as router:
+        route = router.get(EN_API).respond(200, json=lagged)
+        with pytest.raises(LiveDataUnavailable, match="maxlag"):
+            await WikimediaPhotos(10, USER_AGENT, sleep=sleep).fetch(["en:X"], [])
+    assert (route.call_count, waits) == (3, [5.0, 5.0])

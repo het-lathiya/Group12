@@ -6,10 +6,11 @@ settings, safe error messages). At most one page per source is read (A2 §7.3: t
 page that does not exist gives no sections for that source; it is not an error. Logs hold counts.
 """
 
+import asyncio
 import html
 import logging
 import re
-from collections.abc import Sequence
+from collections.abc import Awaitable, Callable, Sequence
 from typing import Any, Final, Literal
 from urllib.parse import urlsplit
 
@@ -212,9 +213,17 @@ class MediaWikiGuides:
 WIKIDATA_API: Final = "https://www.wikidata.org/w/api.php"
 COMMONS_API: Final = "https://commons.wikimedia.org/w/api.php"
 IMAGE_HOST: Final = "upload.wikimedia.org"
-THUMB_WIDTH_PX: Final = 640
+# Wikimedia serves fixed thumbnail widths (…, 330, 500, 960, …) and rounds a request up, so 640
+# can come back 960 px wide; 500 is the largest standard width within the 640 px limit.
+THUMB_WIDTH_PX: Final = 500
+MAX_WIDTH_PX: Final = 640
+# Commons now answers with thumb.wikimedia.org thumbnails; the same path is served by
+# upload.wikimedia.org, the one image host allowed (IMD-230).
+THUMB_HOST: Final = "thumb.wikimedia.org"
 TITLES_PER_CALL: Final = 50  # the MediaWiki limit for a normal client
 CREDIT_MAX_CHARS: Final = 200
+MAXLAG_ATTEMPTS: Final = 3
+MAXLAG_WAIT_S: Final = 5.0
 _TAG: Final = re.compile(r"<[^>]*>")
 _LANG: Final = re.compile(r"[a-z]{2,3}(?:-[a-z]{2,8})*")
 # CC0, public domain and CC BY / CC BY-SA of any version; never NC or ND (IMD-230).
@@ -246,12 +255,18 @@ def image_from_info(info: Any) -> PlaceImage | None:
     """One Commons ``imageinfo`` entry as a place image, or None when it may not be used."""
     if not isinstance(info, dict):
         return None
-    url = info.get("thumburl") or info.get("url")
+    url = info.get("thumburl")  # never the original file, whose width is unknown
     source = info.get("descriptionurl")
     if not isinstance(url, str) or not isinstance(source, str):
         return None
     image = urlsplit(url)
+    if image.scheme == "https" and image.hostname == THUMB_HOST:
+        image = image._replace(netloc=IMAGE_HOST)
     if image.scheme != "https" or image.hostname != IMAGE_HOST:
+        return None
+    url = image._replace(query="", fragment="").geturl()  # drops Commons' utm_* tracking
+    width = info.get("thumbwidth")
+    if isinstance(width, int) and width > MAX_WIDTH_PX:
         return None
     if urlsplit(source).hostname != "commons.wikimedia.org":
         return None
@@ -300,9 +315,27 @@ class WikimediaPhotos:
     on upload.wikimedia.org and is never fetched here). Serial calls of at most 50 titles each.
     """
 
-    def __init__(self, timeout_s: float, user_agent: str) -> None:
+    def __init__(
+        self,
+        timeout_s: float,
+        user_agent: str,
+        sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
+    ) -> None:
         self._timeout_s = timeout_s
         self._user_agent = user_agent
+        self._sleep = sleep
+
+    async def _get(self, client: httpx.AsyncClient, api: str, params: dict[str, str | int]) -> Any:
+        """One call; a ``maxlag`` refusal (replica lag, common on Commons and Wikidata) is retried
+        after the API's suggested 5 s, at most ``MAXLAG_ATTEMPTS`` times in all."""
+        for attempt in range(1, MAXLAG_ATTEMPTS + 1):
+            try:
+                return await _query(client, api, params, self._user_agent)
+            except LiveDataUnavailable as exc:
+                if str(exc) != "maxlag" or attempt == MAXLAG_ATTEMPTS:
+                    raise
+                await self._sleep(MAXLAG_WAIT_S)
+        raise AssertionError("unreachable")
 
     async def _wikipedia_files(
         self, client: httpx.AsyncClient, links: Sequence[str]
@@ -317,7 +350,7 @@ class WikimediaPhotos:
                 by_lang.setdefault(lang, []).append(title)
         for lang, titles in by_lang.items():
             for batch in _batches(titles):
-                body = await _query(
+                body = await self._get(
                     client,
                     f"https://{lang}.wikipedia.org/w/api.php",
                     {
@@ -328,7 +361,6 @@ class WikimediaPhotos:
                         "redirects": 1,
                         "titles": "|".join(batch),
                     },
-                    self._user_agent,
                 )
                 query = body.get("query") or {}
                 pages = {str(p.get("title")): p for p in query.get("pages") or []}
@@ -346,11 +378,10 @@ class WikimediaPhotos:
         """The first P18 (image) file of each Wikidata item that has one."""
         files: dict[str, str] = {}
         for batch in _batches(ids):
-            body = await _query(
+            body = await self._get(
                 client,
                 WIKIDATA_API,
                 {"action": "wbgetentities", "props": "claims", "ids": "|".join(batch)},
-                self._user_agent,
             )
             for qid, entity in (body.get("entities") or {}).items():
                 claims = (entity.get("claims") or {}).get("P18") or []
@@ -369,7 +400,7 @@ class WikimediaPhotos:
         """Each file name mapped to its usable image, or None when it is refused."""
         found: dict[str, PlaceImage | None] = {}
         for batch in _batches([f"File:{name}" for name in files]):
-            body = await _query(
+            body = await self._get(
                 client,
                 COMMONS_API,
                 {
@@ -379,7 +410,6 @@ class WikimediaPhotos:
                     "iiextmetadatafilter": "LicenseShortName|LicenseUrl|Artist",
                     "titles": "|".join(batch),
                 },
-                self._user_agent,
             )
             query = body.get("query") or {}
             pages = {str(p.get("title")): p for p in query.get("pages") or []}
