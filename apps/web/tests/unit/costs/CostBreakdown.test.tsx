@@ -125,3 +125,57 @@ it("TC-226: shared edit invalidation refetches the costs page without a manual r
     screen.getByText(/Treat this total as incomplete/),
   ).toBeInTheDocument();
 });
+
+it("handles CostsPage error retry, zero incomplete total, budget amount, incomplete_items count, and disabled contingency", async () => {
+  const json = (data: unknown, status = 200) =>
+    new Response(JSON.stringify(data), {
+      status,
+      headers: { "Content-Type": "application/json" },
+    });
+  let remainingFailures = 2;
+  vi.stubGlobal("fetch", async () => {
+    if (remainingFailures-- > 0) {
+      return json(
+        {
+          error: {
+            code: "INTERNAL",
+            message: "Costs down.",
+            request_id: "r-cost",
+            details: [],
+            retry_after_s: null,
+          },
+        },
+        500,
+      );
+    }
+    return json({
+      ...costs,
+      planning_total: "0.00",
+      complete: false,
+      incomplete_items: ["item-1", "item-2"],
+      budget: { amount: "500.00", status: "near", ratio_pct: 50, excess: null },
+    });
+  });
+
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  render(
+    <QueryClientProvider client={client}>
+      <CostsPage />
+    </QueryClientProvider>,
+  );
+
+  const retry = await screen.findByRole(
+    "button",
+    { name: "Try again" },
+    { timeout: 3000 },
+  );
+  fireEvent.click(retry);
+
+  expect(await screen.findByText("Cost not available yet")).toBeInTheDocument();
+  expect(
+    screen.getByText("2 items have unavailable costs."),
+  ).toBeInTheDocument();
+  expect(screen.getByText(/Your budget: INR 500\.00/)).toBeInTheDocument();
+});

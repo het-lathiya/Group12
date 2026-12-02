@@ -115,3 +115,86 @@ it("hides Replace when alternatives are disabled", () => {
     screen.queryByRole("button", { name: /^Replace/ }),
   ).not.toBeInTheDocument();
 });
+
+it("handles alternatives fetch error with retry, missing currency/max price, and replace failure", async () => {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
+  let failGet = true;
+  vi.stubGlobal("fetch", async (request: Request) => {
+    const path = new URL(request.url).pathname;
+    if (path.endsWith("/alternatives")) {
+      if (failGet) {
+        failGet = false;
+        return json(
+          {
+            error: {
+              code: "INTERNAL",
+              message: "Cannot load alternatives.",
+              request_id: "r-alt",
+              details: [],
+              retry_after_s: null,
+            },
+          },
+          500,
+        );
+      }
+      return json({
+        item_id: ITEM.id,
+        alternatives: [
+          {
+            place: {
+              ...ITEM_B.place,
+              price_label: "curated",
+              price: {
+                min: "10.00",
+                max: null,
+                currency: "INR",
+                label: "curated",
+              },
+            },
+            cost_delta: { min: "0.00", max: "0.00" },
+            time_delta_min: 0,
+            reason: "Nearby",
+          },
+        ],
+      });
+    }
+    if (request.method === "GET") {
+      return json({ id: TRIP_ID, budget: null, destination: null });
+    }
+    return json(
+      {
+        error: {
+          code: "INVALID_EDIT",
+          message: "Cannot replace.",
+          request_id: "r-rep",
+          details: [],
+          retry_after_s: null,
+        },
+      },
+      422,
+    );
+  });
+
+  const itemNoCost = { ...ITEM, cost: null };
+  render(
+    <QueryClientProvider client={client}>
+      <AlternativesDialog item={itemNoCost} tripId={TRIP_ID} planRevision={7} />
+    </QueryClientProvider>,
+  );
+
+  const user = userEvent.setup();
+  await user.click(
+    screen.getByRole("button", { name: `Replace ${ITEM.place.name}` }),
+  );
+  await user.click(await screen.findByRole("button", { name: "Try again" }));
+
+  expect(await screen.findByText("Cost change: Unavailable")).toBeInTheDocument();
+  expect(screen.getByText("INR 10.00–10.00")).toBeInTheDocument();
+
+  await user.click(
+    screen.getByRole("button", { name: `Apply ${ITEM_B.place.name}` }),
+  );
+  expect(await screen.findByText("Cannot replace.")).toBeInTheDocument();
+});

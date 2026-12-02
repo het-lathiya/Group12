@@ -3,7 +3,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { CitySearch } from "@/components/trips/CitySearch";
+import { CitySearch, candidateLabel } from "@/components/trips/CitySearch";
 import { PlacesStep } from "@/components/trips/PlacesStep";
 import { TripDetailsStep } from "@/components/trips/TripDetailsStep";
 import type { AnyCitySchemas } from "@/lib/api/anyCityClient";
@@ -518,5 +518,61 @@ describe("places step lock (IMP-728 step 5)", () => {
     expect(screen.getByLabelText("Search places")).toBeVisible();
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(server.anyCityCalls()).toEqual([]);
+  });
+
+  it("covers invalid country code fallback, empty search results, non-ApiError search/resolve errors, and ImportProgress Retry", async () => {
+    flag.anyCity = true;
+    server.answer.search = () =>
+      json({
+        results: [
+          { ...UDAIPUR, osm_ref: "R999", country_code: "INVALID_CODE" },
+        ],
+      });
+    server.answer.resolve = () => json(liveOut("failed"));
+    const { user } = renderSearch();
+    await user.type(searchField(), "Nowhere");
+    await user.click(searchButton());
+    const candidateBtn = await screen.findByRole("button", {
+      name: "Udaipur, Rajasthan, INVALID_CODE · city",
+    });
+    await user.click(candidateBtn);
+
+    const retry = await screen.findByRole("button", { name: "Try again" });
+    server.answer.resolve = () => {
+      throw new TypeError("offline");
+    };
+    await user.click(retry);
+    expect(
+      await screen.findByText(/The server could not be reached/),
+    ).toBeInTheDocument();
+
+    // Empty search results and non-ApiError search failure
+    server.answer.search = () => json({ results: [] });
+    await user.clear(searchField());
+    await user.type(searchField(), "EmptyCity");
+    await user.click(searchButton());
+    expect(
+      await screen.findByText("No city, town or village matches your search."),
+    ).toBeInTheDocument();
+
+    server.answer.search = () => {
+      throw new TypeError("offline");
+    };
+    await user.clear(searchField());
+    await user.type(searchField(), "OfflineCity");
+    await user.click(searchButton());
+    expect(
+      await screen.findByText(/The server could not be reached/),
+    ).toBeInTheDocument();
+  });
+});
+
+describe("candidateLabel country fallback", () => {
+  it("shows the raw country code when Intl has no name for it", () => {
+    const of = vi
+      .spyOn(Intl.DisplayNames.prototype, "of")
+      .mockReturnValue(undefined);
+    expect(candidateLabel(UDAIPUR)).toBe("Udaipur, Rajasthan, IN · city");
+    of.mockRestore();
   });
 });

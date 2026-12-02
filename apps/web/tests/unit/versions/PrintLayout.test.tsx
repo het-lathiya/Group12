@@ -173,6 +173,51 @@ it("starts each day after the first on a new printed page", () => {
   );
 });
 
+it("handles equal min/max item cost, empty warnings, and whole-trip warnings without suggested_fix", () => {
+  const fixedCostSummary: Summary = {
+    ...SUMMARY,
+    days: [
+      {
+        ...SUMMARY.days[0],
+        items: [
+          {
+            ...ITEM,
+            cost: {
+              min: "100.00",
+              max: "100.00",
+              currency: "INR",
+              label: "curated",
+            },
+          },
+        ],
+      },
+    ],
+    unresolved_findings: [],
+  };
+  const first = render(<PrintLayout summary={fixedCostSummary} />);
+  expect(screen.getByText("INR 100.00")).toBeInTheDocument();
+  expect(screen.getByText("No unresolved warnings.")).toBeInTheDocument();
+  first.unmount();
+
+  const tripLevelSummary: Summary = {
+    ...SUMMARY,
+    unresolved_findings: [
+      {
+        id: "00000000-0000-4000-8000-0000000000f2",
+        code: "HOURS_UNVERIFIED",
+        severity: "info",
+        message: "General check.",
+        day_number: null,
+        item_id: null,
+        place_id: null,
+        suggested_fix: null,
+      },
+    ],
+  };
+  render(<PrintLayout summary={tripLevelSummary} />);
+  expect(screen.getByText("General check.")).toBeInTheDocument();
+});
+
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
     status,
@@ -215,4 +260,43 @@ it("without an itinerary the page offers to generate one", async () => {
   expect(
     await screen.findByRole("link", { name: "Generate a plan" }),
   ).toHaveAttribute("href", `/trips/${TRIP_ID}/generate`);
+});
+
+it("shows ErrorState on SummaryPage failure and retries on click", async () => {
+  let remainingFailures = 2;
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () =>
+      remainingFailures-- > 0
+        ? json(
+            {
+              error: {
+                code: "INTERNAL",
+                message: "Summary failed.",
+                request_id: "r-sum",
+              },
+            },
+            500,
+          )
+        : json(SUMMARY),
+    ),
+  );
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  render(
+    <QueryClientProvider client={client}>
+      <SummaryPage />
+    </QueryClientProvider>,
+  );
+
+  const retry = await screen.findByRole(
+    "button",
+    { name: "Try again" },
+    { timeout: 3000 },
+  );
+  fireEvent.click(retry);
+  expect(
+    await screen.findByRole("button", { name: "Print" }),
+  ).toBeInTheDocument();
 });

@@ -118,4 +118,55 @@ describe("ProfileForm (FR-004)", () => {
       ),
     );
   });
+
+  it("handles null profile fields, invalid default_preferences, country validation, and root/submitting states", async () => {
+    let resolveSave!: (details: ErrorDetail[]) => void;
+    const onSave = vi.fn<Save>(
+      () =>
+        new Promise((resolve) => {
+          resolveSave = resolve;
+        }),
+    );
+    const emptyProfile: components["schemas"]["Profile"] = {
+      id: "00000000-0000-4000-8000-000000000010",
+      email: "empty@example.test",
+      display_name: null,
+      home_country: null,
+      preferred_currency: null,
+      default_preferences: { pace: "invalid-pace" } as never,
+      ai_notice_ack_at: null,
+    };
+    const { user } = renderForm(onSave, emptyProfile);
+    expect(screen.getByLabelText("Display name")).toHaveValue("");
+    expect(screen.getByLabelText("Home currency")).toHaveValue("");
+    expect(screen.getByLabelText("Home country")).toHaveValue("");
+    expect(
+      screen.getAllByRole("radio", { name: "Balanced" })[0],
+    ).toBeChecked();
+
+    // Invalid home_country triggers field validation error
+    await user.type(screen.getByLabelText("Home country"), "1");
+    await user.click(screen.getByRole("button", { name: "Save profile" }));
+    expect(
+      await screen.findByText("Enter a two-letter ISO 3166-1 country code, such as IN."),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText("Home country")).toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
+
+    // Fix home_country and clear to submit null home_country, showing loading spinner and root error
+    await user.clear(screen.getByLabelText("Home country"));
+    await user.click(screen.getByRole("button", { name: "Save profile" }));
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Save profile" })).toBeDisabled(),
+    );
+    resolveSave([{ field: "other", message: "Unexpected server rule." }]);
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Unexpected server rule.",
+    );
+    expect(onSave).toHaveBeenCalledWith(
+      expect.objectContaining({ home_country: null }),
+    );
+  });
 });

@@ -191,6 +191,20 @@ describe("PrivacyNotice", () => {
     expect(calls).toEqual(["API-04", "API-04", "API-22"]);
   });
 
+  it("shows OFFLINE_MESSAGE when API-04 rejects with a non-ApiError", async () => {
+    fakeApi({
+      acknowledge: () => Promise.reject(new TypeError("network down")),
+    });
+    renderPage();
+    await noticeHeading();
+
+    fireEvent.click(acceptButton());
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "The server could not be reached. Check your connection and try again.",
+    );
+  });
+
   it("is not shown to an account that has acknowledged it", async () => {
     const calls = fakeApi({
       me: () => json({ ai_notice_ack_at: ACKNOWLEDGED_AT }),

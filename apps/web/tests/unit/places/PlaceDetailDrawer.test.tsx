@@ -1,6 +1,9 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { LiveTierProvider } from "@/components/labels/liveTier";
 
 import { PlaceDetailDrawer } from "@/components/places/PlaceDetailDrawer";
 import type { components } from "@/lib/api/schema";
@@ -144,5 +147,113 @@ describe("PlaceDetailDrawer", () => {
     renderDrawer(placeOut({ price: null, price_label: "unavailable" }));
     await screen.findByRole("dialog", { name: "Curated Test Hall" });
     expect(fact("Price")).toHaveTextContent(/^Unavailable$/);
+  });
+
+  it("handles live missing hours, closes_next_day, source link, missing retrieval date, attribution, unknown verification, error retry, and onClose", async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    let mode: "api_error" | "network_error" | "ok" = "api_error";
+    vi.stubGlobal("fetch", async () => {
+      if (mode === "api_error") {
+        mode = "network_error";
+        return new Response(
+          JSON.stringify({
+            error: {
+              code: "INTERNAL",
+              message: "Detail failed.",
+              request_id: "r-det",
+              details: [],
+              retry_after_s: null,
+            },
+          }),
+          { status: 500, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      if (mode === "network_error") {
+        mode = "ok";
+        throw new TypeError("offline");
+      }
+      return new Response(
+        JSON.stringify(
+          placeOut({
+            address: null,
+            verification_status: "unknown_status" as never,
+            hours: [
+              {
+                weekday: 3,
+                is_closed: false,
+                open_time: "20:00",
+                close_time: "02:00",
+                closes_next_day: true,
+              },
+            ],
+            source: {
+              name: "OSM Link",
+              source_type: "other",
+              licence: "ODbL",
+              attribution_text: "Map credit",
+              url: "https://osm.example.test",
+              retrieved_on: null,
+            },
+          }),
+        ),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      );
+    });
+
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const first = render(
+      <QueryClientProvider client={client}>
+        <PlaceDetailDrawer placeId={PLACE_ID} onClose={onClose} />
+      </QueryClientProvider>,
+    );
+
+    await user.click(await screen.findByRole("button", { name: "Try again" }));
+    expect(
+      await screen.findByText(/The server could not be reached/),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+
+    await screen.findByRole("dialog", { name: "Curated Test Hall" });
+    expect(fact("Hours")).toHaveTextContent("Wednesday20:00–02:00 (next day)");
+    expect(fact("Verification")).toHaveTextContent("Not verified");
+    expect(
+      within(fact("Source")).getByRole("link", { name: "OSM Link" }),
+    ).toHaveAttribute("href", "https://osm.example.test");
+    expect(fact("Source")).toHaveTextContent("Retrieval date unavailable");
+    expect(fact("Source")).toHaveTextContent("Map credit");
+
+    await user.click(screen.getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+    first.unmount();
+
+    // Live missing hours & single fixed price (max: null)
+    vi.stubGlobal(
+      "fetch",
+      async () =>
+        new Response(
+          JSON.stringify(
+            placeOut({
+              hours_label: "unavailable",
+              hours: [],
+              price: { min: "8.00", max: null, currency: "GBP", label: "curated" },
+            }),
+          ),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        ),
+    );
+    const c2 = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={c2}>
+        <LiveTierProvider value>
+          <PlaceDetailDrawer placeId={PLACE_ID} onClose={vi.fn()} />
+        </LiveTierProvider>
+      </QueryClientProvider>,
+    );
+    await screen.findByRole("dialog", { name: "Curated Test Hall" });
+    expect(fact("Hours")).toHaveTextContent("Hours unknown");
+    expect(fact("Price")).toHaveTextContent("GBP 8.00Curated");
   });
 });

@@ -11,6 +11,8 @@ type Item = components["schemas"]["Item"];
 
 // §9: MapLibre is mocked; the fake records what the panel draws and lets a test fire map events.
 const fake = vi.hoisted(() => ({
+  throwOnCreate: false,
+  omitSource: false,
   workerUrls: [] as string[],
   maps: [] as {
     options: { style: string; attributionControl?: unknown };
@@ -29,6 +31,7 @@ vi.mock("maplibre-gl", () => {
     options: { style: string; attributionControl?: unknown };
     workerUrlAtCreate = fake.workerUrls.at(-1);
     constructor(options: { style: string; attributionControl?: unknown }) {
+      if (fake.throwOnCreate) throw new Error("webgl context lost");
       this.options = options;
       fake.maps.push(this);
     }
@@ -42,6 +45,7 @@ vi.mock("maplibre-gl", () => {
     addSource() {}
     addLayer() {}
     getSource() {
+      if (fake.omitSource) return undefined;
       return { setData: (data: unknown) => (this.line = data) };
     }
     fitBounds() {}
@@ -118,6 +122,8 @@ const stopNames = () =>
     .map((b) => b.getAttribute("aria-label"));
 
 beforeEach(() => {
+  fake.throwOnCreate = false;
+  fake.omitSource = false;
   fake.maps.length = 0;
   fake.workerUrls.length = 0;
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(
@@ -240,5 +246,32 @@ describe("MapPanel", () => {
       "Map unavailable; list view shown",
     );
     expect(stopNames()).toHaveLength(3);
+  });
+
+  it("falls back to list when getContext throws, when MapLibre constructor throws, and handles empty stops / missing source", () => {
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(() => {
+      throw new Error("canvas blocked");
+    });
+    const first = renderPanel();
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Map unavailable; list view shown",
+    );
+    first.view.unmount();
+
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(
+      {} as RenderingContext,
+    );
+    fake.throwOnCreate = true;
+    const second = renderPanel();
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Map unavailable; list view shown",
+    );
+    second.view.unmount();
+
+    fake.throwOnCreate = false;
+    fake.omitSource = true;
+    render(<MapPanel items={[]} selectedItemId={null} onSelectItem={vi.fn()} />);
+    emit("load");
+    expect(fake.maps[0].line).toBeNull();
   });
 });

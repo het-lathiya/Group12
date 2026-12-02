@@ -45,6 +45,19 @@ describe("ErrorState", () => {
     ).toBeInTheDocument();
   });
 
+  it("stays uncopied when clipboard writeText rejects", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(navigator.clipboard, "writeText").mockRejectedValueOnce(
+      new Error("denied"),
+    );
+    render(<ErrorState error={apiError("INTERNAL")} />);
+
+    await user.click(screen.getByRole("button", { name: "Copy reference" }));
+    expect(
+      screen.getByRole("button", { name: "Copy reference" }),
+    ).toBeInTheDocument();
+  });
+
   it("RATE_LIMITED says when to try again", () => {
     render(<ErrorState error={apiError("RATE_LIMITED", "Slow down.", 30)} />);
     expect(screen.getByRole("alert")).toHaveTextContent("Try again in 30 s");

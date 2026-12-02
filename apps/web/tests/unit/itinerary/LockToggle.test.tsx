@@ -103,3 +103,44 @@ it("hides the lock control and indicator when locks are disabled", async () => {
   ).not.toBeInTheDocument();
   expect(screen.queryByText("Locked")).not.toBeInTheDocument();
 });
+
+it("shows read-only Locked indicator when edit is omitted and shows lock mutation error", async () => {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
+  const readonly = render(
+    <QueryClientProvider client={client}>
+      <ItineraryItemCard item={{ ...ITEM, is_locked: true }} />
+    </QueryClientProvider>,
+  );
+  expect(screen.getByText("Locked")).toBeInTheDocument();
+  readonly.unmount();
+
+  vi.stubGlobal("fetch", async (request: Request) => {
+    if (request.method === "GET") return json(planWith([[ITEM]], 7));
+    return new Response(
+      JSON.stringify({
+        error: {
+          code: "INVALID_EDIT",
+          message: "Lock failed.",
+          request_id: "r-lk",
+          details: [],
+          retry_after_s: null,
+        },
+      }),
+      { status: 422, headers: { "Content-Type": "application/json" } },
+    );
+  });
+  const user = userEvent.setup();
+  render(
+    <QueryClientProvider client={client}>
+      <Harness />
+    </QueryClientProvider>,
+  );
+  await user.click(
+    await screen.findByRole("button", { name: `Lock ${ITEM.place.name}` }),
+  );
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "That change cannot be made.",
+  );
+});

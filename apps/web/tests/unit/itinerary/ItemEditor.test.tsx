@@ -43,7 +43,7 @@ const SERVER_TOTALS = {
 };
 
 let requests: { method: string; url: URL; body: unknown }[];
-let answer: (() => Response) | null;
+let answer: (() => Response | Promise<Response>) | null;
 let resolveEdit: (() => void) | null;
 // Network time of the refetch after an edit; in a browser the card unmounts during it.
 let getDelayMs: number;
@@ -347,5 +347,137 @@ describe("ItemEditor", () => {
     await waitFor(() =>
       expect(document.getElementById(`item-${ITEM_B.id}`)).toHaveFocus(),
     );
+  });
+
+  it("supports Undo after remove, remove error toast, unchanged save, 422 field errors, and non-ApiError save failure", async () => {
+    const { user } = setup();
+
+    // Unchanged Save closes without PATCH
+    await user.click(
+      screen.getByRole("button", { name: /Edit time of Old Mill/ }),
+    );
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(screen.queryByRole("form")).not.toBeInTheDocument();
+    expect(edits()).toEqual([]);
+
+    // 422 field errors on start_time and duration_min
+    answer = () =>
+      json(
+        {
+          error: {
+            code: "VALIDATION_ERROR",
+            message: "Invalid times.",
+            request_id: "r-422",
+            details: [
+              { field: "start_time", message: "Outside hours." },
+              { field: "duration_min", message: "Too short." },
+            ],
+            retry_after_s: null,
+          },
+        },
+        422,
+      );
+    await user.click(
+      screen.getByRole("button", { name: /Edit time of Old Mill/ }),
+    );
+    await user.clear(screen.getByLabelText("Start time"));
+    await user.type(screen.getByLabelText("Start time"), "11:00");
+    await user.clear(screen.getByLabelText("Duration (minutes)"));
+    await user.type(screen.getByLabelText("Duration (minutes)"), "60");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(await screen.findByText("Outside hours.")).toBeInTheDocument();
+    expect(screen.getByText("Too short.")).toBeInTheDocument();
+
+    // Non-ApiError shows ServerError
+    answer = () => {
+      throw new TypeError("offline");
+    };
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(
+      await screen.findByText(/The server could not be reached/),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+
+    // Remove failure shows error toast
+    answer = () =>
+      json(
+        {
+          error: {
+            code: "CONFLICT",
+            message: "Locked.",
+            request_id: "r-del",
+            details: [],
+            retry_after_s: null,
+          },
+        },
+        409,
+      );
+    await user.click(
+      screen.getByRole("button", { name: "Remove Old Mill Museum (sample)" }),
+    );
+    await user.click(
+      within(screen.getByRole("dialog")).getByRole("button", { name: "Remove" }),
+    );
+    expect(
+      await screen.findByText("This change conflicts with the trip's current state"),
+    ).toBeInTheDocument();
+
+    // Remove success + clicking Undo sends POST add item
+    answer = null;
+    await user.click(
+      screen.getByRole("button", { name: "Remove Old Mill Museum (sample)" }),
+    );
+    await user.click(
+      within(screen.getByRole("dialog")).getByRole("button", { name: "Remove" }),
+    );
+    await waitFor(() => expect(resolveEdit).not.toBeNull());
+    resolveEdit?.();
+    const undo = await screen.findByRole("button", { name: "Undo" });
+    const { fireEvent } = await import("@testing-library/react");
+    fireEvent.click(undo);
+    await waitFor(() =>
+      expect(edits().some((e) => e.method === "POST")).toBe(true),
+    );
+  }, 15_000);
+
+  it("shows Saving… while save is pending and falls back to banner for non-time 422 details", async () => {
+    const { user } = setup();
+    let resolvePatch!: (res: Response) => void;
+    answer = () =>
+      new Promise<Response>((resolve) => {
+        resolvePatch = resolve;
+      });
+    await user.click(
+      screen.getByRole("button", { name: /Edit time of Old Mill/ }),
+    );
+    await user.clear(screen.getByLabelText("Duration (minutes)"));
+    await user.type(screen.getByLabelText("Duration (minutes)"), "60");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(await screen.findByRole("button", { name: "Saving…" })).toBeDisabled();
+    resolvePatch(json(editResult([{ ...ITEM, duration_min: 60 }, ITEM_B])));
+    await waitFor(() =>
+      expect(screen.queryByRole("button", { name: "Saving…" })).not.toBeInTheDocument(),
+    );
+
+    answer = () =>
+      json(
+        {
+          error: {
+            code: "VALIDATION_ERROR",
+            message: "Plan rule failed.",
+            request_id: "r-other",
+            details: [{ field: "other_field", message: "Conflict." }],
+            retry_after_s: null,
+          },
+        },
+        422,
+      );
+    await user.click(
+      screen.getByRole("button", { name: /Edit time of Old Mill/ }),
+    );
+    await user.clear(screen.getByLabelText("Duration (minutes)"));
+    await user.type(screen.getByLabelText("Duration (minutes)"), "75");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
   });
 });

@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import GeneratePage from "@/app/(app)/trips/[tripId]/generate/page";
+import { GenerationProgress } from "@/components/generation/GenerationProgress";
 import type { components } from "@/lib/api/schema";
 
 // IMP-213 (US-153 AC1, FR-024, FR-025, IMD-12, IMD-119): the generate page and its polling state
@@ -383,4 +384,256 @@ it("IMP-511: a daily cap shows reset and starts an explicit rule-based plan", as
   fireEvent.click(button);
   await screen.findByText("Elapsed 0:00");
   expect(modes).toEqual(["ai", "rule_based"]);
+});
+
+describe("GenerationProgress and GeneratePage edge branches", () => {
+  it("shows ErrorState with retry on initial poll ApiError and non-ApiError, and handles edit_trip, retry_rule_based, quota pause, reload, and onComplete", async () => {
+    vi.useRealTimers();
+    const reload = vi.fn();
+    vi.stubGlobal("location", { ...window.location, reload });
+
+    let pollCount = 0;
+    vi.stubGlobal("fetch", async () => {
+      pollCount += 1;
+      if (pollCount === 1) {
+        return json(envelope("INTERNAL", "Status read failed."), 500);
+      }
+      if (pollCount === 2) {
+        throw new TypeError("network");
+      }
+      return json(
+        generation(GEN_ID, "failed", {
+          failure_reason: "provider_quota_exhausted",
+        }),
+      );
+    });
+
+    const onRetry = vi.fn();
+    const onRuleBased = vi.fn();
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+    });
+    const view = render(
+      <QueryClientProvider client={client}>
+        <GenerationProgress
+          generationId={GEN_ID}
+          onRetry={onRetry}
+          onRuleBased={onRuleBased}
+          retrying
+        />
+      </QueryClientProvider>,
+    );
+
+    expect(
+      await screen.findByText("The generation status could not be read"),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("Status read failed.");
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+
+    expect(
+      await screen.findByText(/The server could not be reached/),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+
+    expect(
+      await screen.findByRole("button", { name: "Build a rule-based plan" }),
+    ).toBeDisabled();
+    view.unmount();
+
+    // edit_trip next_action
+    const client2 = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    vi.stubGlobal("fetch", async () =>
+      json(
+        generation(GEN_ID, "failed", {
+          failure_reason: "unresolved_validation",
+          failure_message: "Not enough places.",
+          next_action: "edit_trip",
+        }),
+      ),
+    );
+    const v2 = render(
+      <QueryClientProvider client={client2}>
+        <GenerationProgress
+          generationId={GEN_ID}
+          onRetry={onRetry}
+          onRuleBased={onRuleBased}
+        />
+      </QueryClientProvider>,
+    );
+    expect(
+      await screen.findByRole("link", { name: "Edit trip" }),
+    ).toHaveAttribute("href", `/trips/new?draft=${TRIP_ID}`);
+    v2.unmount();
+
+    // retry_rule_based next_action + onRuleBased callback
+    const client3 = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    vi.stubGlobal("fetch", async () =>
+      json(
+        generation(GEN_ID, "failed", {
+          failure_reason: "internal",
+          failure_message: "Model failed.",
+          next_action: "retry_rule_based",
+        }),
+      ),
+    );
+    const v3 = render(
+      <QueryClientProvider client={client3}>
+        <GenerationProgress
+          generationId={GEN_ID}
+          onRetry={onRetry}
+          onRuleBased={onRuleBased}
+        />
+      </QueryClientProvider>,
+    );
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Build a rule-based plan" }),
+    );
+    expect(onRuleBased).toHaveBeenCalledTimes(1);
+    v3.unmount();
+
+    // Repairing -> validating -> completed with onComplete callback
+    const onComplete = vi.fn();
+    let stepNum = 0;
+    const seq = [
+      generation(GEN_ID, "validating", { repair_attempts: 1 }),
+      generation(GEN_ID, "completed"),
+    ];
+    vi.stubGlobal("fetch", async () =>
+      json(seq[Math.min(stepNum++, seq.length - 1)]),
+    );
+    const client4 = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    client4.setQueryData(
+      ["generation", GEN_ID],
+      generation(GEN_ID, "validating", { repair_attempts: 1 }),
+    );
+    const v4 = render(
+      <QueryClientProvider client={client4}>
+        <GenerationProgress
+          generationId={GEN_ID}
+          onRetry={onRetry}
+          onRuleBased={onRuleBased}
+          onComplete={onComplete}
+        />
+      </QueryClientProvider>,
+    );
+    expect(screen.getByText("Repairing")).toBeInTheDocument();
+    v4.unmount();
+
+    const client5 = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    client5.setQueryData(
+      ["generation", GEN_ID],
+      generation(GEN_ID, "completed"),
+    );
+    const v5 = render(
+      <QueryClientProvider client={client5}>
+        <GenerationProgress
+          generationId={GEN_ID}
+          onRetry={onRetry}
+          onRuleBased={onRuleBased}
+          onComplete={onComplete}
+        />
+      </QueryClientProvider>,
+    );
+    expect(screen.getByRole("status")).toHaveTextContent("Plan ready.");
+    await vi.waitFor(() => expect(onComplete).toHaveBeenCalledTimes(1));
+    v5.unmount();
+  });
+
+  it("handles GeneratePage non-ApiError start failure, generic ApiError retry, and Reload button on 409 without generation_id", async () => {
+    const reload = vi.fn();
+    vi.stubGlobal("location", { ...window.location, reload });
+
+    let mode: "network" | "api500" | "conflict" | "ok" = "network";
+    vi.stubGlobal("fetch", async (request: Request) => {
+      const path = new URL(request.url).pathname;
+      if (request.method === "GET" && path === "/api/v1/me") {
+        return json({ ai_notice_ack_at: "2026-11-01T10:00:00Z" });
+      }
+      if (request.method === "POST") {
+        if (mode === "network") throw new TypeError("offline");
+        if (mode === "api500") return json(envelope("INTERNAL", "Start failed."), 500);
+        if (mode === "conflict") {
+          return json(envelope("GENERATION_IN_PROGRESS", "Running."), 409);
+        }
+        return json(generation(GEN_ID, "queued"), 202);
+      }
+      return json(generation(GEN_ID, "running"));
+    });
+
+    renderPage();
+    fireEvent.click(generateButton());
+    expect(
+      await screen.findByText("The generation could not start"),
+    ).toBeInTheDocument();
+
+    mode = "api500";
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("Start failed.")).toBeInTheDocument();
+
+    mode = "conflict";
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    const reloadBtn = await screen.findByRole("button", { name: "Reload" });
+    fireEvent.click(reloadBtn);
+    expect(reload).toHaveBeenCalledTimes(1);
+
+    // Timeout Reload button in GenerationProgress
+    mode = "ok";
+    vi.stubGlobal("fetch", async (request: Request) => {
+      const path = new URL(request.url).pathname;
+      if (path === "/api/v1/me") return json({ ai_notice_ack_at: "2026-11-01T10:00:00Z" });
+      if (request.method === "POST") return json(generation(GEN_ID, "queued"), 202);
+      return json(generation(GEN_ID, "running"));
+    });
+    renderPage();
+    const btns = screen.getAllByRole("button", { name: "Generate with AI" });
+    fireEvent.click(btns[btns.length - 1]);
+    await advance(0);
+    await advance(GIVE_UP_AFTER_S * 1000);
+    const timeoutReload = screen.getAllByRole("button", { name: "Reload" }).at(-1)!;
+    fireEvent.click(timeoutReload);
+    expect(reload).toHaveBeenCalledTimes(2);
+  });
+
+  it("skips onComplete if unmounted while invalidateQueries is pending", async () => {
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    client.setQueryData(
+      ["generation", GEN_ID],
+      generation(GEN_ID, "completed"),
+    );
+    const resolvers: (() => void)[] = [];
+    vi.spyOn(client, "invalidateQueries").mockImplementation(
+      () =>
+        new Promise<void>((resolve) => {
+          resolvers.push(resolve);
+        }),
+    );
+    const onComplete = vi.fn();
+    const view = render(
+      <QueryClientProvider client={client}>
+        <GenerationProgress
+          generationId={GEN_ID}
+          onRetry={vi.fn()}
+          onRuleBased={vi.fn()}
+          onComplete={onComplete}
+        />
+      </QueryClientProvider>,
+    );
+
+    view.unmount();
+    await act(async () => {
+      for (const resolve of resolvers) resolve();
+      await new Promise((r) => setTimeout(r, 10));
+    });
+    expect(onComplete).not.toHaveBeenCalled();
+  });
 });

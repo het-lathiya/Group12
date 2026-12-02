@@ -98,6 +98,22 @@ describe("PlaceCard", () => {
     expect(fact("Hours")).toHaveTextContent(/^Unavailable$/);
     expect(fact("Verification")).toHaveTextContent("Curated and checked");
   });
+
+  it("falls back cleanly for unknown category and verification status, and missing source_name", () => {
+    render(
+      <PlaceCard
+        place={place({
+          category: "unknown_cat" as never,
+          verification_status: "unknown_ver" as never,
+          source_name: null,
+          tags: [],
+        })}
+      />,
+    );
+    expect(screen.getByText(/unknown_cat · 1 h 30 min/)).toBeInTheDocument();
+    expect(fact("Verification")).toHaveTextContent("Not verified");
+    expect(fact("Source")).toHaveTextContent("Not stated");
+  });
 });
 
 const json = (body: unknown, status = 200) =>
@@ -225,6 +241,75 @@ describe("ExplorePage", () => {
       expect(screen.getByRole("button", { name: "Next" })).toBeDisabled(),
     );
     expect(requests.at(-1)?.searchParams.get("offset")).toBe("20");
+
+    fireEvent.click(screen.getByRole("button", { name: "Previous" }));
+    expect(await screen.findByText("Place at 0")).toBeInTheDocument();
+  });
+
+  it("opens and closes PlaceDetailDrawer from Details button, and retries trip error", async () => {
+    let tripFails = 2;
+    vi.stubGlobal("fetch", async (request: Request) => {
+      const url = new URL(request.url);
+      if (url.pathname.endsWith("/saved-places")) return json([]);
+      if (url.pathname.endsWith("/places")) return pageOf(0, 1);
+      if (url.pathname.includes("/places/")) {
+        return json({
+          ...place({ id: "p-0", name: "Place at 0" }),
+          description: "Detail desc.",
+          address: null,
+          website_url: null,
+          booking_url: null,
+          hours: [],
+          hours_checked_on: null,
+          source: {
+            name: "OSM",
+            source_type: "other",
+            licence: "ODbL",
+            attribution_text: null,
+            url: null,
+            retrieved_on: null,
+          },
+        });
+      }
+      if (tripFails-- > 0) {
+        return json(
+          {
+            error: {
+              code: "INTERNAL",
+              message: "Trip down.",
+              request_id: "r-t",
+            },
+          },
+          500,
+        );
+      }
+      return json(trip(false));
+    });
+    render(
+      <QueryClientProvider
+        client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+      >
+        <ExplorePage />
+      </QueryClientProvider>,
+    );
+
+    const retry = await screen.findByRole(
+      "button",
+      { name: "Try again" },
+      { timeout: 3000 },
+    );
+    fireEvent.click(retry);
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Details of Place at 0" }),
+    );
+    expect(
+      await screen.findByRole("dialog", { name: "Place at 0" }),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
   });
 
   it("shows EmptyState when the destination has no places", async () => {
@@ -237,21 +322,24 @@ describe("ExplorePage", () => {
   });
 
   it("shows ErrorState with retry when places fail to load", async () => {
+    let fail = true;
     renderPage(
       () => json(trip(true)),
-      () =>
-        json(
-          { error: { code: "INTERNAL", message: "Boom.", request_id: "r1" } },
-          500,
-        ),
+      (offset) => {
+        if (fail) {
+          fail = false;
+          return json(
+            { error: { code: "INTERNAL", message: "Boom.", request_id: "r1" } },
+            500,
+          );
+        }
+        return pageOf(offset, 1);
+      },
     );
 
-    expect(
-      await screen.findByText("Places could not be loaded"),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Try again" }),
-    ).toBeInTheDocument();
+    const retry = await screen.findByRole("button", { name: "Try again" });
+    fireEvent.click(retry);
+    expect(await screen.findByText("Place at 0")).toBeInTheDocument();
   });
 
   it("shows the not-found screen for a foreign or missing trip", async () => {
@@ -333,6 +421,53 @@ describe("Saved places", () => {
     ).toHaveAttribute("aria-pressed", "false");
   });
 
+  it("shows SavedPlacesPanel error when saved-places fails and handles non-ApiError on trip", async () => {
+    vi.stubGlobal("fetch", async (request: Request) => {
+      const url = new URL(request.url);
+      if (url.pathname.endsWith("/saved-places")) {
+        return json(
+          {
+            error: {
+              code: "INTERNAL",
+              message: "Saved down.",
+              request_id: "r-sp",
+            },
+          },
+          500,
+        );
+      }
+      if (url.pathname.endsWith("/places")) return pageOf(0, 1);
+      return json(trip(false));
+    });
+    render(
+      <QueryClientProvider
+        client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+      >
+        <ExplorePage />
+      </QueryClientProvider>,
+    );
+    expect(
+      await screen.findByText("Saved places could not be loaded."),
+    ).toBeInTheDocument();
+
+    // Non-ApiError trip failure hits shown() offline fallback
+    vi.stubGlobal("fetch", async () => {
+      throw new TypeError("network down");
+    });
+    render(
+      <QueryClientProvider
+        client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+      >
+        <ExplorePage />
+      </QueryClientProvider>,
+    );
+    expect(
+      await screen.findByText("This trip could not be loaded", undefined, {
+        timeout: 3000,
+      }),
+    ).toBeInTheDocument();
+  });
+
   it("hides the toggle and the panel when wishlist is switched off", async () => {
     flags.wishlist = false;
     const savedCalls: string[] = [];
@@ -351,5 +486,20 @@ describe("Saved places", () => {
     ).not.toBeInTheDocument();
     expect(screen.queryByText("Saved places")).not.toBeInTheDocument();
     expect(savedCalls).toEqual([]);
+  });
+
+  it("renders loading state in SavedPlacesPanel when places are undefined", async () => {
+    const { SavedPlacesPanel } = await import(
+      "@/components/places/SavedPlacesPanel"
+    );
+    render(
+      <SavedPlacesPanel
+        places={undefined}
+        failed={false}
+        removing={false}
+        onRemove={vi.fn()}
+      />,
+    );
+    expect(screen.getByText("Loading saved places…")).toBeInTheDocument();
   });
 });

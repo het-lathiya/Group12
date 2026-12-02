@@ -3,10 +3,16 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import {
-  BudgetSettingsForm,
-  budgetSettingsSchema,
-} from "@/components/costs/BudgetSettingsForm";
+import { BudgetSettingsForm, budgetSettingsSchema } from "@/components/costs/BudgetSettingsForm";
+const flag = vi.hoisted(() => ({ contingency: true }));
+vi.mock("@/lib/flags", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/flags")>();
+  return {
+    ...actual,
+    isEnabled: (name: Parameters<typeof actual.isEnabled>[0]) =>
+      name === "contingency" ? flag.contingency : actual.isEnabled(name),
+  };
+});
 
 // FR-072 web side (IMP-411): the traveller's figures go to API-34 and the lines show its answer.
 vi.mock("@/lib/auth/supabase", () => ({
@@ -55,7 +61,7 @@ function costs(transport: string | null, stay: string | null) {
 }
 
 let patches: unknown[];
-let patchAnswer: (() => Response) | null;
+let patchAnswer: (() => Response | Promise<Response>) | null;
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
     status,
@@ -63,6 +69,7 @@ const json = (body: unknown, status = 200) =>
   });
 
 beforeEach(() => {
+  flag.contingency = true;
   patches = [];
   patchAnswer = null;
   vi.stubGlobal("fetch", async (request: Request) => {
@@ -177,5 +184,142 @@ describe("BudgetSettingsForm (FR-072)", () => {
     expect(parse("-1")).toBe(false);
     expect(parse("1.234")).toBe(false);
     expect(parse("abc")).toBe(false);
+  });
+
+  it("handles initial costs error with retry, contingency edit/422/0%, non-ApiError save failure, and disabled contingency flag", async () => {
+    let remainingFailures = 2;
+    vi.stubGlobal("fetch", async (request: Request) => {
+      if (request.method === "GET") {
+        if (remainingFailures-- > 0) {
+          return json(
+            {
+              error: {
+                code: "INTERNAL",
+                message: "Cannot load costs.",
+                request_id: "r-c",
+                details: [],
+                retry_after_s: null,
+              },
+            },
+            500,
+          );
+        }
+        return json({
+          ...costs("5.00", "20.00"),
+          contingency: { pct: 0, amount: "0.00" },
+          settings: {
+            transport_allowance_per_day: "5.00",
+            stay_budget_per_night: "20.00",
+            contingency_pct: 0,
+          },
+        });
+      }
+      const body = (await request.json()) as Record<string, unknown>;
+      patches.push(body);
+      if (patchAnswer) return patchAnswer();
+      return json(costs("5.00", "20.00"));
+    });
+
+    const user = renderForm();
+    const retry = await screen.findByRole(
+      "button",
+      { name: "Try again" },
+      { timeout: 3000 },
+    );
+    await user.click(retry);
+
+    const cont = await screen.findByLabelText("Contingency buffer (%)");
+    expect(
+      screen.getByText("No contingency buffer is included in this estimate."),
+    ).toBeInTheDocument();
+
+    // Invalid contingency client validation
+    await user.clear(cont);
+    await user.type(cont, "99");
+    await user.click(screen.getByRole("button", { name: "Save budget inputs" }));
+    expect(
+      await screen.findByText("Enter a whole number from 0 to 50."),
+    ).toBeInTheDocument();
+    expect(cont).toHaveAttribute("aria-invalid", "true");
+
+    // 422 on contingency_pct
+    await user.clear(cont);
+    await user.type(cont, "15");
+    patchAnswer = () =>
+      json(
+        {
+          error: {
+            code: "VALIDATION_ERROR",
+            message: "Invalid.",
+            details: [{ field: "contingency_pct", message: "Too high." }],
+            request_id: "r-v",
+          },
+        },
+        422,
+      );
+    await user.click(screen.getByRole("button", { name: "Save budget inputs" }));
+    expect(await screen.findByText("Too high.")).toBeInTheDocument();
+
+    // Non-ApiError save failure shows inline ErrorState
+    patchAnswer = () => {
+      throw new TypeError("offline");
+    };
+    await user.click(screen.getByRole("button", { name: "Save budget inputs" }));
+    expect(
+      await screen.findByText("Your budget inputs could not be saved"),
+    ).toBeInTheDocument();
+
+    // ApiError without details shows inline ErrorState
+    patchAnswer = () =>
+      json(
+        {
+          error: {
+            code: "INTERNAL",
+            message: "Server error.",
+            details: [],
+            request_id: "r-500",
+          },
+        },
+        500,
+      );
+    await user.click(screen.getByRole("button", { name: "Save budget inputs" }));
+    expect(
+      await screen.findByText("Your budget inputs could not be saved"),
+    ).toBeInTheDocument();
+
+    // Success save with dirty contingency sends contingency_pct and shows Estimate line
+    patchAnswer = null;
+    await user.click(screen.getByRole("button", { name: "Save budget inputs" }));
+    expect(
+      await screen.findByText(/In costs: GBP 0\.00, Estimate/),
+    ).toBeInTheDocument();
+
+    // Contingency disabled hides the field and renders NO_BUFFER
+    flag.contingency = false;
+    renderForm();
+    expect(
+      await screen.findByText(
+        "No contingency buffer is included in this estimate.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("shows Saving… on the submit button while the update request is pending", async () => {
+    let resolvePatch!: (res: Response) => void;
+    patchAnswer = () =>
+      new Promise<Response>((resolve) => {
+        resolvePatch = resolve;
+      });
+    const user = renderForm();
+    await user.type(await screen.findByLabelText("Transport per day"), "12");
+    await user.click(screen.getByRole("button", { name: "Save budget inputs" }));
+
+    const pendingBtn = await screen.findByRole("button", { name: "Saving…" });
+    expect(pendingBtn).toBeDisabled();
+
+    resolvePatch(json(costs("12.00", null)));
+    expect(
+      await screen.findByRole("button", { name: "Save budget inputs" }),
+    ).toBeInTheDocument();
   });
 });

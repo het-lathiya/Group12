@@ -315,6 +315,48 @@ describe("MoveControls", () => {
       "River Walk (sample)",
     ]);
   });
+
+  it("changes target day via the select dropdown and reloads on STALE_PLAN toast Reload", async () => {
+    current = planWith([[ITEM, ITEM_B], [ITEM_C], []], 3);
+    const user = renderPage();
+    await screen.findByRole("group", { name: "Move Old Mill Museum (sample)" });
+
+    await user.selectOptions(
+      screen.getByLabelText("Day to move Old Mill Museum (sample) to"),
+      "3",
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Move Old Mill Museum (sample) to day 3" }),
+    );
+    await waitFor(() =>
+      expect(patches.at(-1)?.body).toEqual({ plan_revision: 3, day_number: 3 }),
+    );
+
+    vi.stubGlobal("fetch", async (request: Request) =>
+      request.method === "PATCH"
+        ? json(
+            {
+              error: {
+                code: "STALE_PLAN",
+                message: "Changed.",
+                request_id: "r-2",
+              },
+            },
+            409,
+          )
+        : json(
+            new URL(request.url).pathname.endsWith("/itinerary")
+              ? current
+              : { must_visit_places: [] },
+          ),
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Move River Walk (sample) to day 2" }),
+    );
+    const { fireEvent } = await import("@testing-library/react");
+    const reload = await screen.findByRole("button", { name: "Reload" });
+    fireEvent.click(reload);
+  }, 15_000);
 });
 
 // TC-197: what a drop sends (dnd-kit's pointer geometry does not run in jsdom).

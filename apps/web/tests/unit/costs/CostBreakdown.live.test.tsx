@@ -204,6 +204,41 @@ describe("CostBreakdown on a live plan (TC-485)", () => {
       within(category).getByRole("row", { name: /Activities/ }),
     ).toHaveTextContent("Unavailable");
   });
+
+  it("omits KnownCostsNote when live has neither incomplete items nor a budget amount, and shows budget note alone when only budget is set", () => {
+    const first = render(
+      <CostBreakdown
+        live
+        costs={{
+          ...costs,
+          incomplete_items: [],
+          budget: {
+            amount: null,
+            status: "none",
+            ratio_pct: null,
+            excess: null,
+          },
+        }}
+      />,
+    );
+    expect(screen.queryByText(/Known costs only/)).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/covers known costs only/),
+    ).not.toBeInTheDocument();
+    first.unmount();
+
+    render(
+      <CostBreakdown
+        live
+        costs={{
+          ...costs,
+          incomplete_items: [],
+        }}
+      />,
+    );
+    expect(screen.queryByText(/Known costs only/)).not.toBeInTheDocument();
+    expect(screen.getByText(BUDGET_NOTE)).toBeInTheDocument();
+  });
 });
 
 describe("costs page (TC-485)", () => {

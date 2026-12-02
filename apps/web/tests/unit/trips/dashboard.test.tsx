@@ -252,4 +252,62 @@ describe("dashboard trip list (FR-012)", () => {
       urls.some((url) => url.searchParams.get("include_archived") === "true"),
     ).toBe(true);
   });
+
+  it("shows ErrorState with retry for latest and trips failures, and empty archived message", async () => {
+    let failLatest = 1;
+    let failTrips = 1;
+    vi.stubGlobal("fetch", async (request: Request) => {
+      const url = new URL(request.url);
+      if (url.pathname === "/api/v1/itineraries/latest") {
+        if (failLatest-- > 0) {
+          return new Response(
+            JSON.stringify({
+              error: {
+                code: "INTERNAL",
+                message: "Latest failed.",
+                request_id: "r-latest",
+                details: [],
+                retry_after_s: null,
+              },
+            }),
+            { status: 500, headers: { "Content-Type": "application/json" } },
+          );
+        }
+        return json({ trip_id: null, plan_revision: null, updated_at: null });
+      }
+      if (failTrips-- > 0) {
+        return new Response(
+          JSON.stringify({
+            error: {
+              code: "INTERNAL",
+              message: "Trips failed.",
+              request_id: "r-trips",
+              details: [],
+              retry_after_s: null,
+            },
+          }),
+          { status: 500, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      return json({ items: [], total: 0, limit: 20, offset: 0 });
+    });
+
+    const user = renderDashboard();
+    expect(
+      await screen.findByText("Your latest itinerary could not be found"),
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByText("Your trips could not be loaded"),
+    ).toBeInTheDocument();
+
+    const retries = screen.getAllByRole("button", { name: "Try again" });
+    await user.click(retries[0]);
+    await user.click(retries[1]);
+
+    await screen.findByRole("heading", { name: "No trips yet" });
+    await user.click(screen.getByRole("checkbox", { name: "Show archived" }));
+    expect(
+      await screen.findByText("No trips yet, archived or not."),
+    ).toBeInTheDocument();
+  });
 });

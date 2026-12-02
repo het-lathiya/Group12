@@ -220,4 +220,38 @@ describe("TripActionsMenu (FR-015)", () => {
     renderMenu();
     expect(screen.queryByRole("button")).toBeNull();
   });
+
+  it("resets RenameDialog on close/reopen, handles non-ApiError on rename and run failures", async () => {
+    const user = renderMenu();
+    await choose(user, "Rename");
+    const field = await screen.findByLabelText("Trip name (required)");
+    await user.clear(field);
+    await user.click(screen.getByRole("button", { name: "Save name" }));
+    expect(
+      screen.getByText("Enter a trip name of 1 to 120 characters."),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    await choose(user, "Rename");
+    const reopenedField = await screen.findByLabelText("Trip name (required)");
+    await user.type(reopenedField, "Updated Name");
+
+    // Non-ApiError on rename
+    vi.stubGlobal("fetch", async () => {
+      throw new TypeError("network");
+    });
+    await user.click(screen.getByRole("button", { name: "Save name" }));
+    expect(
+      await screen.findByText("Something went wrong. Please try again."),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+
+    // run() error toast on Duplicate
+    await choose(user, "Duplicate");
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        "Something went wrong. Please try again.",
+      ),
+    );
+  });
 });

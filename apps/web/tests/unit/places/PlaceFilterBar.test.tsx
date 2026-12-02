@@ -4,8 +4,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import ExplorePage from "@/app/(app)/trips/[tripId]/explore/page";
 import {
+  activeFilterNames,
   filtersFromParams,
   filtersToParams,
+  filtersToQuery,
   NO_FILTERS,
   PlaceFilterBar,
 } from "@/components/places/PlaceFilterBar";
@@ -55,6 +57,39 @@ describe("filter URL state", () => {
     expect(filtersFromParams(new URLSearchParams("price_max=1.234"))).toEqual(
       NO_FILTERS,
     );
+    expect(filtersToQuery(NO_FILTERS)).toEqual({
+      q: undefined,
+      category: undefined,
+      interest: undefined,
+      price_max: undefined,
+      duration_max_min: undefined,
+      step_free: undefined,
+    });
+    expect(
+      filtersToQuery({
+        q: "cafe",
+        category: ["food"],
+        interest: ["art"],
+        price_max: "10",
+        duration_max_min: "60",
+        step_free: true,
+      }),
+    ).toEqual({
+      q: "cafe",
+      category: ["food"],
+      interest: ["art"],
+      price_max: "10",
+      duration_max_min: 60,
+      step_free: true,
+    });
+    expect(
+      activeFilterNames({
+        ...NO_FILTERS,
+        q: "cafe",
+        interest: ["art"],
+        duration_max_min: "60",
+      }),
+    ).toEqual(["search text", "interests", "maximum duration"]);
   });
 });
 
@@ -68,11 +103,16 @@ describe("PlaceFilterBar", () => {
     fireEvent.change(screen.getByLabelText("Search by name or tag"), {
       target: { value: "tower" },
     });
+    fireEvent.change(screen.getByLabelText("Maximum duration"), {
+      target: { value: "60" },
+    });
     fireEvent.click(screen.getByRole("button", { name: "Food" }));
     expect(screen.getByRole("button", { name: "Food" })).toHaveAttribute(
       "aria-pressed",
       "true",
     );
+    fireEvent.click(screen.getAllByText("Interests")[0]);
+    fireEvent.click(screen.getByRole("button", { name: "art" }));
     fireEvent.click(screen.getByLabelText(/Step-free only/));
     fireEvent.submit(screen.getByRole("search", { name: "Filter places" }));
 
@@ -80,6 +120,8 @@ describe("PlaceFilterBar", () => {
       ...NO_FILTERS,
       q: "tower",
       category: ["food"],
+      interest: ["art"],
+      duration_max_min: "60",
       step_free: true,
     });
 
@@ -160,5 +202,12 @@ describe("ExplorePage filters", () => {
     expect(nav.replace).toHaveBeenCalledWith(`/trips/${TRIP_ID}/explore`, {
       scroll: false,
     });
+
+    fireEvent.click(screen.getByRole("button", { name: "Museum" }));
+    fireEvent.click(screen.getByRole("button", { name: "Apply filters" }));
+    expect(nav.replace).toHaveBeenLastCalledWith(
+      `/trips/${TRIP_ID}/explore?price_max=1.00&step_free=true`,
+      { scroll: false },
+    );
   });
 });

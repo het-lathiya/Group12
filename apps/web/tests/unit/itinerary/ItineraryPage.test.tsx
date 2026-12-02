@@ -19,6 +19,25 @@ vi.stubEnv("NEXT_PUBLIC_API_BASE_URL", "http://api.test/api/v1");
 
 const TRIP_ID = "00000000-0000-4000-8000-000000000002";
 vi.mock("next/navigation", () => ({ useParams: () => ({ tripId: TRIP_ID }) }));
+vi.mock("next/dynamic", () => ({
+  default: (loader: () => Promise<unknown>, opts?: { loading?: () => React.ReactNode }) => {
+    void loader();
+    return function MockDynamic(props: {
+      items: Itinerary["days"][number]["items"];
+      selectedItemId: string | null;
+      onSelectItem: (id: string) => void;
+    }) {
+      return (
+        <div>
+          {opts?.loading?.()}
+          <button type="button" onClick={() => props.onSelectItem(props.items[0]?.id ?? "")}>
+            Select map item
+          </button>
+        </div>
+      );
+    };
+  },
+}));
 
 type Itinerary = components["schemas"]["ItineraryOut"];
 
@@ -195,6 +214,190 @@ describe("ItineraryPage", () => {
     );
     expect(
       screen.getByRole("region", { name: /Plan checks/ }),
+    ).toBeInTheDocument();
+  });
+
+  it("supports mobile tabs (List/Map and Day tabs), desktop day nav links, card selection, and retry on error", async () => {
+    let matches = false;
+    let listener: (() => void) | undefined;
+    vi.stubGlobal("matchMedia", () => ({
+      matches,
+      addEventListener: (_: string, fn: () => void) => {
+        listener = fn;
+      },
+      removeEventListener: () => {
+        listener = undefined;
+      },
+    }));
+
+    let failCount = 2;
+    vi.stubGlobal("fetch", async (request: Request) => {
+      const path = new URL(request.url).pathname;
+      if (path.endsWith("/itinerary")) {
+        if (failCount-- > 0) {
+          return json(
+            {
+              error: {
+                code: "INTERNAL",
+                message: "Itinerary down.",
+                request_id: "r-it",
+              },
+            },
+            500,
+          );
+        }
+        return json({
+          ...plan([ITEM]),
+          days: [
+            plan([ITEM]).days[0],
+            {
+              day_number: 2,
+              date: "2026-11-15",
+              theme: null,
+              theme_origin: "none",
+              day_cost: { min: "0.00", max: "0.00", currency: "INR", complete: true },
+              items: [{ ...ITEM, id: "00000000-0000-4000-8000-0000000000c9", position: 1 }],
+            },
+          ],
+          findings: [
+            {
+              id: "f-day2",
+              code: "TIGHT_GAP",
+              severity: "warning",
+              day_number: 2,
+              item_id: "00000000-0000-4000-8000-0000000000c9",
+              place_id: null,
+              message: "Short gap on day 2",
+              suggested_fix: null,
+            },
+            {
+              id: "f-missing",
+              code: "TIGHT_GAP",
+              severity: "warning",
+              day_number: 2,
+              item_id: "00000000-0000-4000-8000-000000000099",
+              place_id: null,
+              message: "Missing item finding",
+              suggested_fix: null,
+            },
+          ],
+        });
+      }
+      if (path.endsWith("/preferences")) {
+        return json({
+          must_visit_places: [{ id: ITEM.place.id, name: ITEM.place.name }],
+        });
+      }
+      return json({
+        id: TRIP_ID,
+        destination_id: "dest-1",
+        num_days: 2,
+      });
+    });
+
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const { unmount } = render(
+      <QueryClientProvider client={client}>
+        <ItineraryPage />
+      </QueryClientProvider>,
+    );
+
+    const retry = await screen.findByRole(
+      "button",
+      { name: "Try again" },
+      { timeout: 3000 },
+    );
+    fireEvent.click(retry);
+
+    // Mobile view: Go to item switches tab to Day 2 (plus missing item branch), then List/Map and back
+    const goBtns = await screen.findAllByRole("button", { name: "Go to item" });
+    fireEvent.click(goBtns[1]);
+    fireEvent.click(goBtns[0]);
+    expect(screen.getByRole("tab", { name: "Day 2" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    const mapTab = screen.getByRole("tab", { name: "Map" });
+    fireEvent.mouseDown(mapTab);
+    fireEvent.click(mapTab);
+    fireEvent.click(screen.getByRole("tab", { name: "List" }));
+
+    // Select item from map switches back to list; switch to Day 1 tab so ITEM card is mounted
+    fireEvent.click(screen.getByRole("button", { name: "Select map item" }));
+    const day1Tab = screen.getByRole("tab", { name: "Day 1" });
+    fireEvent.mouseDown(day1Tab);
+    fireEvent.click(day1Tab);
+
+    // Click inside item card and outside item card
+    const card = document.getElementById(`item-${ITEM.id}`)!;
+    fireEvent.click(card);
+    fireEvent.focus(card);
+    fireEvent.click(screen.getByRole("heading", { name: "Your itinerary" }));
+
+    // Switch to desktop breakpoint via matchMedia change listener
+    matches = true;
+    listener?.();
+    const day2Link = await screen.findByRole("link", { name: /Day 2/ });
+    fireEvent.click(day2Link);
+
+    unmount();
+  });
+
+  it("renders PlacePicker inside empty-plan state when trip and empty itinerary exist", async () => {
+    vi.stubGlobal("matchMedia", () => ({
+      matches: true,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+    vi.stubGlobal("fetch", async (request: Request) => {
+      const path = new URL(request.url).pathname;
+      if (path.endsWith("/itinerary")) return json(plan([]));
+      if (path.endsWith("/preferences")) return json({ must_visit_places: [] });
+      return json({ id: TRIP_ID, destination_id: "dest-1", num_days: 2 });
+    });
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <ItineraryPage />
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByText("Nothing planned yet")).toBeInTheDocument();
+    expect(
+      await screen.findByRole("button", { name: "Add a place" }),
+    ).toBeInTheDocument();
+  });
+
+  it("handles SSR snapshot and non-ApiError itinerary failure", async () => {
+    const { renderToString } = await import("react-dom/server");
+    const ssrHtml = renderToString(
+      <QueryClientProvider client={new QueryClient()}>
+        <ItineraryPage />
+      </QueryClientProvider>,
+    );
+    expect(ssrHtml).toContain("Your itinerary");
+
+    vi.stubGlobal("matchMedia", () => ({
+      matches: true,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+    vi.stubGlobal("fetch", async () => {
+      throw new TypeError("offline");
+    });
+    render(
+      <QueryClientProvider
+        client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+      >
+        <ItineraryPage />
+      </QueryClientProvider>,
+    );
+    expect(
+      await screen.findByText(
+        "The server could not be reached. Check your connection and try again.",
+        undefined,
+        { timeout: 3000 },
+      ),
     ).toBeInTheDocument();
   });
 });

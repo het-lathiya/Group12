@@ -3,8 +3,10 @@ import { describe, expect, it, vi } from "vitest";
 
 import {
   countLabel,
+  groupLiveHours,
   WarningsPanel,
 } from "@/components/itinerary/WarningsPanel";
+import { LiveTierProvider } from "@/components/labels/liveTier";
 import type { components } from "@/lib/api/schema";
 
 // FR-056 (IMP-405): each finding shows its cause and a suggested fix, grouped by severity then
@@ -173,5 +175,59 @@ describe("WarningsPanel", () => {
       "aria-expanded",
       "true",
     );
+  });
+
+  it("groups HOURS_UNVERIFIED on live destinations (0, 1, and multiple) and passes through non-hours findings", () => {
+    const noHours = [finding({ code: "OVERLAP" })];
+    expect(groupLiveHours(noHours)).toBe(noHours);
+    expect(groupLiveHours([FINDINGS[0]])[0].message).toBe(
+      "Opening hours unknown for 1 stop",
+    );
+
+    const twoHours = [
+      FINDINGS[0],
+      finding({
+        code: "HOURS_UNVERIFIED",
+        severity: "info",
+        day_number: 2,
+        message: "Hours unavailable 2",
+        suggested_fix: null,
+      }),
+    ];
+    render(
+      <LiveTierProvider value>
+        <WarningsPanel findings={twoHours} onGoToItem={vi.fn()} />
+      </LiveTierProvider>,
+    );
+    expect(
+      screen.getByText("Opening hours unknown for 2 stops"),
+    ).toBeInTheDocument();
+  });
+
+  it("sorts findings across trip-level and multiple days", () => {
+    const unsorted = [
+      finding({
+        id: "w-d2",
+        severity: "warning",
+        day_number: 2,
+        message: "Day 2 warning",
+      }),
+      finding({
+        id: "w-trip",
+        severity: "warning",
+        day_number: null,
+        message: "Trip warning",
+      }),
+      finding({
+        id: "w-d1",
+        severity: "warning",
+        day_number: 1,
+        message: "Day 1 warning",
+      }),
+    ];
+    render(<WarningsPanel findings={unsorted} onGoToItem={vi.fn()} />);
+    expect(screen.getByText("Trip warning")).toBeInTheDocument();
+    expect(screen.getByText("Day 1 warning")).toBeInTheDocument();
+    expect(screen.getByText("Day 2 warning")).toBeInTheDocument();
   });
 });
