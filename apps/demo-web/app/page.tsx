@@ -5,10 +5,21 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion, Reveal, RotatingWord, Tilt, useTypewriter } from "@/components/fx";
 import { TripMap } from "@/components/map";
-import { Footer, Icon, Logo } from "@/components/ui";
+import { AccountMenu, Footer, Icon, Logo } from "@/components/ui";
+import { placePhoto } from "@/lib/api";
 import { days, destinations } from "@/lib/data";
+import { useSession } from "@/lib/session";
 
-const prompts = ["Jaipur with family", "A Mumbai weekend on a budget", "Udaipur lakes and sights", "Kochi food and museums"];
+const prompts = [
+  { label: "Jaipur with family", city: "Jaipur", note: "with family" },
+  { label: "A Mumbai weekend on a budget", city: "Mumbai", note: "A weekend on a budget" },
+  { label: "Udaipur lakes and sights", city: "Udaipur", note: "lakes and sights" },
+  { label: "Kochi food and museums", city: "Kochi", note: "food and museums" },
+];
+/** The planner selects a curated `city` or searches for it; `note` prefills "Anything the AI should know?". */
+function planUrl(city: string, note = "") {
+  return `/trips/new/?${new URLSearchParams(note ? { city, note } : { city })}`;
+}
 const typed = ["5 days in Manali, love hikes and cafés…", "Weekend in Goa under ₹15,000…", "Heritage walk + street food in Delhi…", "Honeymoon in Udaipur with lake views…"];
 const steps = [
   { icon: "edit_note", title: "Choose your trip details", text: "Select a destination, dates, travellers, interests and budget in the trip form." },
@@ -26,6 +37,7 @@ const features = [
 
 export default function Home() {
   const router = useRouter();
+  const { status } = useSession();
   const [q, setQ] = useState("");
   const ph = useTypewriter(typed);
   const [step, setStep] = useState(0);
@@ -42,9 +54,19 @@ export default function Home() {
             <a href="#places" className="hover:text-coral">Destinations</a>
             <a href="#features" className="hover:text-coral">Features</a>
           </nav>
-          <div className="flex items-center gap-2">
-            <Link href="/sign-in/" className="rounded-xl px-4 py-2 text-sm font-semibold hover:bg-white">Sign in</Link>
-            <Link href="/sign-up/" className="btn-dark">Get started</Link>
+          {/* Nothing session-specific until the session is known, so the wrong buttons never flash. */}
+          <div className="flex min-w-[11rem] items-center justify-end gap-2" aria-busy={status === "loading"}>
+            {status === "signed_in" ? (
+              <>
+                <Link href="/dashboard/" className="btn-dark">Dashboard</Link>
+                <AccountMenu />
+              </>
+            ) : status === "loading" ? null : (
+              <>
+                <Link href="/sign-in/" className="rounded-xl px-4 py-2 text-sm font-semibold hover:bg-white">Sign in</Link>
+                <Link href="/sign-up/" className="btn-dark">Get started</Link>
+              </>
+            )}
           </div>
         </div>
       </header>
@@ -79,8 +101,8 @@ export default function Home() {
           </motion.form>
           <div className="mt-4 flex flex-wrap gap-2">
             {prompts.map((p, i) => (
-              <motion.button key={p} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.45 + i * 0.07 }}
-                whileHover={{ y: -2 }} onClick={() => go(p)} className="chip hover:border-coral hover:text-coral">{p}</motion.button>
+              <motion.button key={p.label} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.45 + i * 0.07 }}
+                whileHover={{ y: -2 }} onClick={() => router.push(planUrl(p.city, p.note))} className="chip hover:border-coral hover:text-coral">{p.label}</motion.button>
             ))}
           </div>
 
@@ -135,13 +157,19 @@ export default function Home() {
           {destinations.map((d, i) => (
             <Reveal key={d.name} delay={i * 0.06}>
               <Tilt className="group relative h-72 cursor-pointer overflow-hidden rounded-2xl shadow-md">
-                <button onClick={() => go(`4 days in ${d.name}`)} className="absolute inset-0 text-left">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={d.img} alt={d.name} className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-110" />
+                <button onClick={() => router.push(planUrl(d.city))} className="absolute inset-0 text-left">
+                  {d.img ? (
+                    // eslint-disable-next-line @next/next/no-img-element -- remote decorative photo, no Next image loader in the static build
+                    <img src={d.img} alt={d.alt} className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-110" />
+                  ) : (
+                    <span aria-hidden className="absolute inset-0 grid place-items-center bg-gradient-to-br from-coral-wash via-sky to-mint/30 pb-16">
+                      <Icon name={d.icon} className="!text-[56px] text-coral-deep/70" />
+                    </span>
+                  )}
                   <div className="absolute inset-0 bg-gradient-to-t from-slate/85 via-slate/10 to-transparent" />
                   <div className="absolute bottom-0 p-4 text-white">
                     <p className="text-lg font-bold">{d.name}</p>
-                    <p className="text-xs opacity-80">{d.country}</p>
+                    <p className="text-xs opacity-80">{d.via ?? d.country}</p>
                     <span className="mt-2 inline-flex translate-y-3 items-center gap-1 rounded-full bg-coral px-3 py-1 text-xs font-bold opacity-0 transition group-hover:translate-y-0 group-hover:opacity-100">Plan this <Icon name="arrow_forward" className="!text-[14px]" /></span>
                   </div>
                 </button>
@@ -202,7 +230,7 @@ function HeroDemo() {
             <motion.button key={s.id} onClick={() => setSel(i)} animate={{ backgroundColor: i === sel ? "#fff1ec" : "#ffffff" }} className="flex w-full items-center gap-3 rounded-xl p-2 text-left">
               <span className={`grid h-6 w-6 place-items-center rounded-full text-[11px] font-bold text-white ${i === sel ? "bg-coral-deep" : "bg-coral"}`}>{i + 1}</span>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={s.img} alt="" className="h-9 w-9 rounded-lg object-cover" />
+              <img src={placePhoto(s.category === "Lunch" ? "food" : "sight")} alt="" className="h-9 w-9 rounded-lg bg-canvas object-contain p-1" />
               <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{s.name}</p><p className="text-[11px] text-muted">{s.time} • {s.category}</p></div>
               {i === sel && <motion.span layoutId="demo-dot" className="badge-mint">Selected</motion.span>}
             </motion.button>

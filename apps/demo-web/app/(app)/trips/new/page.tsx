@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useToast } from "@/components/fx";
 import { ErrorBox, FullPageSpinner, Skeleton } from "@/components/states";
 import { CitySearch } from "@/components/anycity";
+import { anyCityOn } from "@/lib/flags";
 import { Icon } from "@/components/ui";
 import { addLocalDays, api, destinationPhoto, formatApiError, localIsoDate, money, type LiveDestination, type Preferences, type Trip } from "@/lib/api";
 import { useLoad } from "@/lib/session";
@@ -59,7 +60,11 @@ function NewTrip({ draft }: { draft?: Draft }) {
   const saved = draft?.preferences.saved ? draft.preferences : undefined;
   const router = useRouter();
   const toast = useToast();
-  const q = useSearchParams().get("q") ?? "";
+  const params = useSearchParams();
+  const q = params.get("q") ?? "";
+  // From a landing card or chip: ?city=<city>&note=<rest>.
+  const city = params.get("city")?.trim() ?? "";
+  const note = params.get("note") ?? "";
   const searchId = useId();
   const notesId = useId();
   const startId = useId();
@@ -72,7 +77,7 @@ function NewTrip({ draft }: { draft?: Draft }) {
   const [destId, setDestId] = useState(draft?.trip.destination_id ?? "");
   const [liveDest, setLiveDest] = useState<LiveDestination | null>(null);
   const [search, setSearch] = useState("");
-  const [notes, setNotes] = useState(saved?.notes ?? q);
+  const [notes, setNotes] = useState(saved?.notes ?? (note || q));
   const today = localIsoDate();
   const [start, setStart] = useState(() => draft?.trip.start_date ?? addLocalDays(localIsoDate(), 14));
   const [end, setEnd] = useState(() => draft?.trip.end_date ?? addLocalDays(localIsoDate(), 16));
@@ -99,9 +104,16 @@ function NewTrip({ draft }: { draft?: Draft }) {
 
   const list = useMemo(() => dests.data ?? [], [dests.data]);
   const guessedDestId = useMemo(() => {
-    if (!q || !list.length) return "";
+    if (!list.length) return "";
+    if (city) {
+      const name = city.split(",")[0].trim().toLowerCase();
+      return list.find((d) => d.name.toLowerCase() === name)?.id ?? "";
+    }
+    if (!q) return "";
     return list.find((d) => q.toLowerCase().includes(d.name.toLowerCase()))?.id ?? "";
-  }, [list, q]);
+  }, [list, q, city]);
+  // A city with no curated match goes to the any-city search, once the curated list is known.
+  const cityQuery = city && dests.data && !guessedDestId ? city : "";
 
   const effectiveDestId = destId || guessedDestId;
   // A completed live city (any-city mode) is a destination too; its currency comes from the API (IMD-128).
@@ -224,7 +236,8 @@ function NewTrip({ draft }: { draft?: Draft }) {
                     {matches.length === 0 && <p role="status" className="col-span-full text-sm text-muted">No destination matches “{search}”. Available: {list.map((d) => d.name).join(", ")}.</p>}
                   </div>
                 )}
-                <CitySearch onReady={onLiveReady} onPickCurated={setDestId} />
+                {cityQuery && !anyCityOn() && <p role="status" className="rounded-xl bg-coral-wash p-3 text-sm text-coral-deep">“{cityQuery}” is not one of our curated destinations, and searching any city is switched off. Choose a destination above.</p>}
+                <CitySearch key={cityQuery} autoQuery={cityQuery} onReady={onLiveReady} onPickCurated={setDestId} />
                 <div>
                   <label htmlFor={notesId} className="block"><span className="label text-muted">Anything the AI should know? (optional)</span></label>
                   <textarea id={notesId} name="notes" value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} maxLength={500} placeholder="e.g. We love old forts and street food, no early mornings" className="input mt-1.5 !h-auto py-3" />

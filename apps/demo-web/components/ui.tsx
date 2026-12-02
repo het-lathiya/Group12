@@ -31,38 +31,21 @@ const links = [
 
 export function AppNav() {
   const path = usePathname();
-  const { user, signOut } = useSession();
-  const { profile } = useProfile();
   const environmentLabel = process.env.NEXT_PUBLIC_ENV_LABEL?.trim();
-  const [menu, setMenu] = useState(false);
   const [mobileMenu, setMobileMenu] = useState(false);
   const headerRef = useRef<HTMLElement>(null);
-  const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!menu && !mobileMenu) return;
-    const onPointerDown = (e: MouseEvent) => {
-      const target = e.target as Node;
-      if (menuRef.current && !menuRef.current.contains(target)) setMenu(false);
-      if (headerRef.current && !headerRef.current.contains(target)) setMobileMenu(false);
-    };
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setMenu(false);
-        setMobileMenu(false);
-      }
-    };
+    if (!mobileMenu) return;
+    const onPointerDown = (e: MouseEvent) => { if (headerRef.current && !headerRef.current.contains(e.target as Node)) setMobileMenu(false); };
+    const onKeyDown = (e: KeyboardEvent) => { if (e.key === "Escape") setMobileMenu(false); };
     document.addEventListener("mousedown", onPointerDown);
     document.addEventListener("keydown", onKeyDown);
     return () => {
       document.removeEventListener("mousedown", onPointerDown);
       document.removeEventListener("keydown", onKeyDown);
     };
-  }, [menu, mobileMenu]);
-
-  const email = profile?.email ?? user?.email ?? "";
-  const displayName = profile?.display_name || (user?.user_metadata?.display_name as string | undefined) || "";
-  const initials = (displayName || email.split("@")[0] || "?").slice(0, 2).toUpperCase();
+  }, [mobileMenu]);
 
   return (
     <header ref={headerRef} className="no-print sticky top-0 z-40 border-b border-hair bg-white/90 backdrop-blur">
@@ -83,37 +66,10 @@ export function AppNav() {
           <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-mint" />{environmentLabel}
         </span>}
         <div className={`ml-auto flex items-center gap-2 ${environmentLabel ? "sm:ml-0" : ""}`}>
-          <div ref={menuRef} className="relative">
-            <button
-              type="button"
-              onClick={() => { setMenu((m) => !m); setMobileMenu(false); }}
-              aria-label={`Account menu ${initials}`}
-              aria-expanded={menu}
-              aria-controls="account-menu"
-              className="grid h-11 w-11 place-items-center rounded-full bg-slate text-xs font-bold text-white"
-            >
-              {initials}
-            </button>
-            <AnimatePresence>
-              {menu && (
-                <motion.div
-                  id="account-menu"
-                  initial={{ opacity: 0, y: -6, scale: 0.97 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: -6 }}
-                  className="card absolute right-0 top-12 w-60 max-w-[calc(100vw-2rem)] p-2 shadow-xl"
-                >
-                  {displayName && <p className="truncate px-3 pt-2 text-sm font-semibold">{displayName}</p>}
-                  <p className="truncate px-3 py-2 text-xs text-muted">{email}</p>
-                  <Link href="/profile/" onClick={() => setMenu(false)} className="flex min-h-[44px] items-center gap-2 rounded-lg px-3 py-2 text-sm hover:bg-canvas sm:min-h-0"><Icon name="person" />Profile</Link>
-                  <button type="button" onClick={signOut} className="flex min-h-[44px] w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-coral hover:bg-coral-wash sm:min-h-0"><Icon name="logout" />Sign out</button>
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
+          <AccountMenu onOpen={() => setMobileMenu(false)} />
           <button
             type="button"
-            onClick={() => { setMobileMenu((m) => !m); setMenu(false); }}
+            onClick={() => setMobileMenu((m) => !m)}
             aria-label={mobileMenu ? "Close navigation menu" : "Open navigation menu"}
             aria-expanded={mobileMenu}
             aria-controls="mobile-nav-menu"
@@ -154,6 +110,61 @@ export function AppNav() {
         )}
       </AnimatePresence>
     </header>
+  );
+}
+
+/** The signed-in account button and menu (profile, sign out), used by the app shell and the landing header. */
+export function AccountMenu({ onOpen }: { onOpen?: () => void }) {
+  const { user, signOut } = useSession();
+  const { profile } = useProfile();
+  const [menu, setMenu] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!menu) return;
+    const onPointerDown = (e: MouseEvent) => { if (menuRef.current && !menuRef.current.contains(e.target as Node)) setMenu(false); };
+    const onKeyDown = (e: KeyboardEvent) => { if (e.key === "Escape") setMenu(false); };
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [menu]);
+
+  const email = profile?.email ?? user?.email ?? "";
+  const displayName = profile?.display_name || (user?.user_metadata?.display_name as string | undefined) || "";
+  const initials = (displayName || email.split("@")[0] || "?").slice(0, 2).toUpperCase();
+
+  return (
+          <div ref={menuRef} className="relative">
+            <button
+              type="button"
+              onClick={() => { setMenu((m) => !m); onOpen?.(); }}
+              aria-label={`Account menu ${initials}`}
+              aria-expanded={menu}
+              aria-controls="account-menu"
+              className="grid h-11 w-11 place-items-center rounded-full bg-slate text-xs font-bold text-white"
+            >
+              {initials}
+            </button>
+            <AnimatePresence>
+              {menu && (
+                <motion.div
+                  id="account-menu"
+                  initial={{ opacity: 0, y: -6, scale: 0.97 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  className="card absolute right-0 top-12 w-60 max-w-[calc(100vw-2rem)] p-2 shadow-xl"
+                >
+                  {displayName && <p className="truncate px-3 pt-2 text-sm font-semibold">{displayName}</p>}
+                  <p className="truncate px-3 py-2 text-xs text-muted">{email}</p>
+                  <Link href="/profile/" onClick={() => setMenu(false)} className="flex min-h-[44px] items-center gap-2 rounded-lg px-3 py-2 text-sm hover:bg-canvas sm:min-h-0"><Icon name="person" />Profile</Link>
+                  <button type="button" onClick={signOut} className="flex min-h-[44px] w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-coral hover:bg-coral-wash sm:min-h-0"><Icon name="logout" />Sign out</button>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
   );
 }
 

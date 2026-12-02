@@ -80,13 +80,15 @@ export const trips = [
   { id: "kerala", name: "Kerala Backwaters", dest: "Kochi, Alleppey, Munnar", dates: "Feb 6 – 12", days: 7, status: "Ready", img: u("photo-1602216056096-3b40cc0c9944") },
 ];
 
-export const destinations = [
-  { name: "Jaipur", country: "Rajasthan", img: u("photo-1477587458883-47145ed94245") },
-  { name: "Goa", country: "Goa", img: u("photo-1512343879784-a960bf40e7f2") },
-  { name: "Udaipur", country: "Rajasthan", img: u("photo-1568495248636-6432b97bd949") },
-  { name: "Kerala", country: "Kerala", img: u("photo-1602216056096-3b40cc0c9944") },
-  { name: "Manali", country: "Himachal", img: u("photo-1626621341517-bbf3d9990a23") },
-  { name: "Varanasi", country: "Uttar Pradesh", img: u("photo-1561361513-2d000a50f0dc") },
+// Landing inspiration cards. `city` is what the planner selects or searches; a state card names its city.
+// Only photos checked to show the place itself; Udaipur and Varanasi use a neutral visual (img null).
+export const destinations: { name: string; country: string; city: string; via?: string; img: string | null; alt: string; icon: string }[] = [
+  { name: "Jaipur", country: "Rajasthan", city: "Jaipur", img: u("photo-1477587458883-47145ed94245"), alt: "Hawa Mahal in Jaipur", icon: "fort" },
+  { name: "Goa", country: "Goa", city: "Panaji, Goa", via: "Goa → Panaji", img: u("photo-1512343879784-a960bf40e7f2"), alt: "Palm-lined beach in Goa", icon: "beach_access" },
+  { name: "Udaipur", country: "Rajasthan", city: "Udaipur", img: null, alt: "", icon: "sailing" },
+  { name: "Kerala", country: "Kerala", city: "Kochi, Kerala", via: "Kerala → Kochi", img: u("photo-1602216056096-3b40cc0c9944"), alt: "Houseboat on the Kerala backwaters", icon: "kayaking" },
+  { name: "Manali", country: "Himachal", city: "Manali", img: u("photo-1626621341517-bbf3d9990a23"), alt: "Snowy mountain trail in the Himalayas", icon: "landscape" },
+  { name: "Varanasi", country: "Uttar Pradesh", city: "Varanasi", img: null, alt: "", icon: "temple_hindu" },
 ];
 
 export const costs = {

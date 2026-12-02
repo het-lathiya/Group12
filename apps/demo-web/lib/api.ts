@@ -280,9 +280,10 @@ export function fmtDate(iso: string, opts: Intl.DateTimeFormatOptions = { weekda
 }
 
 const photo = (id: string) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=800&q=70`;
+// Udaipur and Varanasi have no checked photo, so they use the neutral fallback.
 const destPhotos: [RegExp, string][] = [
-  [/jaipur/i, "photo-1477587458883-47145ed94245"], [/goa/i, "photo-1512343879784-a960bf40e7f2"], [/udaipur/i, "photo-1568495248636-6432b97bd949"],
-  [/kerala|kochi|alleppey/i, "photo-1602216056096-3b40cc0c9944"], [/manali|himachal/i, "photo-1626621341517-bbf3d9990a23"], [/varanasi/i, "photo-1561361513-2d000a50f0dc"],
+  [/jaipur/i, "photo-1477587458883-47145ed94245"], [/goa/i, "photo-1512343879784-a960bf40e7f2"],
+  [/kerala|kochi|alleppey/i, "photo-1602216056096-3b40cc0c9944"], [/manali|himachal/i, "photo-1626621341517-bbf3d9990a23"],
   [/mumbai/i, "photo-1529253355930-ddbe423a2ac7"], [/delhi/i, "photo-1587474260584-136574528ed5"],
 ];
 export function destinationPhoto(name: string) {

@@ -15,7 +15,7 @@ function nextPath() {
 }
 
 const slides = [
-  { ...destinations[2], place: "Explore a day-by-day itinerary", meta: "Destination inspiration • Udaipur", tip: "Review source citations and validation findings" },
+  { ...destinations[4], place: "Explore a day-by-day itinerary", meta: "Destination inspiration • Manali", tip: "Review source citations and validation findings" },
   { ...destinations[0], place: "Review your stops in Jaipur", meta: "Destination inspiration • Jaipur", tip: "Move, remove or lock stops in your draft" },
   { ...destinations[3], place: "Start with your trip details", meta: "Destination inspiration • Kerala", tip: "Confirm dates, travellers, interests and budget" },
   { ...destinations[1], place: "Keep an itinerary version", meta: "Destination inspiration • Goa", tip: "Save a version before revising your plan" },
@@ -279,7 +279,7 @@ function AuthForm({ mode }: { mode: "in" | "up" }) {
       {/* right: rotating destination slideshow */}
       <div className="relative hidden overflow-hidden lg:block">
         <AnimatePresence initial={false}>
-          <motion.img key={cur.name} src={cur.img} alt="" initial={{ opacity: 0, scale: 1.12 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }}
+          <motion.img key={cur.name} src={cur.img ?? undefined} alt="" initial={{ opacity: 0, scale: 1.12 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }}
             transition={{ opacity: { duration: 1 }, scale: { duration: 6, ease: "linear" } }} className="absolute inset-0 h-full w-full object-cover" />
         </AnimatePresence>
         <div className="absolute inset-0 bg-gradient-to-t from-slate/80 via-slate/10 to-slate/30" />

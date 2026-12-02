@@ -28,18 +28,29 @@ export function safeUrl(url: string | null | undefined): string | null {
   return url?.startsWith("https://") ? url : null;
 }
 
-export function CitySearch({ onReady, onPickCurated }: { onReady: (live: LiveDestination) => void; onPickCurated: (destinationId: string) => void }) {
-  if (!anyCityOn()) return null;
-  return <CitySearchField onReady={onReady} onPickCurated={onPickCurated} />;
+/** The result to open without a click: the only result, or the only one named like the query ("Kochi, Kerala" → "Kochi"). */
+export function autoPick(results: CityCandidate[], query: string): CityCandidate | null {
+  if (results.length === 1) return results[0];
+  const name = query.split(",")[0].trim().toLowerCase();
+  const same = results.filter((c) => c.name.toLowerCase() === name);
+  return same.length === 1 ? same[0] : null;
 }
 
-function CitySearchField({ onReady, onPickCurated }: { onReady: (live: LiveDestination) => void; onPickCurated: (destinationId: string) => void }) {
-  const [term, setTerm] = useState("");
-  const [submitted, setSubmitted] = useState("");
+type SearchProps = { onReady: (live: LiveDestination) => void; onPickCurated: (destinationId: string) => void; autoQuery?: string };
+
+/** `autoQuery` (a landing card's city) is searched at once and a single clear match is opened. */
+export function CitySearch(props: SearchProps) {
+  if (!anyCityOn()) return null;
+  return <CitySearchField {...props} />;
+}
+
+function CitySearchField({ onReady, onPickCurated, autoQuery = "" }: SearchProps) {
+  const [term, setTerm] = useState(autoQuery);
+  const [submitted, setSubmitted] = useState(autoQuery.trim());
+  const autoPending = useRef(autoQuery.trim() !== "");
   const [chosen, setChosen] = useState<{ ref: string; live: LiveDestination; attempt: number } | null>(null);
   const [resolving, setResolving] = useState(false);
   const [resolveErr, setResolveErr] = useState<string | null>(null);
-  const results = useLoad(submitted ? () => api.searchCities(submitted) : null, [submitted]);
 
   // Debounced search; Enter searches at once.
   useEffect(() => {
@@ -64,6 +75,17 @@ function CitySearchField({ onReady, onPickCurated }: { onReady: (live: LiveDesti
     setChosen(null);
     void resolve(c.osm_ref);
   };
+
+  const results = useLoad(submitted ? async () => {
+    const found = await api.searchCities(submitted);
+    // The first results for autoQuery open a single clear match without a click.
+    if (autoPending.current && submitted === autoQuery.trim()) {
+      autoPending.current = false;
+      const pick = autoPick(found.results, autoQuery);
+      if (pick) choose(pick);
+    }
+    return found;
+  } : null, [submitted]);
 
   const searchNearby = (city: string) => { setTerm(city); setSubmitted(city); setChosen(null); };
   const list = results.data?.results;
