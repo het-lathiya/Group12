@@ -10,6 +10,7 @@ import { Empty, ErrorBox, Skeleton } from "@/components/states";
 import { Icon } from "@/components/ui";
 import { api, destinationPhoto, fmtDate, formatApiError, localIsoDate, money, type Trip } from "@/lib/api";
 import { useLoad, useSession } from "@/lib/session";
+import { displayName } from "@/lib/initials";
 
 const tone: Record<string, string> = { draft: "bg-sky text-body", ready: "bg-mint-wash text-mint", archived: "bg-line text-muted" };
 const filters = ["all", "draft", "ready", "archived"];
@@ -42,7 +43,8 @@ export default function Dashboard() {
   const errorEmpty = Boolean(!loading && error && all.length === 0);
   const hour = new Date().getHours();
   const greet = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
-  const name = profile?.display_name || (user?.user_metadata?.display_name as string | undefined) || user?.email?.split("@")[0] || "traveller";
+  // Google accounts send full_name or name instead of display_name.
+  const name = displayName(profile?.display_name, user?.user_metadata) || user?.email?.split("@")[0] || "traveller";
 
   const remove = async (t: Trip) => {
     if (busyId) return;
