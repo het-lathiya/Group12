@@ -10,7 +10,8 @@ import { useLoad } from "@/lib/session";
 // Any-city mode in demo-web (Amendment A2 §9): city search, import progress, live labels and
 // attribution. Everything here renders nothing while any_city_mode is OFF.
 
-export const LIVE_DATA_HINT = "Live data comes from OpenStreetMap and Wikivoyage. It is not checked by our team: opening hours are unknown, and a price shows only where OpenStreetMap lists an entry fee.";
+/** Shown once a live city is chosen (IMD-233); A2's hint text, shortened. */
+export const LIVE_CHOSEN_NOTE = "Live data from OpenStreetMap and Wikivoyage, not checked by our team; hours and prices may be unknown.";
 export const SEARCH_ATTRIBUTION = "Search by Nominatim · © OpenStreetMap contributors";
 export const CC_BY_SA_URL = "https://creativecommons.org/licenses/by-sa/4.0/";
 const MIN_CHARS = 2;
@@ -36,27 +37,45 @@ export function autoPick(results: CityCandidate[], query: string): CityCandidate
   return same.length === 1 ? same[0] : null;
 }
 
-type SearchProps = { onReady: (live: LiveDestination) => void; onPickCurated: (destinationId: string) => void; autoQuery?: string };
+export type CuratedOption = { id: string; name: string; region: string | null; country_code: string; is_sample: boolean };
 
-/** `autoQuery` (a landing card's city) is searched at once and a single clear match is opened. */
-export function CitySearch(props: SearchProps) {
-  if (!anyCityOn()) return null;
-  return <CitySearchField {...props} />;
-}
+type SearchProps = {
+  /** Curated destinations from the API; names that match the field are listed first. */
+  curated: CuratedOption[];
+  selectedId: string;
+  inputId: string;
+  labelledBy: string;
+  /** Prefill from the landing page (?q=, a chip or a card); it is searched at once. */
+  initialTerm?: string;
+  /** A landing city with no curated match: a single clear live result is opened without a click. */
+  autoQuery?: string;
+  onPickCurated: (destinationId: string) => void;
+  onReady: (live: LiveDestination) => void;
+  /** The traveller typed, so the earlier choice no longer matches the field. */
+  onEdit?: () => void;
+};
 
-function CitySearchField({ onReady, onPickCurated, autoQuery = "" }: SearchProps) {
-  const [term, setTerm] = useState(autoQuery);
-  const [submitted, setSubmitted] = useState(autoQuery.trim());
+const optionCls = "flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-semibold transition hover:bg-canvas focus-visible:bg-canvas focus-visible:outline-2 focus-visible:outline-coral disabled:opacity-50";
+
+/**
+ * The new-trip "Where" field (IMD-233): one search box and one list, curated matches first, then
+ * Nominatim results while any-city mode is ON. A live result starts the A2 import flow.
+ */
+export function DestinationSearch({ curated, selectedId, inputId, labelledBy, initialTerm = "", autoQuery = "", onPickCurated, onReady, onEdit }: SearchProps) {
+  const liveOn = anyCityOn();
+  const [term, setTerm] = useState(initialTerm);
+  const [submitted, setSubmitted] = useState(liveOn && initialTerm.trim().length >= MIN_CHARS ? initialTerm.trim() : "");
   const autoPending = useRef(autoQuery.trim() !== "");
   const [chosen, setChosen] = useState<{ ref: string; live: LiveDestination; attempt: number } | null>(null);
   const [resolving, setResolving] = useState(false);
   const [resolveErr, setResolveErr] = useState<string | null>(null);
 
-  // Debounced search; Enter searches at once.
+  // Debounced live search; Enter searches at once.
   useEffect(() => {
+    if (!liveOn) return;
     const t = setTimeout(() => setSubmitted(term.trim().length >= MIN_CHARS ? term.trim() : ""), DEBOUNCE_MS);
     return () => clearTimeout(t);
-  }, [term]);
+  }, [term, liveOn]);
 
   const resolve = async (ref: string) => {
     setResolving(true); setResolveErr(null);
@@ -70,15 +89,15 @@ function CitySearchField({ onReady, onPickCurated, autoQuery = "" }: SearchProps
     }
   };
 
+  const pickCurated = (id: string, name: string) => { setChosen(null); setResolveErr(null); setTerm(name); onPickCurated(id); };
   const choose = (c: CityCandidate) => {
-    if (c.data_tier === "curated" && c.destination_id) return onPickCurated(c.destination_id);
+    if (c.data_tier === "curated" && c.destination_id) return pickCurated(c.destination_id, c.name);
     setChosen(null);
     void resolve(c.osm_ref);
   };
 
   const results = useLoad(submitted ? async () => {
     const found = await api.searchCities(submitted);
-    // The first results for autoQuery open a single clear match without a click.
     if (autoPending.current && submitted === autoQuery.trim()) {
       autoPending.current = false;
       const pick = autoPick(found.results, autoQuery);
@@ -88,22 +107,48 @@ function CitySearchField({ onReady, onPickCurated, autoQuery = "" }: SearchProps
   } : null, [submitted]);
 
   const searchNearby = (city: string) => { setTerm(city); setSubmitted(city); setChosen(null); };
-  const list = results.data?.results;
-  const tooShort = term.trim().length > 0 && term.trim().length < MIN_CHARS;
+  const needle = term.split(",")[0].trim().toLowerCase();
+  const curatedMatches = needle ? curated.filter((d) => d.name.toLowerCase().includes(needle)) : [];
+  const shown = new Set(curatedMatches.map((d) => d.id));
+  // A curated city found by Nominatim is listed once, in the curated part.
+  const liveList = submitted ? (results.data?.results ?? []).filter((c) => !(c.destination_id && shown.has(c.destination_id))) : [];
+  const tooShort = liveOn && term.trim().length > 0 && term.trim().length < MIN_CHARS && curatedMatches.length === 0;
+  const nothing = needle !== "" && curatedMatches.length === 0 && (!liveOn ? true : !!results.data && liveList.length === 0 && submitted !== "");
 
   return (
-    <div className="space-y-3 rounded-xl border border-line p-4">
-      <label htmlFor="city-search" className="label flex items-center gap-1 text-slate"><Icon name="public" className="!text-[14px] text-coral-deep" />Any city (live data)</label>
+    <div className="space-y-3">
       <div className="relative">
-        <Icon name="travel_explore" className="absolute left-4 top-3.5 text-muted" />
-        <input id="city-search" type="search" value={term} maxLength={100} autoComplete="off" aria-describedby="city-search-hint"
-          onChange={(e) => setTerm(e.target.value)}
-          onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); if (!tooShort && term.trim()) setSubmitted(term.trim()); } }}
-          placeholder="Search any city, town or village" className="input pl-11" />
+        <Icon name="search" className="absolute left-4 top-3.5 text-coral" />
+        <input id={inputId} type="search" value={term} maxLength={100} autoComplete="off" autoFocus aria-labelledby={labelledBy} aria-controls="destination-options"
+          onChange={(e) => { setTerm(e.target.value); setChosen(null); setResolveErr(null); onEdit?.(); }}
+          onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); if (liveOn && term.trim().length >= MIN_CHARS) setSubmitted(term.trim()); } }}
+          placeholder={liveOn ? "Search a city, town or village" : "Search destinations"} className="input pl-11 !text-base" />
         {results.loading && <span aria-hidden className="absolute right-4 top-4 h-4 w-4 animate-spin rounded-full border-2 border-coral/30 border-t-coral" />}
       </div>
-      <p id="city-search-hint" className="text-xs text-body">{LIVE_DATA_HINT}</p>
       {tooShort && <p className="text-xs text-coral-deep" aria-live="polite">Enter at least {MIN_CHARS} characters.</p>}
+      {(curatedMatches.length > 0 || liveList.length > 0) && (
+        <ul id="destination-options" aria-label="Destination suggestions" className="divide-y divide-line overflow-hidden rounded-xl border border-line">
+          {curatedMatches.map((d) => (
+            <li key={d.id}>
+              <button type="button" disabled={resolving} aria-pressed={selectedId === d.id} onClick={() => pickCurated(d.id, d.name)} className={`${optionCls} ${selectedId === d.id ? "bg-coral-wash" : ""}`}>
+                <Icon name={selectedId === d.id ? "check_circle" : "verified"} className="!text-[16px] text-coral-deep" />
+                <span className="min-w-0 flex-1">{[d.name, d.region].filter(Boolean).join(", ")}{d.is_sample ? " · sample" : ""}</span>
+                <span className="chip !py-0.5 !text-[11px]">Curated</span>
+              </button>
+            </li>
+          ))}
+          {liveList.map((c) => (
+            <li key={c.osm_ref}>
+              <button type="button" disabled={resolving} onClick={() => choose(c)} aria-pressed={chosen?.ref === c.osm_ref} className={`${optionCls} ${chosen?.ref === c.osm_ref ? "bg-coral-wash" : ""}`}>
+                <Icon name="location_on" className="!text-[16px] text-coral-deep" />
+                <span className="min-w-0 flex-1">{candidateLabel(c)}</span>
+                <span className="chip !py-0.5 !text-[11px]">{c.data_tier === "curated" ? "Curated" : "Live data"}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {liveList.length > 0 && <p className="text-[11px] text-body">{SEARCH_ATTRIBUTION}</p>}
       {results.loading && <p role="status" className="text-xs text-body">Searching cities…</p>}
       {results.error && (
         <p role="alert" className="flex flex-wrap items-center gap-2 rounded-xl bg-coral-wash p-3 text-sm text-coral-deep">
@@ -111,23 +156,8 @@ function CitySearchField({ onReady, onPickCurated, autoQuery = "" }: SearchProps
           <button type="button" onClick={results.reload} className="btn-soft !py-1 !text-xs">Try again</button>
         </p>
       )}
-      {list && list.length === 0 && <p role="status" className="text-sm text-body">No city, town or village matches “{submitted}”.</p>}
-      {list && list.length > 0 && (
-        <>
-          <ul aria-label="City search results" className="divide-y divide-line overflow-hidden rounded-xl border border-line">
-            {list.map((c) => (
-              <li key={c.osm_ref}>
-                <button type="button" disabled={resolving} onClick={() => choose(c)} aria-pressed={chosen?.ref === c.osm_ref}
-                  className={`flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-semibold transition hover:bg-canvas focus-visible:bg-canvas focus-visible:outline-2 focus-visible:outline-coral disabled:opacity-50 ${chosen?.ref === c.osm_ref ? "bg-coral-wash" : ""}`}>
-                  <Icon name="location_on" className="!text-[16px] text-coral-deep" />{candidateLabel(c)}
-                  {c.data_tier && <span className="ml-auto chip !py-0.5 !text-[11px]">{c.data_tier === "curated" ? "Curated" : "Live data"}</span>}
-                </button>
-              </li>
-            ))}
-          </ul>
-          <p className="text-[11px] text-body">{SEARCH_ATTRIBUTION}</p>
-        </>
-      )}
+      {nothing && <p role="status" className="text-sm text-body">No destination matches “{term.trim()}”.{liveOn ? "" : ` Available: ${curated.map((d) => d.name).join(", ")}.`}</p>}
+      {chosen && <p className="text-xs text-body">{LIVE_CHOSEN_NOTE}</p>}
       {resolving && <p role="status" className="text-sm text-body">Checking this place…</p>}
       {resolveErr && <p role="alert" className="rounded-xl bg-coral-wash p-3 text-sm text-coral-deep">{resolveErr}</p>}
       {chosen && <ImportProgress key={chosen.attempt} live={chosen.live} onReady={onReady} onSearchNearby={searchNearby} onRetry={() => resolve(chosen.ref)} />}

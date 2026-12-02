@@ -5,7 +5,7 @@ import { Suspense, useCallback, useId, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useToast } from "@/components/fx";
 import { ErrorBox, FullPageSpinner, Skeleton } from "@/components/states";
-import { CitySearch } from "@/components/anycity";
+import { DestinationSearch } from "@/components/anycity";
 import { anyCityOn } from "@/lib/flags";
 import { Icon } from "@/components/ui";
 import { addLocalDays, api, destinationPhoto, formatApiError, localIsoDate, money, type LiveDestination, type Preferences, type Trip } from "@/lib/api";
@@ -66,6 +66,7 @@ function NewTrip({ draft }: { draft?: Draft }) {
   const city = params.get("city")?.trim() ?? "";
   const note = params.get("note") ?? "";
   const searchId = useId();
+  const whereId = useId();
   const notesId = useId();
   const startId = useId();
   const endId = useId();
@@ -76,7 +77,8 @@ function NewTrip({ draft }: { draft?: Draft }) {
   const [dir, setDir] = useState(1);
   const [destId, setDestId] = useState(draft?.trip.destination_id ?? "");
   const [liveDest, setLiveDest] = useState<LiveDestination | null>(null);
-  const [search, setSearch] = useState("");
+  // Typing in the Where field drops the earlier choice, including one guessed from the landing page.
+  const [guessOff, setGuessOff] = useState(false);
   const [notes, setNotes] = useState(saved?.notes ?? (note || q));
   const today = localIsoDate();
   const [start, setStart] = useState(() => draft?.trip.start_date ?? addLocalDays(localIsoDate(), 14));
@@ -115,7 +117,7 @@ function NewTrip({ draft }: { draft?: Draft }) {
   // A city with no curated match goes to the any-city search, once the curated list is known.
   const cityQuery = city && dests.data && !guessedDestId ? city : "";
 
-  const effectiveDestId = destId || guessedDestId;
+  const effectiveDestId = destId || (guessOff ? "" : guessedDestId);
   // A completed live city (any-city mode) is a destination too; its currency comes from the API (IMD-128).
   const dest = list.find((d) => d.id === effectiveDestId)
     ?? (liveDest && liveDest.destination_id === effectiveDestId ? { id: liveDest.destination_id, name: liveDest.name, currency: liveDest.currency } : undefined)
@@ -148,7 +150,10 @@ function NewTrip({ draft }: { draft?: Draft }) {
     setStep(n);
   };
   const toggle = (s: string) => setPicked((p) => (p.includes(s) ? p.filter((x) => x !== s) : [...p, s]));
-  const matches = list.filter((d) => (d.name + (d.region ?? "")).toLowerCase().includes(search.toLowerCase()));
+  const onEditWhere = useCallback(() => { setDestId(""); setGuessOff(true); }, []);
+  // The field opens on the chosen or guessed destination, else on the landing city or search text;
+  // it is read only when the field mounts (after the curated list loads, or on returning to this step).
+  const initialTerm = dest?.name ?? (city || q);
 
   const updateCounts = (nextAdults: number, nextChildren: number) => {
     setAdults(nextAdults);
@@ -216,28 +221,14 @@ function NewTrip({ draft }: { draft?: Draft }) {
           <motion.section key={step} custom={dir} initial={{ opacity: 0, x: dir * 60 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: dir * -60 }} transition={{ duration: 0.3 }} className="card p-6" aria-label={stepNames[step]}>
             {step === 0 && (
               <div className="space-y-5">
-                <h2 className="text-xl font-bold">Where do you want to go?</h2>
-                <div className="relative"><Icon name="search" className="absolute left-4 top-3.5 text-coral" />
-                  <input id={searchId} autoFocus value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search destinations" aria-label="Search curated destinations" aria-controls="dest-grid" autoComplete="off" className="input pl-11 !text-base" /></div>
+                <h2 id={whereId} className="text-xl font-bold">Where do you want to go?</h2>
                 {dests.error ? <ErrorBox error={dests.error} onRetry={dests.reload} /> : dests.loading ? (
-                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-28" />)}</div>
+                  <Skeleton className="h-12" />
                 ) : (
-                  <div id="dest-grid" role="group" aria-label="Destination options" className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                    {matches.map((d) => (
-                      <motion.button whileHover={{ y: -4 }} whileTap={{ scale: 0.95 }} key={d.id} type="button" aria-pressed={effectiveDestId === d.id} onClick={() => setDestId(d.id)}
-                        className={`relative overflow-hidden rounded-xl text-left ring-offset-2 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral ${effectiveDestId === d.id ? "ring-2 ring-coral" : ""}`}>
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={destinationPhoto(d.name)} alt="" className="h-28 w-full object-cover" />
-                        <div className="absolute inset-0 bg-gradient-to-t from-slate/85 to-transparent" />
-                        <span className="absolute bottom-2 left-3 text-white"><b className="block text-sm">{d.name}</b><span className="text-[11px] opacity-80">{d.region ?? d.country_code}{d.is_sample ? " • sample" : ""}</span></span>
-                        {effectiveDestId === d.id && <motion.span layoutId="destcheck" className="absolute right-2 top-2 grid h-6 w-6 place-items-center rounded-full bg-coral text-white"><Icon name="check" className="!text-[16px]" /></motion.span>}
-                      </motion.button>
-                    ))}
-                    {matches.length === 0 && <p role="status" className="col-span-full text-sm text-muted">No destination matches “{search}”. Available: {list.map((d) => d.name).join(", ")}.</p>}
-                  </div>
+                  <DestinationSearch key={cityQuery} curated={list} selectedId={effectiveDestId} inputId={searchId} labelledBy={whereId}
+                    initialTerm={initialTerm} autoQuery={cityQuery} onPickCurated={setDestId} onReady={onLiveReady} onEdit={onEditWhere} />
                 )}
-                {cityQuery && !anyCityOn() && <p role="status" className="rounded-xl bg-coral-wash p-3 text-sm text-coral-deep">“{cityQuery}” is not one of our curated destinations, and searching any city is switched off. Choose a destination above.</p>}
-                <CitySearch key={cityQuery} autoQuery={cityQuery} onReady={onLiveReady} onPickCurated={setDestId} />
+                {cityQuery && !anyCityOn() && <p role="status" className="rounded-xl bg-coral-wash p-3 text-sm text-coral-deep">“{cityQuery}” is not one of our curated destinations, and searching any city is switched off. Search for a curated destination instead.</p>}
                 <div>
                   <label htmlFor={notesId} className="block"><span className="label text-muted">Anything the AI should know? (optional)</span></label>
                   <textarea id={notesId} name="notes" value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} maxLength={500} placeholder="e.g. We love old forts and street food, no early mornings" className="input mt-1.5 !h-auto py-3" />
