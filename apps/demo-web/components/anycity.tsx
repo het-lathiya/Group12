@@ -71,20 +71,20 @@ function CitySearchField({ onReady, onPickCurated }: { onReady: (live: LiveDesti
 
   return (
     <div className="space-y-3 rounded-xl border border-line p-4">
-      <label htmlFor="city-search" className="label flex items-center gap-1 text-slate"><Icon name="public" className="!text-[14px] text-coral-deep" />Any city (live data)</label>
+      <label htmlFor="city-search" className="label flex items-center gap-1 text-ink"><Icon name="public" className="!text-[14px] text-moss-deep" />Any city (live data)</label>
       <div className="relative">
         <Icon name="travel_explore" className="absolute left-4 top-3.5 text-muted" />
         <input id="city-search" type="search" value={term} maxLength={100} autoComplete="off" aria-describedby="city-search-hint"
           onChange={(e) => setTerm(e.target.value)}
           onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); if (!tooShort && term.trim()) setSubmitted(term.trim()); } }}
           placeholder="Search any city, town or village" className="input pl-11" />
-        {results.loading && <span aria-hidden className="absolute right-4 top-4 h-4 w-4 animate-spin rounded-full border-2 border-coral/30 border-t-coral" />}
+        {results.loading && <span aria-hidden className="absolute right-4 top-4 h-4 w-4 animate-spin rounded-full border-2 border-moss/30 border-t-moss" />}
       </div>
       <p id="city-search-hint" className="text-xs text-body">{LIVE_DATA_HINT}</p>
-      {tooShort && <p className="text-xs text-coral-deep" aria-live="polite">Enter at least {MIN_CHARS} characters.</p>}
+      {tooShort && <p className="text-xs text-danger" aria-live="polite">Enter at least {MIN_CHARS} characters.</p>}
       {results.loading && <p role="status" className="text-xs text-body">Searching cities…</p>}
       {results.error && (
-        <p role="alert" className="flex flex-wrap items-center gap-2 rounded-xl bg-coral-wash p-3 text-sm text-coral-deep">
+        <p role="alert" className="flex flex-wrap items-center gap-2 rounded-xl bg-danger-wash p-3 text-sm text-danger">
           {formatApiError(results.error)}
           <button type="button" onClick={results.reload} className="btn-soft !py-1 !text-xs">Try again</button>
         </p>
@@ -96,8 +96,8 @@ function CitySearchField({ onReady, onPickCurated }: { onReady: (live: LiveDesti
             {list.map((c) => (
               <li key={c.osm_ref}>
                 <button type="button" disabled={resolving} onClick={() => choose(c)} aria-pressed={chosen?.ref === c.osm_ref}
-                  className={`flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-semibold transition hover:bg-canvas focus-visible:bg-canvas focus-visible:outline-2 focus-visible:outline-coral disabled:opacity-50 ${chosen?.ref === c.osm_ref ? "bg-coral-wash" : ""}`}>
-                  <Icon name="location_on" className="!text-[16px] text-coral-deep" />{candidateLabel(c)}
+                  className={`flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-semibold transition hover:bg-canvas focus-visible:bg-canvas focus-visible:outline-2 focus-visible:outline-moss disabled:opacity-50 ${chosen?.ref === c.osm_ref ? "bg-moss-wash" : ""}`}>
+                  <Icon name="location_on" className="!text-[16px] text-moss-deep" />{candidateLabel(c)}
                   {c.data_tier && <span className="ml-auto chip !py-0.5 !text-[11px]">{c.data_tier === "curated" ? "Curated" : "Live data"}</span>}
                 </button>
               </li>
@@ -107,7 +107,7 @@ function CitySearchField({ onReady, onPickCurated }: { onReady: (live: LiveDesti
         </>
       )}
       {resolving && <p role="status" className="text-sm text-body">Checking this place…</p>}
-      {resolveErr && <p role="alert" className="rounded-xl bg-coral-wash p-3 text-sm text-coral-deep">{resolveErr}</p>}
+      {resolveErr && <p role="alert" className="rounded-xl bg-danger-wash p-3 text-sm text-danger">{resolveErr}</p>}
       {chosen && <ImportProgress key={chosen.attempt} live={chosen.live} onReady={onReady} onSearchNearby={searchNearby} onRetry={() => resolve(chosen.ref)} />}
     </div>
   );
@@ -143,12 +143,12 @@ export function ImportProgress({ live, onReady, onSearchNearby, onRetry }: {
     if (view.phase === "ready" && !reported.current) { reported.current = true; onReady(cur); }
   }, [view.phase, cur, onReady]);
 
-  const tone = pollErr || view.phase === "failed" || view.phase === "insufficient" ? "bg-coral-wash text-coral-deep" : view.phase === "ready" ? "bg-mint-wash text-slate" : "bg-sky text-slate";
+  const tone = pollErr || view.phase === "failed" || view.phase === "insufficient" ? "bg-danger-wash text-danger" : view.phase === "ready" ? "bg-mint-wash text-ink" : "bg-sky text-ink";
   const icon = pollErr || view.phase === "failed" ? "error" : view.phase === "insufficient" ? "info" : view.phase === "ready" ? "check_circle" : null;
   return (
     <div className={`space-y-3 rounded-xl p-4 ${tone}`}>
       <p role="status" aria-live="polite" className="flex items-start gap-2 text-sm font-semibold">
-        {icon ? <Icon name={icon} className="!text-[18px]" /> : <span aria-hidden className="mt-0.5 block h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-coral/30 border-t-coral" />}
+        {icon ? <Icon name={icon} className="!text-[18px]" /> : <span aria-hidden className="mt-0.5 block h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-moss/30 border-t-moss" />}
         <span>{pollErr ?? view.text}</span>
       </p>
       {!pollErr && view.phase === "insufficient" && view.nearby && (
@@ -189,7 +189,7 @@ export function LiveAttribution({ attribution }: { attribution: Attribution[] })
   if (!anyCityOn() || attribution.length === 0) return null;
   return (
     <footer aria-labelledby="data-sources" className="card col-span-full p-4 text-xs text-body">
-      <h2 id="data-sources" className="text-sm font-bold text-slate">Data sources</h2>
+      <h2 id="data-sources" className="text-sm font-bold text-ink">Data sources</h2>
       <ul className="mt-2 space-y-2">
         {attribution.map((a, i) => {
           const url = safeUrl(a.url);
@@ -198,8 +198,8 @@ export function LiveAttribution({ attribution }: { attribution: Attribution[] })
             <li key={`${a.source_name}-${i}`} className="break-words">
               <p>{a.attribution_text ?? `${a.source_name} (${a.licence})`}</p>
               <p className="flex flex-wrap gap-x-4">
-                {url && <a href={url} target="_blank" rel="noopener noreferrer" className="font-semibold text-coral-deep underline">{a.source_name} source<span className="sr-only"> (opens in a new tab)</span></a>}
-                {ccBySa && <a href={CC_BY_SA_URL} target="_blank" rel="noopener noreferrer" className="font-semibold text-coral-deep underline">CC BY-SA 4.0 licence<span className="sr-only"> (opens in a new tab)</span></a>}
+                {url && <a href={url} target="_blank" rel="noopener noreferrer" className="font-semibold text-moss-deep underline">{a.source_name} source<span className="sr-only"> (opens in a new tab)</span></a>}
+                {ccBySa && <a href={CC_BY_SA_URL} target="_blank" rel="noopener noreferrer" className="font-semibold text-moss-deep underline">CC BY-SA 4.0 licence<span className="sr-only"> (opens in a new tab)</span></a>}
               </p>
             </li>
           );
@@ -214,7 +214,7 @@ export function Citations({ sources }: { sources: SourceRef[] }) {
   if (sources.length === 0) return null;
   return (
     <div className="mt-3 rounded-lg bg-canvas p-2 text-[11px] text-body">
-      <p className="font-bold text-slate">Sources</p>
+      <p className="font-bold text-ink">Sources</p>
       <ul>
         {sources.slice(0, 3).map((s, k) => {
           const href = safeUrl(s.url);

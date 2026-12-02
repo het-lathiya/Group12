@@ -15,9 +15,9 @@ function nextPath() {
 }
 
 const slides = [
-  { ...destinations[2], place: "Explore a day-by-day itinerary", meta: "Destination inspiration • Udaipur", tip: "Review source citations and validation findings" },
+  { ...destinations[3], place: "Explore a day-by-day itinerary", meta: "Destination inspiration • Manali", tip: "Review source citations and validation findings" },
   { ...destinations[0], place: "Review your stops in Jaipur", meta: "Destination inspiration • Jaipur", tip: "Move, remove or lock stops in your draft" },
-  { ...destinations[3], place: "Start with your trip details", meta: "Destination inspiration • Kerala", tip: "Confirm dates, travellers, interests and budget" },
+  { ...destinations[2], place: "Start with your trip details", meta: "Destination inspiration • Kerala", tip: "Confirm dates, travellers, interests and budget" },
   { ...destinations[1], place: "Keep an itinerary version", meta: "Destination inspiration • Goa", tip: "Save a version before revising your plan" },
 ];
 
@@ -32,7 +32,7 @@ function strength(p: string) {
   return s;
 }
 const sLabel = ["Too short", "Weak", "Okay", "Good", "Strong"];
-const sColor = ["#e2e8f0", "#ff5a36", "#f59e0b", "#22c55e", "#059669"];
+const sColor = ["#e2e8f0", "#a82318", "#f59e0b", "#22c55e", "#059669"];
 
 /** Input wrapper with a consistent, vertically centered leading icon slot matching `pl-11`. */
 function AuthInputField({ icon, right, children }: { icon: string; right?: React.ReactNode; children: React.ReactNode }) {
@@ -76,7 +76,6 @@ function AuthForm({ mode }: { mode: "in" | "up" }) {
 
   const triggerShake = () => setShaking(true);
 
-  useEffect(() => { const t = setInterval(() => setSlide((x) => (x + 1) % slides.length), 4500); return () => clearInterval(t); }, []);
   useEffect(() => () => { if (navTimer.current) clearTimeout(navTimer.current); }, []);
 
   useEffect(() => {
@@ -156,24 +155,20 @@ function AuthForm({ mode }: { mode: "in" | "up" }) {
 
   return (
     <main className="relative grid min-h-screen overflow-hidden lg:grid-cols-2">
-      {/* animated background blobs */}
-      <motion.div aria-hidden className="pointer-events-none absolute -left-32 -top-32 h-96 w-96 rounded-full bg-coral/20 blur-3xl" animate={{ x: [0, 60, 0], y: [0, 40, 0] }} transition={{ duration: 14, repeat: Infinity }} />
-      <motion.div aria-hidden className="pointer-events-none absolute -bottom-40 left-1/4 h-96 w-96 rounded-full bg-mint/15 blur-3xl" animate={{ x: [0, -50, 0], y: [0, -30, 0] }} transition={{ duration: 16, repeat: Infinity }} />
-
       <div className="relative flex flex-col px-6 py-6 md:px-12">
         <Logo />
         <motion.div key={mode} initial="hidden" animate="show" transition={{ staggerChildren: 0.07, delayChildren: 0.1 }} className="mx-auto w-full max-w-sm pt-10 pb-8 lg:pt-20 lg:pb-12">
           <motion.div variants={item} className="mb-6 inline-flex rounded-full bg-sky p-1 text-xs font-semibold">
             {[["in", "Sign in", "/sign-in"], ["up", "Sign up", "/sign-up"]].map(([m, l, h]) => (
               <Link key={m} href={h + "/"} className={`relative flex min-h-[44px] items-center rounded-full px-4 py-1.5 sm:min-h-0 ${mode === m ? "text-white" : "text-muted"}`}>
-                {mode === m && <motion.span layoutId="authtab" className="absolute inset-0 rounded-full bg-slate" />}
+                {mode === m && <motion.span layoutId="authtab" className="absolute inset-0 rounded-full bg-ink" />}
                 <span className="relative">{l}</span>
               </Link>
             ))}
           </motion.div>
 
           <motion.h1 variants={item} className="text-[32px] font-extrabold leading-10 tracking-tight">
-            {up ? "Create your account" : <>Welcome back <motion.span className="inline-block origin-[70%_70%]" animate={{ rotate: [0, 18, -8, 18, 0] }} transition={{ duration: 1.6, repeat: Infinity, repeatDelay: 2.5 }}>👋</motion.span></>}
+            {up ? "Create your account" : "Welcome back"}
           </motion.h1>
           <motion.p variants={item} className="mt-2 text-sm text-body">{up ? "Save your trips and revisit itinerary versions." : "Sign in to continue planning your trips."}</motion.p>
 
@@ -202,7 +197,7 @@ function AuthForm({ mode }: { mode: "in" | "up" }) {
               <div className="flex items-center justify-between">
                 <label htmlFor="auth-password" className="label text-muted">Password</label>
                 {!up && (
-                  <button type="button" disabled={resetBusy} onClick={sendReset} className="min-h-[44px] px-1 text-xs font-semibold text-coral hover:underline disabled:opacity-50 sm:min-h-0">
+                  <button type="button" disabled={resetBusy} onClick={sendReset} className="min-h-[44px] px-1 text-xs font-semibold text-moss hover:underline disabled:opacity-50 sm:min-h-0">
                     {resetBusy ? "Sending…" : "Forgot?"}
                   </button>
                 )}
@@ -210,7 +205,7 @@ function AuthForm({ mode }: { mode: "in" | "up" }) {
               <AuthInputField
                 icon="lock"
                 right={
-                  <button type="button" onClick={() => setShow((x) => !x)} className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-muted hover:text-slate" aria-label={show ? "Hide password" : "Show password"}>
+                  <button type="button" onClick={() => setShow((x) => !x)} className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-muted hover:text-ink" aria-label={show ? "Hide password" : "Show password"}>
                     <AnimatePresence mode="wait" initial={false}><motion.span key={String(show)} initial={{ rotate: -90, opacity: 0 }} animate={{ rotate: 0, opacity: 1 }} exit={{ rotate: 90, opacity: 0 }} className="block"><Icon name={show ? "visibility_off" : "visibility"} /></motion.span></AnimatePresence>
                   </button>
                 }
@@ -232,17 +227,17 @@ function AuthForm({ mode }: { mode: "in" | "up" }) {
             <AnimatePresence>
               {(err || info) && (
                 <motion.p role={err ? "alert" : "status"} initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }}
-                  className={`flex items-start gap-2 rounded-xl p-3 text-[13px] ${err ? "bg-coral-wash text-coral-deep" : "bg-mint-wash text-mint"}`}>
+                  className={`flex items-start gap-2 rounded-xl p-3 text-[13px] ${err ? "bg-danger-wash text-danger" : "bg-mint-wash text-mint"}`}>
                   <Icon name={err ? "error" : "mark_email_read"} className="!text-[16px]" />{err ?? info}
                 </motion.p>
               )}
             </AnimatePresence>
             <motion.button variants={item} whileHover={{ scale: loading || done ? 1 : 1.02 }} whileTap={{ scale: 0.97 }} disabled={loading || done}
-              className={`btn-primary relative w-full overflow-hidden !py-3 ${done ? "!bg-mint !shadow-none" : ""}`}>
+              className={`btn-primary relative w-full overflow-hidden !py-3 ${done ? "!bg-mint !text-white" : ""}`}>
               <AnimatePresence mode="wait" initial={false}>
                 {loading ? (
                   <motion.span key="l" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} className="flex items-center gap-2">
-                    <motion.span animate={{ rotate: 360 }} transition={{ duration: 0.8, repeat: Infinity, ease: "linear" }} className="block h-4 w-4 rounded-full border-2 border-white/40 border-t-white" />
+                    <motion.span animate={{ rotate: 360 }} transition={{ duration: 0.8, repeat: Infinity, ease: "linear" }} className="block h-4 w-4 rounded-full border-2 border-ink/25 border-t-ink" />
                     {up ? "Creating account…" : "Signing in…"}
                   </motion.span>
                 ) : done ? (
@@ -265,46 +260,29 @@ function AuthForm({ mode }: { mode: "in" | "up" }) {
               ) : magic ? (
                 <motion.span key="m" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex items-center gap-2 text-mint"><Icon name="mark_email_read" />Magic link sent. Check your inbox</motion.span>
               ) : (
-                <motion.span key="n" exit={{ opacity: 0 }} className="flex items-center gap-2"><Icon name="auto_awesome" className="text-coral" />Continue with magic link</motion.span>
+                <motion.span key="n" exit={{ opacity: 0 }} className="flex items-center gap-2"><Icon name="auto_awesome" className="text-moss" />Continue with magic link</motion.span>
               )}
             </AnimatePresence>
           </motion.button>
           <motion.p variants={item} className="mt-8 text-center text-sm text-body">
             {up ? "Already have an account? " : "New to TripBook? "}
-            <Link href={up ? "/sign-in/" : "/sign-up/"} className="font-semibold text-coral-deep hover:underline">{up ? "Sign in" : "Create one"}</Link>
+            <Link href={up ? "/sign-in/" : "/sign-up/"} className="font-semibold text-moss-deep hover:underline">{up ? "Sign in" : "Create one"}</Link>
           </motion.p>
         </motion.div>
       </div>
 
-      {/* right: rotating destination slideshow */}
-      <div className="relative hidden overflow-hidden lg:block">
-        <AnimatePresence initial={false}>
-          <motion.img key={cur.name} src={cur.img} alt="" initial={{ opacity: 0, scale: 1.12 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }}
-            transition={{ opacity: { duration: 1 }, scale: { duration: 6, ease: "linear" } }} className="absolute inset-0 h-full w-full object-cover" />
-        </AnimatePresence>
-        <div className="absolute inset-0 bg-gradient-to-t from-slate/80 via-slate/10 to-slate/30" />
-
-        <motion.div animate={{ y: [0, -10, 0] }} transition={{ duration: 5, repeat: Infinity }} className="glass absolute right-10 top-10 rounded-2xl px-4 py-3 shadow-xl">
-          <p className="flex items-center gap-1 text-[11px] font-bold text-coral"><Icon name="auto_awesome" className="!text-[14px]" />Planning features</p>
-          <AnimatePresence mode="wait"><motion.p key={cur.tip} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} className="text-sm font-bold">{cur.tip}</motion.p></AnimatePresence>
-        </motion.div>
-        <motion.div animate={{ y: [0, 8, 0] }} transition={{ duration: 6, repeat: Infinity }} className="glass absolute left-10 top-36 flex items-center gap-2 rounded-full px-3 py-2 shadow-xl">
-          <Icon name="edit_note" className="text-coral" />
-          <span className="text-xs font-semibold">Generate • edit • review</span>
-        </motion.div>
-
-        <div className="absolute bottom-10 left-10 right-10">
-          <AnimatePresence mode="wait">
-            <motion.div key={cur.place} initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} transition={{ duration: 0.5 }} className="glass rounded-2xl p-5 shadow-2xl">
-              <span className="badge-mint"><Icon name="travel_explore" className="!text-[14px]" />Illustration • {cur.name}</span>
-              <p className="mt-2 text-lg font-bold">{cur.place}</p>
-              <p className="text-sm text-body">{cur.meta}</p>
-            </motion.div>
-          </AnimatePresence>
-          <div className="mt-4 flex justify-center gap-2">
+      {/* right: destination photos the visitor can switch */}
+      <div className="relative m-3 hidden overflow-hidden rounded-3xl bg-ink lg:block">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={cur.img.replace("w=800", "w=1600")} alt="" className="absolute inset-0 h-full w-full object-cover" />
+        <div className="absolute inset-x-6 bottom-6 rounded-2xl bg-white p-6">
+          <p className="text-2xl font-extrabold tracking-tight">{cur.place}</p>
+          <p className="mt-1 text-body">{cur.tip}</p>
+          <p className="mt-3 text-sm text-muted">{cur.meta}</p>
+          <div className="-ml-4 mt-1 flex">
             {slides.map((x, i) => (
-              <button key={x.name} onClick={() => setSlide(i)} aria-label={`Show ${x.name}`} className="h-1.5 overflow-hidden rounded-full bg-white/40 transition-all" style={{ width: i === slide ? 32 : 10 }}>
-                {i === slide && <motion.span key={slide} className="block h-full bg-white" initial={{ width: 0 }} animate={{ width: "100%" }} transition={{ duration: 4.5, ease: "linear" }} />}
+              <button key={x.name} type="button" onClick={() => setSlide(i)} aria-label={`Show ${x.name}`} aria-pressed={i === slide} className="grid h-11 w-11 place-items-center rounded-full">
+                <span className={`h-3 rounded-full ${i === slide ? "w-6 bg-moss" : "w-3 bg-field"}`} />
               </button>
             ))}
           </div>
