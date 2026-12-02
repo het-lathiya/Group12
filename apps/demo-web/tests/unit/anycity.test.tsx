@@ -23,6 +23,14 @@ describe("city selection", () => {
     expect(screen.queryByText(/Search by Nominatim/)).not.toBeInTheDocument();
     search("Nowhere"); expect(screen.getByText(/No destination matches “Nowhere”\. Available: Sampleton\./)).toBeVisible();
   });
+  it("points aria-controls at the suggestion list only while the list exists", async () => {
+    apiMock.searchCities.mockResolvedValue({ results: [candidate] });
+    field();
+    expect(screen.getByRole("searchbox")).not.toHaveAttribute("aria-controls");
+    search();
+    const list = await screen.findByRole("list", { name: "Destination suggestions" });
+    expect(screen.getByRole("searchbox")).toHaveAttribute("aria-controls", list.id);
+  });
   it("has no separate any-city box, heading or hint", () => {
     const { container } = field();
     expect(screen.getAllByRole("searchbox")).toHaveLength(1);
