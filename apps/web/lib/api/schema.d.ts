@@ -1015,6 +1015,8 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /** @description Null when the place has no photo */
+            image?: components["schemas"]["PlaceImage"] | null;
             /** Lat */
             lat: number;
             /** Lon */
@@ -1169,6 +1171,34 @@ export interface components {
             travellers: number;
         };
         /**
+         * PlaceImage
+         * @description IMD-230: a Wikimedia Commons photo; the credit must be shown wherever the photo is.
+         */
+        PlaceImage: {
+            /**
+             * Credit
+             * @description The author (Commons Artist), plain text
+             */
+            credit: string;
+            /**
+             * License
+             * @description Licence short name: CC0, public domain, CC BY or CC BY-SA
+             */
+            license: string;
+            /** License Url */
+            license_url: string | null;
+            /**
+             * Source Url
+             * @description The Wikimedia Commons file page
+             */
+            source_url: string;
+            /**
+             * Url
+             * @description Thumbnail on upload.wikimedia.org, at most 640 px wide
+             */
+            url: string;
+        };
+        /**
          * PlaceOut
          * @description API-17 detail. Missing hours or prices are never filled in (FR-018 AC2).
          */
@@ -1195,6 +1225,8 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /** @description Null when the place has no photo */
+            image?: components["schemas"]["PlaceImage"] | null;
             /** Lat */
             lat: number;
             /** Lon */
@@ -1271,6 +1303,8 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /** @description Null when the place has no photo */
+            image?: components["schemas"]["PlaceImage"] | null;
             /** Lat */
             lat: number;
             /** Lon */

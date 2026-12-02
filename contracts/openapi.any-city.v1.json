@@ -1862,6 +1862,17 @@
             "title": "Id",
             "type": "string"
           },
+          "image": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlaceImage"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null when the place has no photo"
+          },
           "lat": {
             "title": "Lat",
             "type": "number"
@@ -2332,6 +2343,51 @@
         "title": "PerTraveller",
         "type": "object"
       },
+      "PlaceImage": {
+        "description": "IMD-230: a Wikimedia Commons photo; the credit must be shown wherever the photo is.",
+        "properties": {
+          "credit": {
+            "description": "The author (Commons Artist), plain text",
+            "title": "Credit",
+            "type": "string"
+          },
+          "license": {
+            "description": "Licence short name: CC0, public domain, CC BY or CC BY-SA",
+            "title": "License",
+            "type": "string"
+          },
+          "license_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "License Url"
+          },
+          "source_url": {
+            "description": "The Wikimedia Commons file page",
+            "title": "Source Url",
+            "type": "string"
+          },
+          "url": {
+            "description": "Thumbnail on upload.wikimedia.org, at most 640 px wide",
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "credit",
+          "license",
+          "license_url",
+          "source_url"
+        ],
+        "title": "PlaceImage",
+        "type": "object"
+      },
       "PlaceOut": {
         "description": "API-17 detail. Missing hours or prices are never filled in (FR-018 AC2).",
         "properties": {
@@ -2409,6 +2465,17 @@
             "format": "uuid",
             "title": "Id",
             "type": "string"
+          },
+          "image": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlaceImage"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null when the place has no photo"
           },
           "lat": {
             "title": "Lat",
@@ -2653,6 +2720,17 @@
             "format": "uuid",
             "title": "Id",
             "type": "string"
+          },
+          "image": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlaceImage"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null when the place has no photo"
           },
           "lat": {
             "title": "Lat",
