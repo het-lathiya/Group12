@@ -2,11 +2,11 @@
 
 Group 12 · IT314 Software Engineering · Autumn 2026-27
 
-**Group leader: Nidhi Chauhan. Unsigned draft — team confirmation required.**
+**Group leader: Nidhi Chauhan. Draft; final snapshot on 3 Dec after the v1.0.0 tag. Unsigned — team confirmation required.**
 
-**As of 29 Nov 2026; final refresh on 3 Dec 2026. RUN-114B · 0 points until gate closure.**
+**As of 3 Dec 2026 (RUN-140A), before the v1.0.0 tag · 0 points. The previous draft was RUN-114B at `7f43f4c` (29 Nov 2026).**
 
-Snapshot: `origin/main` at `7f43f4c4c7f24eabe4dab89cc11897329793245c`. Captured 2026-11-29T16:20:10.272515+00:00. This report records repository evidence, not assessed marks or self-reported effort.
+Snapshot: `origin/main` at `46b07576cea3c84cc4ccbd711a8d073aeb8754a8`. Captured 2026-12-02T20:49:00.912838+00:00. This report records repository evidence, not assessed marks or self-reported effort.
 
 ## Evidence and accounting method
 
@@ -14,10 +14,10 @@ Snapshot: `origin/main` at `7f43f4c4c7f24eabe4dab89cc11897329793245c`. Captured 
 - Plan: Amendment A1 §10.5 supersedes the older Appendix C totals. Cut extensions remain listed as cut, not delivered; A2/course documentation work has no added points.
 - Merged points: sum the allocations on merged rows of the Sprint 1–7 ledgers, plus the separately recorded IMP-399/IMP-499 gate allocations. This measures merged allocations, **not acceptance credit or grades**. Draft Sprint 8 completion is not awarded points here.
 - The Sprint 1 ledger expressly withholds credit for account/interview/seed-plan outcomes and marks hosted deployment credit provisional. Those distinctions remain open; a merge does not close human/staging acceptance.
-- Commits: exact `git shortlog -sne 7f43f4c`. PR lists below mean PRs containing owned ledger work; the GitHub PR author is often the operator account and does not establish who implemented a part.
-- PR counts: 113 frozen merged PRs from `gh pr list --state merged --limit 1000 --json number,title,author,reviews,url,mergedAt,headRefName`; a paginated read-only GitHub query supplies commit author names/SHAs per PR. The frozen JSON stores every mapping. A PR can contain several members' commits, so member-presence counts overlap. PRs opened is an operator-account statistic, not implementation credit.
+- Commits: exact `git shortlog -sne 46b0757`. PR lists below mean PRs containing owned ledger work; the GitHub PR author is often the operator account and does not establish who implemented a part.
+- PR counts: 142 frozen merged PRs from `gh pr list --state merged --limit 1000 --json number,title,author,reviews,url,mergedAt,headRefName`; a paginated read-only GitHub query supplies commit author names/SHAs per PR. The frozen JSON stores every mapping. A PR can contain several members' commits, so member-presence counts overlap. PRs opened is an operator-account statistic, not implementation credit.
 - Reviews: only submitted reviews in that same merged-PR query count; requests, comments and offline review are not inferred.
-- Course ownership: course owner lines and linked part records through RUN-113, plus the explicitly labelled RUN-114B draft refresh. Current branch commits are excluded from the frozen main shortlog and merged-PR counts.
+- Course ownership: course owner lines and linked part records through RUN-139 (RUN-113, RUN-114B, RUN-122A, RUN-138, RUN-139), plus the RUN-140A items labelled "this branch". Current branch commits are excluded from the frozen main shortlog and merged-PR counts.
 
 Sources: [task register](../spec/TASK_REGISTER.md), [A1 points](../spec/AMENDMENT_A1_AWS_RAG.md#105-points-supersedes-the-totals-of-the-team-contribution-plan-v2-and-imd-56-imd-65), [sprint ledgers](../progress/), [gates](../progress/gates.md), [frozen evidence](15-contribution-evidence.json).
 
@@ -27,19 +27,19 @@ All PR columns below count merged PRs; member-presence counts overlap.
 
 | Member | Planned points | Allocated points | Main commits | PRs with member commits | PRs opened | Review count |
 | --- | --- | --- | --- | --- | --- | --- |
-| Nidhi (group leader) | 40 | 38 | 79 | 41 | 13 | 0 |
-| Kirtan | 41 | 32 | 86 | 34 | 0 | 1 |
-| Manal | 40 | 40 | 39 | 17 | 0 | 0 |
-| Het | 40 | 40 | 63 | 30 | 100 | 0 |
-| Junaid | 41 | 32 | 37 | 24 | 0 | 0 |
-| Malhar | 41 | 39 | 51 | 22 | 0 | 0 |
-| Jeel | 40 | 38 | 46 | 23 | 0 | 0 |
-| Manya | 40 | 37 | 42 | 29 | 0 | 0 |
-| Manasvi | 41 | 38 | 48 | 24 | 0 | 0 |
-| Krrish | 39 | 34 | 57 | 26 | 0 | 0 |
-| Total / unique PRs | 403 | 368 | 548 | 113 unique | 113 | 1 |
+| Nidhi (group leader) | 40 | 38 | 88 | 46 | 16 | 0 |
+| Kirtan | 41 | 32 | 91 | 39 | 0 | 1 |
+| Manal | 40 | 40 | 47 | 21 | 1 | 0 |
+| Het | 40 | 40 | 71 | 38 | 125 | 0 |
+| Junaid | 41 | 32 | 43 | 29 | 0 | 0 |
+| Malhar | 41 | 39 | 56 | 26 | 0 | 0 |
+| Jeel | 40 | 38 | 55 | 31 | 0 | 0 |
+| Manya | 40 | 37 | 51 | 34 | 0 | 0 |
+| Manasvi | 41 | 38 | 68 | 35 | 0 | 0 |
+| Krrish | 39 | 34 | 77 | 38 | 0 | 0 |
+| Total / unique PRs | 403 | 368 | 647 | 142 unique | 142 | 1 |
 
-The query returned 113 merged PRs and 1 submitted review record(s). The recorded approval is Kirtan (`kirtan-S111`) on [PR #2](https://github.com/het-lathiya/Group12/pull/2). Other members have no submitted review in this queried dataset; this does not establish absence of offline review.
+The query returned 142 merged PRs and 1 submitted review record(s). The recorded approval is Kirtan (`kirtan-S111`) on [PR #2](https://github.com/het-lathiya/Group12/pull/2). Other members have no submitted review in this queried dataset; this does not establish absence of offline review.
 
 Sprint 1 credited values (including the ledger's provisional hosted-deployment credit): Nidhi 5; Kirtan 9; Manal 2; Het 3; Junaid 0; Malhar 4; Jeel 4; Manya 2; Manasvi 5; Krrish 4. See the original ledger before interpreting them as accepted points.
 
@@ -47,9 +47,9 @@ Sprint 1 credited values (including the ledger's provisional hosted-deployment c
 
 **Role:** AI Engineer (Provider Layer and Generation Pipeline). Course group leader under RUN-102.
 
-**Plan / merged allocations:** 40 / 38. **Commits on main:** 79 (`Nidhi Chauhan <202401128@dau.ac.in>`).
+**Plan / merged allocations:** 40 / 38. **Commits on main:** 88 (`Nidhi Chauhan <202401128@dau.ac.in>`).
 
-**Merged PR counts:** 41 containing this member's authored commits; 13 opened by this member's account. The frozen mapping is in [15-contribution-evidence.json](15-contribution-evidence.json).
+**Merged PR counts:** 46 containing this member's authored commits; 16 opened by this member's account. The frozen mapping is in [15-contribution-evidence.json](15-contribution-evidence.json).
 
 **Cards and parts owned (task register; ownership does not by itself mean completed):**
 
@@ -77,15 +77,15 @@ Cut assignments (not built): IMP-613, IMP-708, IMP-709.
 
 **Review activity:** 0 submitted review record(s) in the merged-PR query. Requests/offline activity are not counted.
 
-**Course documents / submission work:** 01-requirements.md; 15-contribution.md/PDF and 12-not-implemented.md (RUN-114B draft refresh); RUN-113 demo script/video plan.
+**Course documents / submission work:** 01-requirements.md; 15-contribution.md/PDF and 12-not-implemented.md (RUN-114B draft refresh); RUN-113 demo script/video plan; 01-requirements.md final refresh (RUN-138); demo script (RUN-122A); 15-contribution draft refresh (RUN-140A, this branch).
 
 ## Kirtan — chaudhari kirtan sandipbhai
 
 **Role:** DevOps Engineer and Integration Lead.
 
-**Plan / merged allocations:** 41 / 32. **Commits on main:** 86 (`chaudhari kirtan sandipbhai <chaudharikirtan03@gmail.com>`).
+**Plan / merged allocations:** 41 / 32. **Commits on main:** 91 (`chaudhari kirtan sandipbhai <chaudharikirtan03@gmail.com>`).
 
-**Merged PR counts:** 34 containing this member's authored commits; 0 opened by this member's account. The frozen mapping is in [15-contribution-evidence.json](15-contribution-evidence.json).
+**Merged PR counts:** 39 containing this member's authored commits; 0 opened by this member's account. The frozen mapping is in [15-contribution-evidence.json](15-contribution-evidence.json).
 
 **Cards and parts owned (task register; ownership does not by itself mean completed):**
 
@@ -126,9 +126,9 @@ Cut assignments (not built): IMP-613, IMP-713.
 
 **Role:** Backend Engineer (Core API and Budget).
 
-**Plan / merged allocations:** 40 / 40. **Commits on main:** 39 (`Manal Patel <manalvg2557@gmail.com>`).
+**Plan / merged allocations:** 40 / 40. **Commits on main:** 47 (`Manal Patel <manalvg2557@gmail.com>`).
 
-**Merged PR counts:** 17 containing this member's authored commits; 0 opened by this member's account. The frozen mapping is in [15-contribution-evidence.json](15-contribution-evidence.json).
+**Merged PR counts:** 21 containing this member's authored commits; 1 opened by this member's account. The frozen mapping is in [15-contribution-evidence.json](15-contribution-evidence.json).
 
 **Cards and parts owned (task register; ownership does not by itself mean completed):**
 
@@ -155,15 +155,15 @@ Cut assignments (not built): IMP-708, IMP-710.
 
 **Review activity:** 0 submitted review record(s) in the merged-PR query. Requests/offline activity are not counted.
 
-**Course documents / submission work:** 04-object-design.md; 11-design-diagrams.md (main).
+**Course documents / submission work:** 04-object-design.md; 11-design-diagrams.md (main); 04-object-design.md and 11-design-diagrams.md final refresh (RUN-138).
 
 ## Het — Het Lathiya
 
 **Role:** Backend Engineer (Auth, Generation Jobs and Itinerary Editing).
 
-**Plan / merged allocations:** 40 / 40. **Commits on main:** 63 (`Het Lathiya <lathiyahet3942@gmail.com>`).
+**Plan / merged allocations:** 40 / 40. **Commits on main:** 71 (`Het Lathiya <lathiyahet3942@gmail.com>`).
 
-**Merged PR counts:** 30 containing this member's authored commits; 100 opened by this member's account. The frozen mapping is in [15-contribution-evidence.json](15-contribution-evidence.json).
+**Merged PR counts:** 38 containing this member's authored commits; 125 opened by this member's account. The frozen mapping is in [15-contribution-evidence.json](15-contribution-evidence.json).
 
 **Cards and parts owned (task register; ownership does not by itself mean completed):**
 
@@ -195,15 +195,15 @@ Cut assignments (not built): IMP-612, IMP-709, IMP-711.
 
 **Review activity:** 0 submitted review record(s) in the merged-PR query. Requests/offline activity are not counted.
 
-**Course documents / submission work:** Course index; 03-system-design.md (main).
+**Course documents / submission work:** Course index; 03-system-design.md (main); IMD-228 decision row (RUN-140A, this branch).
 
 ## Junaid — Mohammad Junaid Kureshi
 
 **Role:** Backend and QA Engineer (Routing, Validation and Security Testing).
 
-**Plan / merged allocations:** 41 / 32. **Commits on main:** 37 (`Mohammad Junaid Kureshi <junaid29707@gmail.com>`).
+**Plan / merged allocations:** 41 / 32. **Commits on main:** 43 (`Mohammad Junaid Kureshi <junaid29707@gmail.com>`).
 
-**Merged PR counts:** 24 containing this member's authored commits; 0 opened by this member's account. The frozen mapping is in [15-contribution-evidence.json](15-contribution-evidence.json).
+**Merged PR counts:** 29 containing this member's authored commits; 0 opened by this member's account. The frozen mapping is in [15-contribution-evidence.json](15-contribution-evidence.json).
 
 **Cards and parts owned (task register; ownership does not by itself mean completed):**
 
@@ -235,15 +235,15 @@ Cut assignments (not built): IMP-612, IMP-712.
 
 **Review activity:** 0 submitted review record(s) in the merged-PR query. Requests/offline activity are not counted.
 
-**Course documents / submission work:** 05-unit-testing.md; 06-system-testing.md (main, PR #302).
+**Course documents / submission work:** 05-unit-testing.md; 06-system-testing.md (main, PR #302); 05-unit-testing.md and 06-system-testing.md final refresh (RUN-138); SG-7 result and Sprint 7 index (RUN-140A, this branch).
 
 ## Malhar — Malhar Mer
 
 **Role:** Database Engineer (Migrations, Places Data and Fallback Planner).
 
-**Plan / merged allocations:** 41 / 39. **Commits on main:** 51 (`Malhar Mer <mermalhar32@gmail.com>`).
+**Plan / merged allocations:** 41 / 39. **Commits on main:** 56 (`Malhar Mer <mermalhar32@gmail.com>`).
 
-**Merged PR counts:** 22 containing this member's authored commits; 0 opened by this member's account. The frozen mapping is in [15-contribution-evidence.json](15-contribution-evidence.json).
+**Merged PR counts:** 26 containing this member's authored commits; 0 opened by this member's account. The frozen mapping is in [15-contribution-evidence.json](15-contribution-evidence.json).
 
 **Cards and parts owned (task register; ownership does not by itself mean completed):**
 
@@ -272,15 +272,15 @@ Cut assignments (not built): IMP-710, IMP-713.
 
 **Review activity:** 0 submitted review record(s) in the merged-PR query. Requests/offline activity are not counted.
 
-**Course documents / submission work:** 02-sprints/sprint-1.md through sprint-4.md; provider-chain/live-results course refresh (PR #316).
+**Course documents / submission work:** 02-sprints/sprint-1.md through sprint-4.md; provider-chain/live-results course refresh (PR #316); 03-system-design.md, 04 §6, sprint-8, 12-not-implemented.md and README (RUN-122A); 03, 12 and README final refresh (RUN-138).
 
 ## Jeel — Jeel Fefar
 
 **Role:** Database and Data Engineer (ORM, Places API and Ranking).
 
-**Plan / merged allocations:** 40 / 38. **Commits on main:** 46 (`Jeel Fefar <jeelfefar487@gmail.com>`).
+**Plan / merged allocations:** 40 / 38. **Commits on main:** 55 (`Jeel Fefar <jeelfefar487@gmail.com>`).
 
-**Merged PR counts:** 23 containing this member's authored commits; 0 opened by this member's account. The frozen mapping is in [15-contribution-evidence.json](15-contribution-evidence.json).
+**Merged PR counts:** 31 containing this member's authored commits; 0 opened by this member's account. The frozen mapping is in [15-contribution-evidence.json](15-contribution-evidence.json).
 
 **Cards and parts owned (task register; ownership does not by itself mean completed):**
 
@@ -309,15 +309,15 @@ Cut assignments (not built): IMP-515, IMP-712, IMP-713.
 
 **Review activity:** 0 submitted review record(s) in the merged-PR query. Requests/offline activity are not counted.
 
-**Course documents / submission work:** 02-sprints/sprint-5.md through sprint-8.md; original 12-not-implemented.md; slides S1–S5 (RUN-113); Sprint 7/8 progress/course refresh (RUN-114B draft).
+**Course documents / submission work:** 02-sprints/sprint-5.md through sprint-8.md; original 12-not-implemented.md; slides S1–S5 (RUN-113); Sprint 7/8 progress/course refresh (RUN-114B draft); slides S1–S5 (RUN-122A); Sprint 7/8 final-state diagrams (RUN-138); slide builder and deck (RUN-139); rendered diagram PNGs and deck rebuild (RUN-140A, this branch).
 
 ## Manya — Manya Rana
 
 **Role:** AI/ML Engineer (Prompt Engineering, Validation and Evaluation).
 
-**Plan / merged allocations:** 40 / 37. **Commits on main:** 42 (`Manya Rana <manyarana06@gmail.com>`).
+**Plan / merged allocations:** 40 / 37. **Commits on main:** 51 (`Manya Rana <manyarana06@gmail.com>`).
 
-**Merged PR counts:** 29 containing this member's authored commits; 0 opened by this member's account. The frozen mapping is in [15-contribution-evidence.json](15-contribution-evidence.json).
+**Merged PR counts:** 34 containing this member's authored commits; 0 opened by this member's account. The frozen mapping is in [15-contribution-evidence.json](15-contribution-evidence.json).
 
 **Cards and parts owned (task register; ownership does not by itself mean completed):**
 
@@ -344,15 +344,15 @@ Cut assignments (not built): IMP-613, IMP-708, IMP-709.
 
 **Review activity:** 0 submitted review record(s) in the merged-PR query. Requests/offline activity are not counted.
 
-**Course documents / submission work:** 08-mutation-testing.md (main, PR #302); slides S6–S10 (RUN-113).
+**Course documents / submission work:** 08-mutation-testing.md (main, PR #302); slides S6–S10 (RUN-113); slides S6–S10 (RUN-122A); 08-mutation-testing.md final re-run (RUN-138); slide content (RUN-139); S7 numbers (RUN-140A, this branch).
 
 ## Manasvi — Manasvi Rathore
 
 **Role:** Frontend Engineer (Web App Lead).
 
-**Plan / merged allocations:** 41 / 38. **Commits on main:** 48 (`Manasvi Rathore <202301108@dau.ac.in>`).
+**Plan / merged allocations:** 41 / 38. **Commits on main:** 68 (`Manasvi Rathore <202301108@dau.ac.in>`).
 
-**Merged PR counts:** 24 containing this member's authored commits; 0 opened by this member's account. The frozen mapping is in [15-contribution-evidence.json](15-contribution-evidence.json).
+**Merged PR counts:** 35 containing this member's authored commits; 0 opened by this member's account. The frozen mapping is in [15-contribution-evidence.json](15-contribution-evidence.json).
 
 **Cards and parts owned (task register; ownership does not by itself mean completed):**
 
@@ -381,15 +381,15 @@ Cut assignments (not built): IMP-612, IMP-708, IMP-711.
 
 **Review activity:** 0 submitted review record(s) in the merged-PR query. Requests/offline activity are not counted.
 
-**Course documents / submission work:** 13-ui-ux.md (main).
+**Course documents / submission work:** 13-ui-ux.md (main); 13-ui-ux.md §6 TripBook (RUN-138).
 
 ## Krrish — Krrish Kamani
 
 **Role:** Frontend and QA Engineer (Accessibility and End-to-End Testing).
 
-**Plan / merged allocations:** 39 / 34. **Commits on main:** 57 (`Krrish Kamani <krrishkamani51@gmail.com>`).
+**Plan / merged allocations:** 39 / 34. **Commits on main:** 77 (`Krrish Kamani <krrishkamani51@gmail.com>`).
 
-**Merged PR counts:** 26 containing this member's authored commits; 0 opened by this member's account. The frozen mapping is in [15-contribution-evidence.json](15-contribution-evidence.json).
+**Merged PR counts:** 38 containing this member's authored commits; 0 opened by this member's account. The frozen mapping is in [15-contribution-evidence.json](15-contribution-evidence.json).
 
 **Cards and parts owned (task register; ownership does not by itself mean completed):**
 
@@ -422,11 +422,11 @@ Cut assignments (not built): IMP-515, IMP-710, IMP-712.
 
 **Review activity:** 0 submitted review record(s) in the merged-PR query. Requests/offline activity are not counted.
 
-**Course documents / submission work:** 07-gui-testing.md; 09-non-functional-testing.md (main, PR #302).
+**Course documents / submission work:** 07-gui-testing.md; 09-non-functional-testing.md (main, PR #302); 07-gui-testing.md and 09-non-functional-testing.md final-state sections (RUN-138).
 
 ## Proposed marks distribution
 
-**[team to fill]**
+**To be confirmed by the team.**
 
 The team must agree this line. Commit counts, merged allocations and draft documentation do not automatically assign marks. No signatures have been supplied.
 
@@ -448,4 +448,6 @@ The team must agree this line. Commit counts, merged allocations and draft docum
 
 ## Rebuild and print
 
-The existing `scripts/build_contribution.py` collector/writer generated the source draft with `--refresh --ref 7f43f4c --prs <frozen merged-PR JSON>`. RUN-114B then added the frozen per-member PR counts, current course ownership, date line and `[team to fill]` marks/signature placeholders. See the [refresh record](../progress/parts/RUN-114B-course-contribution.md) before rebuilding; retain those documented presentation adjustments. Final review, marks and signatures are pending staging window. The PDF remains unsigned.
+The existing `scripts/build_contribution.py` collector/writer generated the source draft with `--refresh --ref 7f43f4c --prs <frozen merged-PR JSON>`. RUN-114B then added the frozen per-member PR counts, current course ownership, date line and `[team to fill]` marks/signature placeholders. See the [refresh record](../progress/parts/RUN-114B-course-contribution.md) before rebuilding; retain those documented presentation adjustments.
+
+RUN-140A (3 Dec 2026) re-ran the collector's `collect()` at `46b0757` with a fresh merged-PR query (142 PRs) and a paginated per-PR commit-author query, without overwriting this file through the writer. It then updated the snapshot, shortlog, PR counts, course ownership and date lines in place; the merged ledger allocations were unchanged (368). See the [RUN-140A record](../progress/parts/RUN-140A-final-records.md). The marks line reads "to be confirmed by the team". This is a draft: the final snapshot is taken on 3 Dec after the v1.0.0 tag. The PDF remains unsigned.
