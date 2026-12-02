@@ -31,6 +31,36 @@ function strength(p: string) {
   if (/[^A-Za-z0-9]/.test(p)) s++;
   return s;
 }
+/** Supabase answers a disabled or unknown provider with "Unsupported provider: provider is not enabled". */
+export const GOOGLE_UNAVAILABLE = "Google sign-in is not available right now. Use email and password.";
+function googleError(message: string) {
+  return /provider is not enabled|unsupported provider/i.test(message) ? GOOGLE_UNAVAILABLE : "Couldn't start Google sign-in. Try again, or use email and password.";
+}
+
+/** Supabase's public auth settings list the enabled providers; a failed check does not block the redirect. */
+async function googleEnabled(): Promise<boolean> {
+  try {
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL!.trim().replace(/\/+$/, "");
+    const res = await fetch(`${url}/auth/v1/settings`, { headers: { apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!.trim() } });
+    if (!res.ok) return true;
+    const body = (await res.json()) as { external?: Record<string, boolean> };
+    return body.external?.google !== false;
+  } catch {
+    return true;
+  }
+}
+
+function GoogleG() {
+  return (
+    <svg aria-hidden="true" focusable="false" viewBox="0 0 48 48" className="h-[18px] w-[18px] shrink-0">
+      <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
+      <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
+      <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
+      <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
+    </svg>
+  );
+}
+
 const sLabel = ["Too short", "Weak", "Okay", "Good", "Strong"];
 const sColor = ["#e2e8f0", "#ff5a36", "#f59e0b", "#22c55e", "#059669"];
 
@@ -63,8 +93,7 @@ function AuthForm({ mode }: { mode: "in" | "up" }) {
   const [loading, setLoading] = useState(false);
   const [done, setDone] = useState(false);
   const [shaking, setShaking] = useState(false);
-  const [magic, setMagic] = useState(false);
-  const [magicBusy, setMagicBusy] = useState(false);
+  const [googleBusy, setGoogleBusy] = useState(false);
   const [resetBusy, setResetBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
@@ -116,21 +145,17 @@ function AuthForm({ mode }: { mode: "in" | "up" }) {
     }
   };
 
-  const sendMagic = async () => {
+  /** On success the browser leaves for Google, so the button stays busy; the return page picks up the session. */
+  const signInWithGoogle = async () => {
     setErr(null); setInfo(null);
-    const trimmedEmail = email.trim();
-    if (!emailOk) { triggerShake(); setErr("Enter your email first."); return; }
-    setMagicBusy(true);
+    setGoogleBusy(true);
     try {
-      const { error } = await supabase().auth.signInWithOtp({
-        email: trimmedEmail,
-        options: { emailRedirectTo: `${window.location.origin}/dashboard/`, shouldCreateUser: up },
-      });
-      if (error) setErr(error.message); else setMagic(true);
+      if (!(await googleEnabled())) { setErr(GOOGLE_UNAVAILABLE); setGoogleBusy(false); return; }
+      const { error } = await supabase().auth.signInWithOAuth({ provider: "google", options: { redirectTo: `${window.location.origin}${nextPath()}` } });
+      if (error) { setErr(googleError(error.message)); setGoogleBusy(false); }
     } catch (e2) {
-      setErr(e2 instanceof Error ? e2.message : "Couldn't send magic link.");
-    } finally {
-      setMagicBusy(false);
+      setErr(googleError(e2 instanceof Error ? e2.message : ""));
+      setGoogleBusy(false);
     }
   };
 
@@ -195,7 +220,7 @@ function AuthForm({ mode }: { mode: "in" | "up" }) {
                   )}</AnimatePresence>
                 }
               >
-                <input name="email" type="email" autoComplete="email" value={email} onChange={(e) => { setEmail(e.target.value); if (magic) setMagic(false); }} className="input pl-11 pr-10" placeholder="you@example.com" />
+                <input name="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className="input pl-11 pr-10" placeholder="you@example.com" />
               </AuthInputField>
             </motion.label>
             <motion.div variants={item} className="block">
@@ -237,7 +262,7 @@ function AuthForm({ mode }: { mode: "in" | "up" }) {
                 </motion.p>
               )}
             </AnimatePresence>
-            <motion.button variants={item} whileHover={{ scale: loading || done ? 1 : 1.02 }} whileTap={{ scale: 0.97 }} disabled={loading || done}
+            <motion.button variants={item} whileHover={{ scale: loading || done ? 1 : 1.02 }} whileTap={{ scale: 0.97 }} disabled={loading || done || googleBusy}
               className={`btn-primary relative w-full overflow-hidden !py-3 ${done ? "!bg-mint !shadow-none" : ""}`}>
               <AnimatePresence mode="wait" initial={false}>
                 {loading ? (
@@ -257,17 +282,13 @@ function AuthForm({ mode }: { mode: "in" | "up" }) {
           </motion.form>
 
           <motion.div variants={item} className="my-6 flex items-center gap-3 text-xs text-muted"><span className="h-px flex-1 bg-line" />or<span className="h-px flex-1 bg-line" /></motion.div>
-          <motion.button type="button" variants={item} whileHover={{ y: magicBusy ? 0 : -2 }} whileTap={{ scale: 0.98 }} disabled={magicBusy || loading || done} onClick={sendMagic}
-            className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-line bg-white py-3 text-sm font-semibold hover:bg-canvas disabled:opacity-60">
-            <AnimatePresence mode="wait" initial={false}>
-              {magicBusy ? (
-                <motion.span key="b" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex items-center gap-2 text-muted">Sending magic link…</motion.span>
-              ) : magic ? (
-                <motion.span key="m" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex items-center gap-2 text-mint"><Icon name="mark_email_read" />Magic link sent. Check your inbox</motion.span>
-              ) : (
-                <motion.span key="n" exit={{ opacity: 0 }} className="flex items-center gap-2"><Icon name="auto_awesome" className="text-coral" />Continue with magic link</motion.span>
-              )}
-            </AnimatePresence>
+          <motion.button type="button" variants={item} whileHover={{ y: googleBusy ? 0 : -2 }} whileTap={{ scale: 0.98 }} disabled={googleBusy || loading || done} onClick={signInWithGoogle}
+            className="flex min-h-[44px] w-full items-center justify-center gap-3 rounded-xl border border-[#747775] bg-white px-4 py-3 text-sm font-semibold text-[#1f1f1f] hover:bg-[#f8f9fa] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral focus-visible:ring-offset-2 disabled:opacity-60">
+            {googleBusy ? (
+              <span className="flex items-center gap-2"><span aria-hidden="true" className="block h-4 w-4 animate-spin rounded-full border-2 border-[#747775]/30 border-t-[#4285F4]" />Redirecting to Google…</span>
+            ) : (
+              <span className="flex items-center gap-3"><GoogleG />Continue with Google</span>
+            )}
           </motion.button>
           <motion.p variants={item} className="mt-8 text-center text-sm text-body">
             {up ? "Already have an account? " : "New to TripBook? "}
