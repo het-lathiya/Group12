@@ -2,6 +2,101 @@
 
 RUN-099 · IMD-221 · owner: Junaid. Evidence baseline: `77e52ba`; coverage baseline:
 `b3248cf` (the same application source, with the optional coverage workflow).
+**Final refresh: RUN-138, 2 December 2026, re-measured at `7b3658d`** (first section below).
+
+## Final measurement (RUN-138, 2 December 2026, `7b3658d`)
+
+Re-measured in RUN-138 on the operator's machine (macOS, Python 3.12, Node 22.23.4) at commit `7b3658d`, on 2 December 2026. The commands are the repository's own ones: the API commands mirror `.github/workflows/course-reports.yml`, and demo-web uses its `vitest.config.mts` coverage settings. The database was a throwaway `pgvector/pgvector:pg16` container with the test auth stub, migrated to `0010`. No threshold, exclusion or test was changed.
+
+```sh
+# API: four pytest processes appended into one coverage data file
+cd apps/api
+for suite in api authz unit contract; do
+  .venv/bin/pytest "tests/$suite" -m "not live" --cov=app --cov-branch --cov-append --cov-report=json:<out>/coverage.json
+done
+# Final frontend
+cd apps/demo-web && NO_COLOR=1 npx vitest run --coverage
+```
+
+Exact result lines:
+
+```text
+711 passed, 1 warning in 440.99s (0:07:20)
+91 passed, 14 skipped, 1 warning in 54.19s
+2151 passed, 2 deselected, 1 warning in 31.57s
+126 passed, 2 deselected, 1 warning in 26.89s
+API_TOTAL lines=10189/10886 (93.60%); branches=1873/2230 (83.99%)
+ Test Files  14 passed (14)
+      Tests  235 passed (235)
+Statements   : 71.52% ( 1502/2100 )
+Branches     : 70.39% ( 1479/2101 )
+Functions    : 73.11% ( 503/688 )
+Lines        : 75.6% ( 1181/1562 )
+```
+
+The API line is computed from `coverage.json` totals (`covered_lines/num_statements`, `covered_branches/num_branches`), as in the baseline below. The 14 authorization skips are cut extensions. The 2 deselected cases are `live` provider tests.
+
+| Scope | Lines covered/total (%) | Branches covered/total (%) |
+| --- | --- | --- |
+| **API total** (`apps/api/app`) | 10189/10886 (93.60%) | 1873/2230 (83.99%) |
+| app/ai | 1140/1163 (98.02%) | 319/336 (94.94%) |
+| app/generation | 1325/1379 (96.08%) | 230/278 (82.73%) |
+| app/itinerary | 970/1115 (87.00%) | 147/226 (65.04%) |
+| app/livedata | 1194/1224 (97.55%) | 300/322 (93.17%) |
+| app/places | 1504/1685 (89.26%) | 263/344 (76.45%) |
+| app/rag | 806/841 (95.84%) | 185/198 (93.43%) |
+| app/routing | 181/181 (100.00%) | 18/18 (100.00%) |
+| app/trips | 534/590 (90.51%) | 58/98 (59.18%) |
+| app/validation | 419/427 (98.13%) | 117/124 (94.35%) |
+| other API packages (`app`, auth, budget, core, db, evaluation, schemas) | 2116/2281 (92.77%) | 236/286 (82.52%) |
+| **Final frontend total** (`apps/demo-web` app, components, lib) | 1181/1562 (75.60%) | 1479/2101 (70.39%) |
+| `app/` | 569/913 (62.32%) | 878/1410 (62.27%) |
+| `components/` | 388/423 (91.73%) | 408/478 (85.36%) |
+| `lib/` | 224/226 (99.12%) | 193/213 (90.61%) |
+
+**Against the 100% course target.** Neither app reaches 100%.
+
+API gap: 697 lines and 357 branches are not executed. The largest gaps are:
+
+| File | Lines not executed | Why |
+| --- | --- | --- |
+| `app/evaluation/run.py` | 72 | Command-line harness paths |
+| `app/itinerary/edits.py` | 67 | Error branches |
+| `app/trips/service.py` | 50 | Error branches |
+| `app/places/live_service.py` | 44 | Error branches |
+| `app/itinerary/service.py` | 40 | Error branches |
+| `app/places/import_pipeline.py` | 37 | Seed command paths |
+| `app/places/photos.py` | 36 | The backfill command-line `main` of IMD-230, which no test runs |
+| `app/itinerary/versions.py` | 34 | Error branches |
+| `app/generation/service.py` | 26 | Error branches |
+| `app/db/reset.py` | 22 | Local reset command |
+
+Frontend gap: 381 lines and 622 branches.
+
+- Three pages have no unit test at all: `profile/page.tsx`, `generate/page.tsx` and `versions/page.tsx` (0 of 75, 91 and 40 lines). They are reached only by the Playwright journeys, which do not count towards these numbers.
+- `explore/page.tsx` is at 57.89% lines.
+- Route layouts and wrappers are not executed.
+
+Why the gap remains: at `7b3658d` no unit test file renders these pages or calls these command-line paths. The tests added last cover the Must gaps (`76205e4`) and the photos (`ecfecca`, `f906679`). Error branches need a failing database or provider at the exact step, and the suites do not yet build those cases. No record in the repository plans the remaining tests. 100% is a course target, not a recorded result.
+
+Compared with the earlier measurements:
+
+- API lines are 93.60%, against 93.71% at `b3248cf`. The covered count grew from 9212 to 10189, but the total grew faster: live data, photos and the provider chain added code.
+- demo-web lines rose from 65.33% (RUN-124, `d8673d4`) to 75.60%, and branches from 57.10% to 70.39%.
+- The `apps/web` numbers below are kept as the **reference app** measurement; they are not re-measured here.
+
+CI at `7b3658d` ran the same suites without coverage, with these lines:
+
+- unit: `2153 passed, 1 warning in 23.90s`
+- contract: `126 passed, 2 deselected, 1 warning in 21.53s`
+- api: `711 passed, 1 warning in 470.32s (0:07:50)`
+- authz: `91 passed, 14 skipped, 1 warning in 56.17s`
+- demo-web: `Test Files  14 passed (14)`, `Tests  235 passed (235)`
+- reference web: `Tests  376 passed (376)`
+
+The runs are [CI 46884091602](https://github.com/het-lathiya/Group12/actions/runs/46884091602), jobs `unit`, `api` and `demo-web`. CI's unit count includes 2 provider cases that the coverage command deselects with `-m "not live"`.
+
+The sections below are the earlier measurements. They stay as history, labelled with their own commits.
 
 The test boundaries follow [implementation specification §4.3 and §13](../spec/IMPLEMENTATION_SPEC.md)
 and the [TC traceability matrix](../spec/TRACEABILITY_MATRIX.md). A test file's presence establishes
@@ -264,5 +359,5 @@ The specification's proposed thresholds remain unchanged (NFR-030, TC-334). More
 would still leave semantic gaps: arithmetic boundaries, equivalent mutants, concurrent behavior,
 real provider failures and deployment configuration require their own evidence.
 
-Local `make check` and E2E: **not run — operator fast mode; CI covers**.
-Deployment smoke and live variants: **not run — pending staging window 1 Dec**.
+Local `make check` and E2E: **not run — operator fast mode; CI covers** (RUN-099 and RUN-138).
+Deployment smoke and live variants: **not verified in repo** (no deployed smoke result is recorded at `7b3658d`).

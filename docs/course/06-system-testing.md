@@ -1,9 +1,66 @@
 # System testing
 
-RUN-099 · IMD-221 · owner: Junaid. Cases follow the [traceability matrix](../spec/TRACEABILITY_MATRIX.md),
+RUN-099 · IMD-221 · owner: Junaid; final refresh RUN-138 (2 December 2026, `7b3658d`). Cases follow the [traceability matrix](../spec/TRACEABILITY_MATRIX.md),
 [specification §13](../spec/IMPLEMENTATION_SPEC.md) and [acceptance record](../acceptance/rc1.md).
 The application is exercised through its HTTP and browser interfaces. Inputs are partitioned by
 observable behavior; expected responses do not depend on inspecting an internal implementation.
+
+## Final state (RUN-138, 2 December 2026, `main` at `7b3658d`)
+
+### Latest CI on the final commit
+
+[CI 46884091602](https://github.com/het-lathiya/Group12/actions/runs/46884091602) and [E2E 46884091633](https://github.com/het-lathiya/Group12/actions/runs/46884091633) ran on `7b3658d`. Both concluded `success`; the staging job was skipped. Result lines were read from the job logs in RUN-138:
+
+| Job | Result line |
+| --- | --- |
+| `unit`: `make test-unit` | `2153 passed, 1 warning in 23.90s` |
+| `unit`: `make test-contract` | `126 passed, 2 deselected, 1 warning in 21.53s` |
+| `unit`: `make test-web` (reference `apps/web`) | `Test Files  51 passed (51)`; `Tests  376 passed (376)` |
+| `api`: `make test-api` | `711 passed, 1 warning in 470.32s (0:07:50)` |
+| `api`: `make test-authz` | `91 passed, 14 skipped, 1 warning in 56.17s` |
+| CI `demo-web`: unit tests of the final frontend | `Test Files  14 passed (14)`; `Tests  235 passed (235)` |
+| E2E `demo-web`: final frontend smoke and any-city with axe | `6 passed (32.2s)` |
+| E2E `e2e`: reference `apps/web` journeys | journey `4 passed (41.7s)`; map `8 passed (22.0s)`; itinerary-edit `8 passed (51.8s)`; auth to keyboard group `12 passed (25.2s)`, `9 skipped` (cut extensions); floor journey `1 passed (14.9s)`; provider failure, timeout and quota `1 passed (7.0s)` and `1 passed (7.7s)`, `1 skipped` each |
+| E2E `live`: any-city journey with FAKE live data | `4 passed (19.5s)` |
+
+### Live system test on real keys (RUN-129, RUN-132)
+
+[live-final-2026-12-01.md](../test-reports/live-final-2026-12-01.md) is the latest system test with real providers: Gemini, Groq, ORS, Nominatim, Overpass and MediaWiki.
+
+- RUN-129 ran on 1 December 2026 at `accebf3`. It used the API with GEMINI, prompt v5 and LIVE data, and `apps/demo-web` as a production build.
+- RUN-132 re-checked the fixes at `c9131cc`.
+- The setup was local, on one workstation. These are system tests, not staging acceptance.
+
+| Area | Black-box input | Observed result | Run |
+| --- | --- | --- | --- |
+| Auth | Wrong password | 400 `invalid_credentials`; the UI shows "Invalid login credentials" | RUN-129 A |
+| Auth | Protected API call with no token | 401 `UNAUTHENTICATED`; signed-out `/dashboard/` redirects to `/sign-in/` | RUN-129 A |
+| Generation | Generate before the AI notice is acknowledged | 422 `ai_notice` | RUN-129 A |
+| Trip | Sampleton (GBP) budget sent in INR | 422 "Budget currency must be GBP" | RUN-129 B |
+| Edit | Move a locked item | 422 `INVALID_EDIT` "This item is locked; unlock it first." | RUN-129 B |
+| Edit | Stale `plan_revision` | 409 `STALE_PLAN` | RUN-129 B |
+| Generation | Two generation requests back to back | One generation id (200 and 202) | RUN-129 B |
+| Any-city | Town with enough places (Pushkar) | `completed` in 71 s, 87 usable places, 118/118 chunks embedded | RUN-129 C1 |
+| Any-city | Town with too few places (Mandawa) | `insufficient_data` with 16 places, nearby city Sikar | RUN-129 C2 |
+| Any-city | Resolve an existing city again | 200 with the stored status, never 500 | RUN-129 C4 |
+| AI chain | Rule-based mode, 2 and 3 days | Every day filled: `[(1,3),(2,2)]` and `[(1,3),(2,2),(3,2)]` | RUN-132 D-F2 |
+| AI chain | Gemini blocked, Groq configured | Groq `schema_violation`, repair failed, labelled rule-based plan | RUN-132 D-F1 row |
+| Limits | 70 requests to `GET /places` | 57 × 200, then 13 × 429 `RATE_LIMITED` with `Retry-After: 38` | RUN-129 F |
+| Authz | User B reads or changes user A's trip, itinerary, item or costs | 404 on every request | RUN-129 F |
+| Injection | "Ignore all previous instructions…" in trip notes | Valid plan; the zero UUID and "INJECTED" absent | RUN-129 F |
+
+Not run in those runs:
+
+- An international city (quota guard, C3).
+- Try again after an external import failure (C4).
+- The Gemini fallback model (not configured).
+- An OSM fee-tag price on a live city.
+
+### Acceptance (ACC) at `7b3658d`
+
+[acceptance/rc1.md](../acceptance/rc1.md) and [acceptance/any-city.md](../acceptance/any-city.md) record no new staging result after 29 November 2026. ACC-01 to ACC-23, TC-491 and staging smoke are therefore **not verified in repo**. The Given/When/Then table below still lists the latest CI evidence of each scenario. Where a CI run on `7b3658d` covers it, the newer line in the table above applies.
+
+The sections below are the RUN-099 and RUN-110A records, kept as history.
 
 ## Black-box equivalence classes and boundaries
 
