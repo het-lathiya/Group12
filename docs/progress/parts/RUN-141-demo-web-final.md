@@ -144,7 +144,7 @@ From `apps/demo-web` unless shown.
 | `npm ci` | `found 0 vulnerabilities` |
 | `npm run lint` | exit 0 |
 | `npx tsc --noEmit` | exit 0 |
-| `NO_COLOR=1 npx vitest run --coverage` | `Test Files  16 passed (16)`; `Tests  263 passed (263)`; `Lines        : 79.56% ( 1289/1620 )` (floor 75.6%); `Branches     : 73.54% ( 1590/2162 )` |
+| `NO_COLOR=1 npx vitest run --coverage` (after the aria-controls fix) | `Test Files  16 passed (16)`; `Tests  264 passed (264)`; `Lines        : 79.58% ( 1290/1621 )` (floor 75.6%) |
 | `npm run build` | `✓ Compiled successfully in 2.5s`; exit 0 |
 | `make demo-web-check` (repository root) | exit 0; `found 0 vulnerabilities`; `Tests  263 passed (263)`; `✓ Compiled successfully in 694ms` |
 | `npx playwright test e2e/smoke.spec.ts -g "Google\|landing preview\|landing and sign-up"` (`next dev` with the local Supabase auth URL and anon key) | `3 passed (17.5s)` |
@@ -181,6 +181,12 @@ Scratch checks: two Playwright scripts in the operator's scratch folder, not com
 | Line coverage not below 75.6% | verified | 79.56% |
 | axe: no new violations on touched pages | verified locally | the scratch axe comparison, before = after |
 | No backend, contract, migration, env-var or secret change | verified | `git diff --stat origin/main..HEAD` touches only the files listed above |
+
+## CI on the pull request (first push)
+
+E2E run 46940904043, job demo-web: `1 failed` and `7 passed (41.4s)`. The failing test was "landing Jaipur card → sign in → new trip searches Jaipur", with `critical aria-valid-attr-value`. The Where input always had `aria-controls="destination-options"`, but that list exists only while suggestions show. My local axe pass had suggestions visible, so it missed this.
+
+Fix: `aria-controls` is set only while the list exists (Manasvi, `components/anycity.tsx`). Krrish added a unit test, "points aria-controls at the suggestion list only while the list exists". A local axe re-check with the mocked API now passes on the empty Where step and with suggestions shown. All other CI and E2E jobs of that run passed: any-city, api, attribution, audit, demo-web (CI), e2e, guards, lint-types, live and unit.
 
 ## Blockers and open issues
 
