@@ -317,3 +317,28 @@ No new `NEXT_PUBLIC_*` name is added. The names and defaults are in `.env.exampl
 **Rollback.** Remove `!any_city_mode` from `STAGING_FEATURES_DISABLED` and deploy. The routes answer 404, the city search disappears, curated trips are unchanged, and no data is deleted. `LIVE_DATA_PROVIDER` can stay `LIVE`: it has no effect with the switch OFF.
 
 **Production.** The same names apply to the production service: `infra/aws/services/api.production.json.tmpl` and `web.production.json.tmpl` (IMP-801). Kirtan creates the production services; `infra/aws/06_services.sh` creates the staging ones only.
+
+## 11. Google sign-in provider (IMD-232)
+
+demo-web's sign-in and sign-up pages offer **Continue with Google** in place of the magic link. Email and password stay as they are. The browser calls Supabase Auth's `signInWithOAuth` with provider `google`, and Google sends the traveller back to the page they asked for (`redirectTo` is the web origin plus the safe `next` path, else `/dashboard/`). The demo-web client uses the implicit flow, so the session arrives in the URL fragment and is stored when the page loads. There is no API, contract, migration or environment-variable change.
+
+Until the steps below are done, the provider is off and the button shows "Google sign-in is not available right now. Use email and password." before leaving the page. demo-web reads `external.google` from Supabase's public `/auth/v1/settings` to decide this.
+
+**Secret.** The Google client secret is entered only in the Supabase dashboard. It never goes in the repository, a workflow, SSM, an image or `.env.example`. The client ID is not secret, but it is also kept only in the dashboard.
+
+Steps for the Supabase project owner (Kirtan):
+
+1. **Google Cloud: OAuth consent screen.** In the team's Google Cloud project, under Google Auth Platform → Branding and Audience, set the app name "TripBook", a support email and the developer contact. Use the scopes `openid`, `email` and `profile` only. **Publish** the app ("In production"), so that accounts outside the test-user list can sign in. These scopes need no Google verification.
+2. **Google Cloud: OAuth client.** Under Clients → Create client, choose **Web application**:
+   - Authorized JavaScript origins: the production and staging web origins (`<PRODUCTION_WEB_ORIGIN>`, `<STAGING_WEB_ORIGIN>`).
+   - Authorized redirect URIs: the Supabase callback only, `https://<project-ref>.supabase.co/auth/v1/callback`. The dashboard shows it under Authentication → Sign In / Providers → Google ("Callback URL").
+   - Copy the client ID and client secret straight into step 3. Do not save them anywhere else.
+3. **Supabase: Google provider.** Under Authentication → Sign In / Providers → Google, turn the provider on and paste the client ID and client secret. Save.
+4. **Supabase: URL configuration.** Under Authentication → URL Configuration:
+   - Site URL: `<PRODUCTION_WEB_ORIGIN>`.
+   - Redirect URLs: add `<PRODUCTION_WEB_ORIGIN>/**` and `<STAGING_WEB_ORIGIN>/**`. `**` lets the return reach any page named by `next`, for example `/trips/<id>/costs/`.
+   - Keep the existing `/auth/callback` entries (section 5).
+   - Add `http://localhost:3000/**` only to a development project, never to production.
+5. **Check (operator).** Open `<WEB_ORIGIN>/sign-in/?next=/profile/` in a private window and choose **Continue with Google**. Pick an account and accept the consent screen. You should land on `/profile/`, signed in, with the Google name and its initials in the header and on the profile card. Then sign out and repeat from `/sign-up/`: the dashboard opens. Record the result in the RUN-141 part record. Until then it is **not verified**.
+
+**Rollback.** Turn the Google provider off in Supabase (step 3). The button then shows the "not available" message, and email and password sign-in keep working. The local Supabase stack (`supabase/config.toml`) keeps Google off.
