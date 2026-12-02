@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
-import { Suspense, useCallback, useId, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useToast } from "@/components/fx";
 import { ErrorBox, FullPageSpinner, Skeleton } from "@/components/states";
@@ -55,6 +55,13 @@ function TripForm() {
   return <NewTrip key={draftId} draft={draft.data} />;
 }
 
+/** Takes focus when its step opens, which also brings the top of the step into view. */
+function StepHeading({ focus, children }: { focus: boolean; children: React.ReactNode }) {
+  const ref = useRef<HTMLHeadingElement>(null);
+  useEffect(() => { if (focus) ref.current?.focus(); }, [focus]);
+  return <h2 ref={ref} tabIndex={-1} className="scroll-mt-24 text-2xl font-bold tracking-tight outline-none">{children}</h2>;
+}
+
 function NewTrip({ draft }: { draft?: Draft }) {
   const saved = draft?.preferences.saved ? draft.preferences : undefined;
   const router = useRouter();
@@ -68,7 +75,7 @@ function NewTrip({ draft }: { draft?: Draft }) {
   const dests = useLoad(() => api.destinations(), []);
   // A draft reopens on its dates, so dates that have since passed are caught first.
   const [step, setStep] = useState(draft ? 1 : 0);
-  const [dir, setDir] = useState(1);
+  const [dir, setDir] = useState(0); // 0 until the traveller changes step
   const [destId, setDestId] = useState(draft?.trip.destination_id ?? "");
   const [liveDest, setLiveDest] = useState<LiveDestination | null>(null);
   const [search, setSearch] = useState("");
@@ -185,27 +192,26 @@ function NewTrip({ draft }: { draft?: Draft }) {
 
   return (
     <main id="main-content" className="mx-auto max-w-3xl px-4 py-8 md:px-6">
-      <p className="label text-coral" aria-hidden="true">New trip</p>
       <h1 className="mt-1 text-[32px] font-extrabold leading-10 tracking-tight">Let&apos;s plan something great</h1>
 
       <nav className="mt-6 flex items-center gap-2" aria-label="Trip wizard steps">
         {stepNames.map((n, i) => (
           <button key={n} type="button" aria-current={i === step ? "step" : undefined} disabled={busy || i >= step} onClick={() => i < step && !busy && go(i)} className="flex flex-1 flex-col gap-1.5 text-left disabled:cursor-default">
             <div className="h-1.5 overflow-hidden rounded-full bg-line">
-              <motion.div className="h-full bg-coral" initial={false} animate={{ width: i <= step ? "100%" : "0%" }} transition={{ duration: 0.4 }} />
+              <motion.div className="h-full bg-moss" initial={false} animate={{ width: i <= step ? "100%" : "0%" }} transition={{ duration: 0.4 }} />
             </div>
-            <span className={`text-[11px] font-bold ${i === step ? "text-coral" : i < step ? "text-slate" : "text-muted"}`}>{i < step ? "✓ " : ""}{n}</span>
+            <span className={`text-[11px] font-bold ${i === step ? "text-moss" : i < step ? "text-ink" : "text-muted"}`}>{i < step ? "✓ " : ""}{n}</span>
           </button>
         ))}
       </nav>
 
       <div className="relative mt-6" inert={busy}>
         <AnimatePresence mode="wait" custom={dir}>
-          <motion.section key={step} custom={dir} initial={{ opacity: 0, x: dir * 60 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: dir * -60 }} transition={{ duration: 0.3 }} className="card p-6" aria-label={stepNames[step]}>
+          <motion.section key={step} custom={dir} initial={{ opacity: 0, x: dir * 16 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: dir * -16 }} transition={{ duration: 0.3 }} className="card p-6" aria-label={stepNames[step]}>
             {step === 0 && (
               <div className="space-y-5">
-                <h2 className="text-xl font-bold">Where do you want to go?</h2>
-                <div className="relative"><Icon name="search" className="absolute left-4 top-3.5 text-coral" />
+                <StepHeading focus={dir !== 0}>Where do you want to go?</StepHeading>
+                <div className="relative"><Icon name="search" className="absolute left-4 top-3.5 text-moss" />
                   <input id={searchId} autoFocus value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search destinations" aria-label="Search curated destinations" aria-controls="dest-grid" autoComplete="off" className="input pl-11 !text-base" /></div>
                 {dests.error ? <ErrorBox error={dests.error} onRetry={dests.reload} /> : dests.loading ? (
                   <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-28" />)}</div>
@@ -213,12 +219,12 @@ function NewTrip({ draft }: { draft?: Draft }) {
                   <div id="dest-grid" role="group" aria-label="Destination options" className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                     {matches.map((d) => (
                       <motion.button whileHover={{ y: -4 }} whileTap={{ scale: 0.95 }} key={d.id} type="button" aria-pressed={effectiveDestId === d.id} onClick={() => setDestId(d.id)}
-                        className={`relative overflow-hidden rounded-xl text-left ring-offset-2 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral ${effectiveDestId === d.id ? "ring-2 ring-coral" : ""}`}>
+                        className={`relative overflow-hidden rounded-xl text-left ring-offset-2 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-moss ${effectiveDestId === d.id ? "ring-2 ring-moss" : ""}`}>
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img src={destinationPhoto(d.name)} alt="" className="h-28 w-full object-cover" />
-                        <div className="absolute inset-0 bg-gradient-to-t from-slate/85 to-transparent" />
+                        <div className="absolute inset-0 bg-gradient-to-t from-ink/85 to-transparent" />
                         <span className="absolute bottom-2 left-3 text-white"><b className="block text-sm">{d.name}</b><span className="text-[11px] opacity-80">{d.region ?? d.country_code}{d.is_sample ? " • sample" : ""}</span></span>
-                        {effectiveDestId === d.id && <motion.span layoutId="destcheck" className="absolute right-2 top-2 grid h-6 w-6 place-items-center rounded-full bg-coral text-white"><Icon name="check" className="!text-[16px]" /></motion.span>}
+                        {effectiveDestId === d.id && <motion.span layoutId="destcheck" className="absolute right-2 top-2 grid h-6 w-6 place-items-center rounded-full bg-moss text-white"><Icon name="check" className="!text-[16px]" /></motion.span>}
                       </motion.button>
                     ))}
                     {matches.length === 0 && <p role="status" className="col-span-full text-sm text-muted">No destination matches “{search}”. Available: {list.map((d) => d.name).join(", ")}.</p>}
@@ -234,23 +240,23 @@ function NewTrip({ draft }: { draft?: Draft }) {
 
             {step === 1 && (
               <div className="space-y-6">
-                <h2 className="text-xl font-bold">When, and who&apos;s coming?</h2>
+                <StepHeading focus={dir !== 0}>When, and who&apos;s coming?</StepHeading>
                 <div className="grid gap-4 sm:grid-cols-[1fr_auto_1fr] sm:items-end">
                   <div>
                     <label htmlFor={startId}><span className="label text-muted">Start</span></label>
                     <input id={startId} type="date" value={start} min={today} onChange={(e) => { const v = e.target.value; setStart(v); if (v && end && v > end) setEnd(v); }} className="input mt-1.5" />
                   </div>
-                  <motion.span key={days} initial={{ scale: 0.6 }} animate={{ scale: 1 }} role="status" aria-live="polite" aria-label={days > 0 ? `${days} day${days === 1 ? "" : "s"} selected` : "No days selected"} className={`mb-2 self-center justify-self-center rounded-full px-3 py-1 text-xs font-bold ${dateError ? "bg-coral text-white" : "bg-coral-wash text-coral"}`}>{days > 0 ? `${days} day${days === 1 ? "" : "s"}` : "—"}</motion.span>
+                  <motion.span key={days} initial={{ scale: 0.6 }} animate={{ scale: 1 }} role="status" aria-live="polite" aria-label={days > 0 ? `${days} day${days === 1 ? "" : "s"} selected` : "No days selected"} className={`mb-2 self-center justify-self-center rounded-full px-3 py-1 text-xs font-bold ${dateError ? "bg-danger text-white" : "bg-moss-wash text-moss"}`}>{days > 0 ? `${days} day${days === 1 ? "" : "s"}` : "—"}</motion.span>
                   <div>
                     <label htmlFor={endId}><span className="label text-muted">End</span></label>
                     <input id={endId} type="date" value={end} min={start || today} onChange={(e) => setEnd(e.target.value)} className="input mt-1.5" />
                   </div>
                 </div>
-                {dateError && <p role="alert" className="text-xs text-coral">{dateError}</p>}
+                {dateError && <p role="alert" className="text-xs text-danger">{dateError}</p>}
                 <div role="group" aria-label="Travel group" className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                   {who.map(([ic, l, a, c]) => (
                     <motion.button whileTap={{ scale: 0.95 }} key={l} type="button" aria-pressed={group === l} onClick={() => { setGroup(l); setAdults(a); setChildren(c); }}
-                      className={`flex flex-col items-center gap-2 rounded-xl border p-4 transition ${group === l ? "border-coral bg-coral-wash text-coral" : "border-line hover:bg-canvas"}`}>
+                      className={`flex flex-col items-center gap-2 rounded-xl border p-4 transition ${group === l ? "border-moss bg-moss-wash text-moss" : "border-line hover:bg-canvas"}`}>
                       <Icon name={ic} className="!text-[26px]" /><span className="text-sm font-semibold">{l}</span>
                     </motion.button>
                   ))}
@@ -276,26 +282,26 @@ function NewTrip({ draft }: { draft?: Draft }) {
 
             {step === 2 && (
               <div className="space-y-6">
-                <h2 className="text-xl font-bold">What&apos;s your vibe?</h2>
+                <StepHeading focus={dir !== 0}>What&apos;s your vibe?</StepHeading>
                 <div role="group" aria-label="Interests" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                   {interests.map(([ic, l, v]) => {
                     const on = picked.includes(v);
                     return (
                       <motion.button whileTap={{ scale: 0.93 }} key={v} type="button" aria-pressed={on} onClick={() => toggle(v)} animate={{ scale: on ? 1.02 : 1 }}
-                        className={`flex items-center gap-2 rounded-xl border px-3 py-3 text-sm font-semibold transition ${on ? "border-slate bg-slate text-white" : "border-line hover:bg-canvas"}`}>
-                        <Icon name={ic} className={on ? "text-coral" : "text-muted"} />{l}
+                        className={`flex items-center gap-2 rounded-xl border px-3 py-3 text-sm font-semibold transition ${on ? "border-ink bg-ink text-white" : "border-line hover:bg-canvas"}`}>
+                        <Icon name={ic} className={on ? "text-lime" : "text-muted"} />{l}
                       </motion.button>
                     );
                   })}
                 </div>
                 <div>
                   <div className="flex items-end justify-between">
-                    <label htmlFor={budgetCheckId} className="flex items-center gap-2 text-sm font-semibold"><input id={budgetCheckId} type="checkbox" checked={useBudget} onChange={(e) => setUseBudget(e.target.checked)} className="accent-coral" />Set a total budget</label>
+                    <label htmlFor={budgetCheckId} className="flex items-center gap-2 text-sm font-semibold"><input id={budgetCheckId} type="checkbox" checked={useBudget} onChange={(e) => setUseBudget(e.target.checked)} className="accent-moss" />Set a total budget</label>
                     {useBudget && <span><motion.b key={priority} initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="badge-mint mr-2 capitalize">{priority}</motion.b><b className="text-xl">{money(budget, currency)}</b></span>}
                   </div>
                   {useBudget ? (
                     <>
-                      <input type="range" min={bounds.min} max={bounds.max} step={bounds.step} value={budget} onChange={(e) => setBudgetOverride({ currency, value: +e.target.value })} className="mt-3 w-full accent-coral" aria-label="Budget" aria-valuemin={bounds.min} aria-valuemax={bounds.max} aria-valuenow={budget} aria-valuetext={money(budget, currency)} />
+                      <input type="range" min={bounds.min} max={bounds.max} step={bounds.step} value={budget} onChange={(e) => setBudgetOverride({ currency, value: +e.target.value })} className="mt-3 w-full accent-moss" aria-label="Budget" aria-valuemin={bounds.min} aria-valuemax={bounds.max} aria-valuenow={budget} aria-valuetext={money(budget, currency)} />
                       <p className="mt-1 text-xs text-muted">≈ {money(Math.round(budget / Math.max(1, adults + children) / Math.max(1, days)), currency)} per person per day</p>
                     </>
                   ) : (
@@ -310,8 +316,8 @@ function NewTrip({ draft }: { draft?: Draft }) {
                 </div>
                 <div role="group" aria-label="Travel pace" className="grid gap-3 sm:grid-cols-3">
                   {paces.map(([ic, l, v, d]) => (
-                    <motion.button whileTap={{ scale: 0.96 }} key={v} type="button" aria-pressed={pace === v} onClick={() => setPace(v)} className={`rounded-xl border p-4 text-left transition ${pace === v ? "border-coral bg-coral-wash" : "border-line hover:bg-canvas"}`}>
-                      <Icon name={ic} className={pace === v ? "text-coral" : "text-muted"} /><p className="mt-1 font-semibold">{l}</p><p className="text-xs text-muted">{d}</p>
+                    <motion.button whileTap={{ scale: 0.96 }} key={v} type="button" aria-pressed={pace === v} onClick={() => setPace(v)} className={`rounded-xl border p-4 text-left transition ${pace === v ? "border-moss bg-moss-wash" : "border-line hover:bg-canvas"}`}>
+                      <Icon name={ic} className={pace === v ? "text-moss" : "text-muted"} /><p className="mt-1 font-semibold">{l}</p><p className="text-xs text-muted">{d}</p>
                     </motion.button>
                   ))}
                 </div>
@@ -324,7 +330,7 @@ function NewTrip({ draft }: { draft?: Draft }) {
                   <select value={accommodation} onChange={(e) => setAccommodation(e.target.value)} className="input mt-1.5"><option value="any">Any</option><option value="budget">Budget</option><option value="mid_range">Mid-range</option><option value="premium">Premium</option></select>
                 </label>
                 <label className="flex min-h-[44px] items-start gap-2 text-sm font-semibold">
-                  <input type="checkbox" checked={stepFree} onChange={(e) => setStepFree(e.target.checked)} className="mt-0.5 accent-coral" />
+                  <input type="checkbox" checked={stepFree} onChange={(e) => setStepFree(e.target.checked)} className="mt-0.5 accent-moss" />
                   <span>Step-free access needed<span className="block text-xs font-normal text-body">Only places confirmed as step-free are suggested. Places you mark as must-visit stay in, with a warning if needed.</span></span>
                 </label>
                 {effectiveDestId && <MustVisitPicker destinationId={effectiveDestId} selected={mustVisits} onChange={(places) => setMustVisitChoice({ destId: effectiveDestId, places })} />}
@@ -333,17 +339,17 @@ function NewTrip({ draft }: { draft?: Draft }) {
 
             {step === 3 && dest && (
               <div className="space-y-5">
-                <h2 className="text-xl font-bold">Looks good?</h2>
+                <StepHeading focus={dir !== 0}>Looks good?</StepHeading>
                 <div className="relative h-40 overflow-hidden rounded-xl">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={destinationPhoto(dest.name)} alt="" className="h-full w-full object-cover" />
-                  <div className="absolute inset-0 bg-gradient-to-t from-slate/80 to-transparent" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-ink/80 to-transparent" />
                   <p className="absolute bottom-3 left-4 text-2xl font-extrabold text-white">{dest.name}</p>
                 </div>
                 <dl className="grid grid-cols-2 gap-3 text-sm">
                   {[["calendar_month", "Dates", `${start} → ${end} (${days}d)`], ["group", "Who", `${adults} adult${adults > 1 ? "s" : ""}${children ? `, ${children} child${children > 1 ? "ren" : ""}` : ""}`], ["payments", "Budget", useBudget ? `${money(budget, currency)} • ${priority}` : `Not set • ${priority}`], ["speed", "Pace", pace], ["accessible", "Step-free access", stepFree ? "Needed" : "Not needed"], ["star", `Must-visit (${mustVisits.length} of ${MAX_MUST_VISIT})`, mustVisits.map((p) => p.name).join(", ") || "None"]].map(([ic, k, v], i) => (
                     <motion.div key={k} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.07 }} className="rounded-xl bg-canvas p-3">
-                      <dt className="flex items-center gap-1 text-xs text-muted"><Icon name={ic} className="!text-[14px] text-coral" />{k}</dt><dd className="mt-0.5 font-semibold capitalize">{v}</dd>
+                      <dt className="flex items-center gap-1 text-xs text-muted"><Icon name={ic} className="!text-[14px] text-moss" />{k}</dt><dd className="mt-0.5 font-semibold capitalize">{v}</dd>
                     </motion.div>
                   ))}
                 </dl>
@@ -360,7 +366,7 @@ function NewTrip({ draft }: { draft?: Draft }) {
         </AnimatePresence>
       </div>
 
-      {err && <p role="alert" className="mt-4 rounded-xl bg-coral-wash p-3 text-sm text-coral-deep">{err}</p>}
+      {err && <p role="alert" className="mt-4 rounded-xl bg-danger-wash p-3 text-sm text-danger">{err}</p>}
 
       <div className="mt-5 flex items-center justify-between">
         <button type="button" onClick={() => go(step - 1)} disabled={step === 0 || busy} className="btn-soft min-h-[44px] disabled:opacity-0"><Icon name="arrow_back" className="!text-[16px]" />Back</button>
@@ -368,7 +374,7 @@ function NewTrip({ draft }: { draft?: Draft }) {
           <motion.button whileTap={{ scale: 0.96 }} type="button" disabled={!can} aria-busy={busy} onClick={next} className="btn-dark min-h-[44px] disabled:opacity-40">{busy ? "Saving…" : "Continue"}<Icon name="arrow_forward" className="!text-[16px]" /></motion.button>
         ) : (
           <motion.button whileHover={{ scale: busy ? 1 : 1.03 }} whileTap={{ scale: 0.96 }} type="button" disabled={busy} onClick={generate} aria-busy={busy} className="btn-primary !px-6 !py-3 disabled:opacity-70">
-            {busy ? <><motion.span animate={{ rotate: 360 }} transition={{ duration: 0.8, repeat: Infinity, ease: "linear" }} className="block h-4 w-4 rounded-full border-2 border-white/40 border-t-white" />Opening…</> : <><Icon name="auto_awesome" />Create & generate</>}
+            {busy ? <><motion.span animate={{ rotate: 360 }} transition={{ duration: 0.8, repeat: Infinity, ease: "linear" }} className="block h-4 w-4 rounded-full border-2 border-ink/25 border-t-ink" />Opening…</> : <><Icon name="auto_awesome" />Create & generate</>}
           </motion.button>
         )}
       </div>

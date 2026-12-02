@@ -135,26 +135,26 @@ export default function Generate() {
         <AnimatePresence mode="wait">
           {!gen && !starting ? (
             <motion.div key="intro" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} className="text-center">
-              <span aria-hidden="true" className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-coral-wash text-coral-deep"><Icon name="auto_awesome" className="!text-[32px]" /></span>
+              <span aria-hidden="true" className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-moss-wash text-moss-deep"><Icon name="auto_awesome" className="!text-[32px]" /></span>
               <h2 className="mt-5 text-2xl font-bold">{trip.has_itinerary ? "Regenerate the whole plan?" : "Build your itinerary"}</h2>
               <p className="mt-2 text-sm text-body">{trip.has_itinerary ? "This replaces the current plan with a new version. Older versions stay in Versions." : "The AI picks places from our curated list. The server then checks every time, travel gap and price."}</p>
               {!acked && (
                 <label className="mt-5 flex min-h-[44px] cursor-pointer items-start gap-3 rounded-xl bg-canvas p-4 text-left text-[13px] text-body">
-                  <input type="checkbox" checked={ack} onChange={(e) => setAck(e.target.checked)} aria-describedby={noticeId} className="mt-0.5 h-5 w-5 shrink-0 cursor-pointer accent-coral" />
-                  <span id={noticeId}><b className="text-slate">AI notice.</b> The plan is written by an AI (Gemini) from curated place data. Times, costs and opening hours are estimates; check them before you travel.</span>
+                  <input type="checkbox" checked={ack} onChange={(e) => setAck(e.target.checked)} aria-describedby={noticeId} className="mt-0.5 h-5 w-5 shrink-0 cursor-pointer accent-moss" />
+                  <span id={noticeId}><b className="text-ink">AI notice.</b> The plan is written by an AI (Gemini) from curated place data. Times, costs and opening hours are estimates; check them before you travel.</span>
                 </label>
               )}
-              {err && <p role="alert" className="mt-4 rounded-xl bg-coral-wash p-3 text-left text-sm font-medium text-coral-deep">{err}</p>}
+              {err && <p role="alert" className="mt-4 rounded-xl bg-danger-wash p-3 text-left text-sm font-medium text-danger">{err}</p>}
               <div className="mt-6 flex flex-wrap justify-center gap-2">
-                <motion.button type="button" whileHover={{ scale: acked || ack ? 1.03 : 1 }} whileTap={{ scale: 0.96 }} disabled={!acked && !ack} aria-describedby={!acked ? noticeId : undefined} onClick={() => start("ai")} className="btn-primary !px-6 !py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-deep focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40"><Icon name="auto_awesome" aria-hidden="true" />{trip.has_itinerary ? "Regenerate with AI" : "Generate with AI"}</motion.button>
-                <button type="button" onClick={() => start("rule_based")} className="btn-soft !py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-deep focus-visible:ring-offset-2"><Icon name="rule" className="!text-[16px]" aria-hidden="true" />Quick rule-based plan</button>
+                <motion.button type="button" whileHover={{ scale: acked || ack ? 1.03 : 1 }} whileTap={{ scale: 0.96 }} disabled={!acked && !ack} aria-describedby={!acked ? noticeId : undefined} onClick={() => start("ai")} className="btn-primary !px-6 !py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-moss-deep focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40"><Icon name="auto_awesome" aria-hidden="true" />{trip.has_itinerary ? "Regenerate with AI" : "Generate with AI"}</motion.button>
+                <button type="button" onClick={() => start("rule_based")} className="btn-soft !py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-moss-deep focus-visible:ring-offset-2"><Icon name="rule" className="!text-[16px]" aria-hidden="true" />Quick rule-based plan</button>
               </div>
-              {trip.has_itinerary && <Link href={`/trips/${tripId}/itinerary/`} className="mt-4 inline-flex min-h-[44px] items-center justify-center rounded-lg px-3 text-sm font-semibold text-body hover:text-slate focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-deep">Back to current plan</Link>}
+              {trip.has_itinerary && <Link href={`/trips/${tripId}/itinerary/`} className="mt-4 inline-flex min-h-[44px] items-center justify-center rounded-lg px-3 text-sm font-semibold text-body hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-moss-deep">Back to current plan</Link>}
             </motion.div>
           ) : (
             <motion.div key="run" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="text-center">
               <motion.span aria-hidden="true" animate={gen?.status === "failed" ? {} : { scale: [1, 1.08, 1] }} transition={{ duration: 1.6, repeat: Infinity }}
-                className={`mx-auto grid h-16 w-16 place-items-center rounded-2xl ${gen?.status === "failed" ? "bg-coral-deep text-white" : gen?.status === "completed" ? "bg-mint text-white" : "bg-coral-wash text-coral-deep"}`}>
+                className={`mx-auto grid h-16 w-16 place-items-center rounded-2xl ${gen?.status === "failed" ? "bg-danger text-white" : gen?.status === "completed" ? "bg-mint text-white" : "bg-moss-wash text-moss-deep"}`}>
                 <Icon name={gen?.status === "failed" ? "error" : gen?.status === "completed" ? "check" : "auto_awesome"} className="!text-[32px]" />
               </motion.span>
               <h2 role={gen?.status === "failed" ? "alert" : undefined} aria-live={gen?.status === "failed" ? "assertive" : "polite"} className="mt-5 text-2xl font-bold">{gen?.status === "failed" ? "Generation failed" : gen?.status === "completed" ? "Your itinerary is ready!" : "Building your itinerary"}</h2>
@@ -164,7 +164,7 @@ export default function Generate() {
                     `Usually 20–60 seconds • ${elapsed}s`}
               </p>
               <div role="progressbar" aria-label="Generation progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)} className="mt-6 h-2 overflow-hidden rounded-full bg-sky">
-                <motion.div className={`h-full rounded-full ${gen?.status === "failed" ? "bg-coral-deep" : gen?.status === "completed" ? "bg-mint" : "bg-coral"}`}
+                <motion.div className={`h-full rounded-full ${gen?.status === "failed" ? "bg-danger" : gen?.status === "completed" ? "bg-mint" : "bg-moss"}`}
                   animate={{ width: `${pct}%` }} transition={{ duration: 0.6 }} />
               </div>
               <ul aria-label="Generation steps" className="mt-6 space-y-2 text-left">
@@ -173,11 +173,11 @@ export default function Generate() {
                   const now = idx === k && gen?.status !== "completed" && gen?.status !== "failed";
                   return (
                     <motion.li key={l} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: k * 0.05 }} aria-current={now ? "step" : undefined}
-                      className={`flex items-center gap-3 rounded-xl p-3 ${done ? "bg-mint-wash" : now ? "bg-coral-wash" : "bg-canvas"}`}>
-                      {now ? <motion.span aria-hidden="true" animate={{ rotate: 360 }} transition={{ duration: 1, repeat: Infinity, ease: "linear" }} className="block h-5 w-5 shrink-0 rounded-full border-2 border-coral/30 border-t-coral-deep" />
+                      className={`flex items-center gap-3 rounded-xl p-3 ${done ? "bg-mint-wash" : now ? "bg-moss-wash" : "bg-canvas"}`}>
+                      {now ? <motion.span aria-hidden="true" animate={{ rotate: 360 }} transition={{ duration: 1, repeat: Infinity, ease: "linear" }} className="block h-5 w-5 shrink-0 rounded-full border-2 border-moss/30 border-t-moss-deep" />
                         : <Icon name={done ? "check_circle" : ic} fill={done} className={`shrink-0 ${done ? "text-mint" : "text-body"}`} />}
                       <span className="min-w-0 flex-1 text-sm font-semibold text-body">
-                        <span className={done || now ? "text-slate" : "text-body"}>{l}</span>
+                        <span className={done || now ? "text-ink" : "text-body"}>{l}</span>
                         <span className="sr-only"> ({done ? "completed" : now ? "in progress" : "pending"})</span>
                       </span>
                       {sts.includes("validating") && gen && gen.validation_summary && (done || now) && <span className="ml-auto shrink-0 whitespace-nowrap text-[11px] font-medium text-body">{gen.validation_summary.warnings} warnings</span>}
@@ -187,8 +187,8 @@ export default function Generate() {
               </ul>
               {gen?.status === "failed" && (
                 <div className="mt-6 flex flex-wrap justify-center gap-2">
-                  {gen.next_action === "retry_rule_based" && <button type="button" onClick={() => { setGen(null); start("rule_based"); }} className="btn-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-deep focus-visible:ring-offset-2"><Icon name="rule" aria-hidden="true" />Make a rule-based plan</button>}
-                  <button type="button" onClick={() => setGen(null)} className="btn-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-deep focus-visible:ring-offset-2"><Icon name="refresh" className="!text-[16px]" aria-hidden="true" />Try again</button>
+                  {gen.next_action === "retry_rule_based" && <button type="button" onClick={() => { setGen(null); start("rule_based"); }} className="btn-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-moss-deep focus-visible:ring-offset-2"><Icon name="rule" aria-hidden="true" />Make a rule-based plan</button>}
+                  <button type="button" onClick={() => setGen(null)} className="btn-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-moss-deep focus-visible:ring-offset-2"><Icon name="refresh" className="!text-[16px]" aria-hidden="true" />Try again</button>
                 </div>
               )}
             </motion.div>
