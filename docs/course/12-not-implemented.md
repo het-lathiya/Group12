@@ -3,8 +3,10 @@
 | Item | Value |
 | --- | --- |
 | Course document | 12 of the IT314 set ([index](README.md)), IMD-221 |
-| Owner | Nidhi Chauhan (RUN-114B refresh; original document Jeel Fefar) |
+| Owner | Malhar Mer (RUN-138 final refresh); earlier refresh Nidhi Chauhan (RUN-114B); original document Jeel Fefar |
 | Built from | `docs/spec/IMPLEMENTATION_SPEC.md` §2.5 and §2.6, [Amendment A2 §1.2 and §1.3](../spec/AMENDMENT_A2_ANY_CITY.md), [DECISION_REGISTER](../spec/DECISION_REGISTER.md), [deferred.md](../progress/deferred.md), the card status table in [sprint-7.md](../progress/sprint-7.md), and `main` at `7f43f4c` (29 November 2026) |
+
+**Final refresh (RUN-138, 2 December 2026, `main` at `7b3658d`).** §3 now reflects IMD-226 (Overpass backup endpoint, built), IMD-227 (OpenStreetMap prices, built), IMD-229 and IMD-230. The new §8 lists the known limitations of the final product. §4 to §6 are unchanged because the repository records no new result for them: SG-7 is still pre-close and SG-8 has not run.
 
 As of **29 November 2026**, this document lists cut work, inactive candidates and uncompleted acceptance/HUMAN work. RUN-114B adds **0 points until gate closure**. Unknown outcomes are **pending staging window**; a merged implementation or draft does not close a human or deployed check.
 
@@ -24,7 +26,7 @@ All nine extensions are cut. IMD-65 cut 26 parts and 57 points. They are not bui
 | IMP-712 | Budget-fit suggestions when a plan is over budget | 7 | Junaid | FR-133 | `budget_fit` (3 of 9) |
 | IMP-713 | Destination and place context cards from Wikivoyage and Wikipedia | 6 | Malhar | FR-134 | `context_cards` (2 of 9) |
 
-As a result, the backend modules prep, weather and context, and the tables of extension migrations 0007 to 0010 of Appendix A, do not exist (IMD-65, IMD-113). The migrations that do exist are `0007_rag_store` (A1), `0008_live_destinations` (A2) and `0009_groq_provider` (IMD-223); these are not extension delivery.
+As a result, the backend modules prep, weather and context, and the tables of extension migrations 0007 to 0010 of Appendix A, do not exist (IMD-65, IMD-113). The migrations that do exist are `0007_rag_store` (A1), `0008_live_destinations` (A2), `0009_groq_provider` (IMD-223) and `0010_place_images` (IMD-230); these are not extension delivery. Context cards (IMP-713) stay cut: the IMD-230 photos are a different, smaller feature (one Commons photo with its credit), not the cut context cards.
 
 **Cut-list switches of the MVP.** These are different from the extensions. `versions`, `trip_management`, `contingency`, `budget_alerts`, `wishlist`, `alternatives`, `regeneration`, `locks` and `meal_slots` are built. IMD-167 records no MVP cut-list reduction; deployed staging/production switch values are **pending staging window** ([deferred.md](../progress/deferred.md), [SG-7](../progress/gates.md#sg-7-pre-close-criteria)).
 
@@ -53,7 +55,7 @@ Stage 2 gated migration is distinct from the **implemented** Gemini → backup G
 - A paid Gemini key, or any spend beyond the existing free key.
 - LLM-as-judge evaluation.
 - Parsing the OpenStreetMap `opening_hours` tag. Live places have no hours rows, so their hours are shown as unknown.
-- Prices from OpenStreetMap `fee` or `charge` tags or from guide text. Live places have no price.
+- Prices from guide text. Prices from OpenStreetMap tags were cut by A2 §1.2 and later allowed in a narrow form by IMD-227: `fee=no` (free) or one `charge` amount in the destination currency, labelled "OpenStreetMap (not checked)". Ranges, lists, `fee=yes`, other currencies and conditional text stay unknown.
 
 ### 3.2 Limits and inactive or unimplemented follow-ups
 
@@ -64,11 +66,11 @@ Stage 2 gated migration is distinct from the **implemented** Gemini → backup G
 | A city below the minimum-places gate is not plannable. | The default is 40 usable places; the [D6 fix](../progress/parts/RUN-105B-D4-D6-overpass-nearby.md) bounds nearby suggestions and permits no suggestion. It no longer substitutes an unverified distant capital. Staged ACC-21 evidence is **pending staging window**. |
 | Import caps and public-provider dependency remain. | Default per-user/global daily caps are 5/50 (IMD-217); Nominatim/Overpass/MediaWiki limits apply. [RUN-107](../test-reports/live-local-2026-11-28b.md) records real Overpass failures; retries do not guarantee availability. |
 | **PD-105C-1: queued-embeddings response field is not implemented.** | Background re-embedding exists, but the current [ImportState](../../apps/api/app/places/live_schemas.py) / [any-city contract](../../contracts/openapi.any-city.v1.json) exposes no queued-embedding count. This proposal label is requested by RUN-114B; no earlier accepted decision/part record was found. Approval and any future contract change are **pending staging window**; [inspection record](../progress/parts/RUN-114B-course-contribution.md). |
-| Automatic secondary Overpass endpoint failover is not implemented. | The provider uses the configured endpoint; [D4/D6 record](../progress/parts/RUN-105B-D4-D6-overpass-nearby.md) leaves a secondary endpoint unapproved/unverified. [N4 diagnosis](../test-reports/n4-diagnosis-2026-11-29.md) used a **manual local override** to another endpoint; this is not deployed automatic failover. Production/staging endpoint verification is **pending staging window**. |
+| Overpass backup endpoint: built, not seen answering live. | IMD-226 (`18f65ef`, 30 November): the main endpoint is retried for up to 120 s, then each `OVERPASS_FALLBACK_URLS` entry is tried once (default `overpass.private.coffee`). In RUN-129 the main endpoint's 502s were cleared by retries, so the backup was not needed. A backup answering in a recorded run, and the deployed setting, are **not verified in repo**. |
 | A completed import is not proof of a fully embedded index. | [RUN-107](../test-reports/live-local-2026-11-28b.md) left Kyoto partial; retrieval used lexical fallback. [N3 pause](../progress/parts/RUN-109B-N3-reembed-pause.md) stops repeated calls until the observed resume deadline. Full production demo-city counts are **pending staging window**. |
 | Guide-source failure and model citation selection can yield no guide citations. | IMD-218 permits imports without guides when the guide source fails. [N4](../test-reports/n4-diagnosis-2026-11-29.md) separately found supplied guides in the prompt but no emitted guide IDs; emitted place IDs were preserved. No guaranteed guide-use improvement is claimed. |
 | Prompt `itinerary_generate/v4` exists but is inactive. | IMD-220(e), [v4 result](../progress/parts/IMP-732-gemini-v4-result.md); v2 stays active. |
-| Prompt `itinerary_generate/v5` is active from 30 November 2026; guide citations are measured in one city only. | IMD-224; RUN-111b [v5 evaluation](../test-reports/prompt-v5-eval-2026-11-29.md): Pushkar, 3/3 valid and usable, guide citations in 3/3 plans. Other cities are not measured; v2 is kept for rollback. |
+| Prompt `itinerary_generate/v5` is the code default from 30 November 2026; guide citations are measured in one city only. | IMD-224; RUN-111b [v5 evaluation](../test-reports/prompt-v5-eval-2026-11-29.md): Pushkar, 3/3 valid and usable, guide citations in 3/3 plans. Other cities are not measured; v2 is kept for rollback. Guide citations stay the model's choice: RUN-129 had 1 and RUN-132 had 0 on Pushkar ([live-final](../test-reports/live-final-2026-12-01.md)). IMD-224 records that the staging and production templates still set v2 until a separate reviewed change; `96b63ff` later put v5 into those templates. The deployed value is **not verified in repo**. |
 | Large-import deployment memory/CPU and responsiveness (G12) are unmeasured. | [Readiness G12](../test-reports/any-city-readiness.md#7-gap-list), owners Kirtan/Manal; **pending staging window**. |
 
 ## 4. Open HUMAN and data items
@@ -130,9 +132,27 @@ passed, no tag is created, and [RC1](../acceptance/rc1.md) keeps per-scenario st
 | Destination tier badge on trip pages | `components/labels/TierBadge.tsx` | The **Curated / Live data** chip appears only in city search results; live stops carry **OpenStreetMap** badges |
 | "Known costs only: N stops have no price" line | `components/costs/CostBreakdown.tsx` | Each live stop shows **Price unknown**; the cost page has no count of unpriced stops |
 | Generated API types and the stack libraries | openapi-typescript + openapi-fetch, TanStack Query, react-hook-form + zod, shadcn/ui, dnd-kit | `lib/api.ts` types are hand-copied from `contracts/` and can drift; `make openapi-check` does not cover them |
-| Test depth | 14 Playwright spec files (keyboard, ownership, provider failure, map, reopen, edits and more), 51 Vitest files | 5 Playwright tests in 2 spec files and 213 unit and component tests in 12 files (2 December 2026); keyboard, ownership and provider-failure journeys are tested only on `apps/web` |
+| Test depth | 14 Playwright spec files (keyboard, ownership, provider failure, map, reopen, edits and more), 51 Vitest files | 6 Playwright tests in 2 spec files and 235 unit and component tests in 14 files (RUN-138 run at `7b3658d`); keyboard, ownership and provider-failure journeys are tested only on `apps/web` |
 
 ### 7.1 Groq reliability
 
-Groq is the optional third step of the chain (IMD-223). It is tested offline with recorded responses; the live probe was intermittent: one reproduction valid and usable, a later probe HTTP 400 ([contract record](../progress/parts/IMD-223-groq-contract.md)). No reliable live Groq plan is claimed; when Groq fails, the traveller gets the labelled rule-based plan.
+Groq is the optional third step of the chain (IMD-223). It is tested offline with recorded responses; the live probe was intermittent: one reproduction valid and usable, a later probe HTTP 400 ([contract record](../progress/parts/IMD-223-groq-contract.md)). No reliable live Groq plan is claimed; when Groq fails, the traveller gets the labelled rule-based plan. Later live runs did not change this: in RUN-129 Groq gave one repaired plan that left out a whole day (D-F1, since fixed in validation), and in RUN-132 all 4 Groq calls failed the schema (§8).
+
+## 8. Known limitations of the final product (RUN-138)
+
+These are true of `main` at `7b3658d`. Each row names the record that shows it.
+
+| Limitation | What happens | Source |
+| --- | --- | --- |
+| Groq output fails the schema | Groq `openai/gpt-oss-20b` returned `schema_violation` on all 4 live calls of RUN-132; the repair also failed, so the chain ended in the labelled rule-based plan. Groq is therefore not a working third provider in the recorded runs. Offline recorded-response tests pass | [live-final-2026-12-01.md](../test-reports/live-final-2026-12-01.md) (RUN-132, D-F1 row and "External"); [IMD-223 contract record](../progress/parts/IMD-223-groq-contract.md) |
+| Gemini fallback model never exercised | `GEMINI_FALLBACK_MODEL_ID` was not set in RUN-129 or RUN-132; the branch is covered only by offline tests | same report, D2 and check 4 |
+| Curated places have no photos | Photos need a stored OSM `wikidata` or `wikipedia` link. Curated places have none, so Sampleton and Ahmedabad show neutral category pictures. Live places imported before migration `0010` need a forced re-import and the backfill command | IMD-230 |
+| No live photo import is recorded | The photo path is shown by unit and contract tests (`tests/unit/livedata/test_photos.py`, `apps/demo-web/tests/unit/place-photo.test.tsx`). No test report in the repository shows a live city import that stored Commons photos | IMD-230; `docs/test-reports/` |
+| Embedding daily quota | The team's Gemini embedding quota limits how many new chunks a day can be embedded. RUN-129 kept a guard of 250 new chunks and could not run an international city (C3), because a completed import embeds at least 40 chunks and only 17 were left. Chunks over the quota stay queued and retrieval falls back to lexical ranking until a later re-embed round (N3) | RUN-129 C3 and "Quota use"; [N3 record](../progress/parts/RUN-109B-N3-reembed-pause.md) |
+| International city not verified live after the fixes | Kyoto completed in RUN-107 with a partial index. No international city ran in RUN-129 or RUN-132 | [live-local-2026-11-28b.md](../test-reports/live-local-2026-11-28b.md), RUN-129 C3 |
+| OpenStreetMap prices not exercised live | No live city in RUN-129 had a usable `fee` or `charge` tag, so every live item showed "Price unknown" | RUN-129 C1; IMD-227 |
+| Missing-day repair not seen with a real model output | The rule and its tests pass, but no live model returned a plan with a missing day in RUN-132 | RUN-132 D-F1 row |
+| Notability fix not re-checked live | The Udaipur case that led to IMD-229 (no City Palace, Monsoon Palace or lakes) has no recorded live re-run after the fix | IMD-229 |
+| Live prices, booking and payments | Never built: no in-app flight or hotel booking, no payment flow, no live price lookup | IMD-46 |
+| Deployed state | The production URL, the production switch state, production smoke and the release tag are not in the repository | [gates.md](../progress/gates.md) SG-8 "not run" |
 

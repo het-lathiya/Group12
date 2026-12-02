@@ -3,8 +3,9 @@
 | Item | Value |
 | --- | --- |
 | Course document | 03 of the IT314 set ([index](README.md)), IMD-221 |
-| Owner | Het Lathiya |
+| Owner | Malhar Mer (RUN-138 final refresh); first written by Het Lathiya |
 | Scope | The combined architecture of Sprints 1 to 8: the MVP (specification v1.3), AWS hosting and RAG (Amendment A1) and any-city mode (Amendment A2) |
+| Final refresh | RUN-138, 2 December 2026, `main` at `7b3658d`: migrations to `0010`, the Overpass backup endpoint (IMD-226), Wikimedia Commons photos (IMD-230), notability (IMD-229), the AI chain (IMD-222, IMD-223) and `apps/demo-web` as the final web tier (IMD-225). §10 summarises the final state |
 | Built from | `main` at `77e52ba`: `apps/api/app/`, `apps/web/`, `apps/api/migrations/sql/`, `infra/aws/services/*.tmpl`, `.github/workflows/`, and [docs/architecture.md](../architecture.md), which gives the deployment, RAG and ER details |
 
 ## 1. Overview
@@ -45,10 +46,11 @@ flowchart LR
     ors[OpenRouteService<br/>api.heigit.org]
     subgraph live["Live data, switch any_city_mode (A2)"]
         nom[Nominatim]
-        ovp[Overpass API]
+        ovp[Overpass API<br/>overpass-api.de, then backup<br/>overpass.private.coffee, IMD-226]
         mw[MediaWiki<br/>Wikivoyage, Wikipedia]
+        cmn[Wikimedia Commons<br/>place photos, IMD-230]
     end
-    tiles[OpenFreeMap tiles]
+    tiles[OpenFreeMap tiles<br/>MapLibre GL in both web apps]
     gh[GitHub Actions<br/>OIDC deploy role]
 
     user --> alb
@@ -68,6 +70,8 @@ flowchart LR
     api -->|app/livedata| nom
     api --> ovp
     api --> mw
+    api --> cmn
+    user -->|photo thumbnails| cmn
     ssm -.->|secrets references| api
     ssm -.-> rel
     rel -->|migrate, seed, rag index| rds
@@ -84,12 +88,12 @@ flowchart LR
 | Web (final, IMD-225) | `apps/demo-web/app/`, `apps/demo-web/components/`, `apps/demo-web/lib/api.ts` (typed `fetch` client); built when `<ENV>_WEB_APP_DIR=apps/demo-web` | Same-origin `/api/*` and `/health/*` rewritten to `API_ORIGIN` (`next.config.ts`); only `NEXT_PUBLIC_*` values reach the browser |
 | Web (reference) | `apps/web/app/`, `apps/web/components/`, `apps/web/lib/api/client.ts` (openapi-fetch over the generated `schema.d.ts`) | Default when the variable is unset; rollback target |
 | API | `apps/api/app/main.py` `create_app()`; routers mounted under `/api/v1` with the `current_user` dependency | `/health` (API-01) and `/health/ready` (API-02) are outside the prefix |
-| Database | Migrations `0001_helpers` to `0008_live_destinations` in `apps/api/migrations/sql/` | 17 tables; `0008` adds live columns to `destinations` only (A2 §4) |
+| Database | Migrations `0001_helpers` to `0010_place_images` in `apps/api/migrations/sql/` | 17 tables. `0008` adds live columns to `destinations` (A2 §4), `0009` allows `GROQ` on `ai_generations` (IMD-223), and `0010` adds the OSM link, `guide_mentioned` and photo columns to `places` (IMD-229, IMD-230). No later migration adds a table |
 | Auth | `app/auth/tokens.py` `TokenVerifier`, `app/auth/deps.py` `current_user` | JWKS on hosted Supabase (IMD-123); the user ID comes only from the verified token |
 | AI provider | `app/ai/providers/base.py` `ModelProvider`; `app/ai/factory.py` `get_provider` picks `GEMINI`, `MOCK` or `FINETUNED_MODEL` from `AI_PROVIDER`; `get_groq_provider` builds the optional `GroqProvider` (`app/ai/providers/groq.py`) | `google-genai` is imported only in `gemini.py`. Generation order: Gemini primary → Gemini fallback model (IMD-222, inside `GeminiProvider`, once after a 429 or 503) → Groq (IMD-223, `pipeline.try_groq`, after Gemini ends unavailable, rate-limited, quota-exhausted or timed out) → labelled rule-based plan. Either Groq value unset turns Groq off. Embeddings stay Gemini only |
 | Rule-based fallback | `app/generation/fallback_planner.py` `plan_rule_based` | Used when the model fails or its answer stays unusable (§8 of the specification) |
 | Routing | `app/routing/service.py` `RoutingService`, `app/routing/client.py` `OrsClient`, `app/routing/estimate.py` | Host `api.heigit.org/openrouteservice` (the old `api.openrouteservice.org` was retired on 24 November 2026); route cache in `route_cache`; distance estimate when ORS is down |
-| Live data (A2) | `app/livedata/` (MOD-B19): `NominatimGeocoder`, `OverpassPlaces`, `MediaWikiGuides`, fakes, `throttle.py` | Mounted only when the switch `any_city_mode` is ON (`main.py`); `LIVE_DATA_PROVIDER` is `FAKE` or `LIVE` |
+| Live data (A2) | `app/livedata/` (MOD-B19): `NominatimGeocoder`, `OverpassPlaces`, `MediaWikiGuides`, `WikimediaPhotos`, fakes, `throttle.py` | Mounted only when the switch `any_city_mode` is ON (`main.py`); `LIVE_DATA_PROVIDER` is `FAKE` or `LIVE`. Overpass retries the main endpoint for up to `OVERPASS_RETRY_BUDGET_S` (120 s), then tries each `OVERPASS_FALLBACK_URLS` entry once (IMD-226). Photos come only from Commons hosts, with `WIKI_USER_AGENT`, in a 30 s budget per import (IMD-230) |
 | Hosting | `infra/aws/` (run only by the AWS account owner), `.github/workflows/deploy-staging.yml`, `deploy-production.yml` | Release task runs `sh scripts/release.sh` before any service update |
 
 The detailed AWS resource table, environment table and deploy sequence are in [architecture.md §2](../architecture.md).
@@ -235,8 +239,11 @@ sequenceDiagram
     alt fewer than LIVE_MIN_USABLE_PLACES
         LJ->>PS: record_live_insufficient_data (nearby_city)
     else gate passed
-        LJ->>PS: store_live_places (one transaction)
-        LJ->>RS: index_live_destination (guides from MediaWiki)
+        LJ->>RS: fetch_live_guides (MediaWiki)
+        LJ->>PS: store_live_places with guide_mentioned (one transaction)
+        LJ->>RS: index_live_destination (guide documents and chunks)
+        LJ->>LJ: attach_photos (Wikimedia Commons, 30 s budget, never fatal)
+        LJ->>RS: embed_destinations (paced, the rest stays queued)
         LJ->>PS: complete_live_import (is_active true)
     end
     loop until completed, insufficient_data or failed
@@ -257,7 +264,7 @@ sequenceDiagram
 
 ## 8. Where the built system differs from the design
 
-[architecture.md §11](../architecture.md) lists 13 differences between the documented design and the built system, A-01 to A-13. Any-city mode adds one fact. Whether production runs with the switch ON is decided at IMP-801 by the IMD-220 conditions. That result is not recorded at `77e52ba`.
+[architecture.md §11](../architecture.md) lists 13 differences between the documented design and the built system, A-01 to A-13. Any-city mode adds one fact. Whether production runs with the switch ON is decided at IMP-801 by the IMD-220 conditions. That result is still not recorded at `7b3658d`: the repository holds no production deployment record, so the production switch state and the production web directory are **not verified in repo**.
 
 ## 9. Web tier: the final frontend `apps/demo-web` (IMD-225)
 
@@ -285,6 +292,7 @@ flowchart LR
         shell["shell.tsx<br/>AuthGate, TripShell"]
         auth["auth.tsx"]
         anycity["anycity.tsx<br/>CitySearch, ImportProgress,<br/>SourceBadge, PriceUnknown,<br/>LiveAttribution, Citations"]
+        photo["place-photo.tsx<br/>PlacePhoto, PhotoCredit"]
         ui["ui.tsx, states.tsx, fx.tsx, map.tsx"]
     end
     subgraph lib["lib/"]
@@ -301,6 +309,8 @@ flowchart LR
     trip --> shell
     newtrip --> anycity
     itin --> anycity
+    itin --> photo
+    exp --> photo
     anycity --> ip
     anycity --> flags
     shell --> sess
@@ -315,6 +325,21 @@ flowchart LR
 | API access | `lib/api.ts`: one `call()` adds `Authorization: Bearer` and `X-Request-ID`, maps the §6.3 error envelope to `ApiError`, retries once after a session refresh | Types are hand-copied from `contracts/openapi.v1.json` and `openapi.any-city.v1.json`, not generated |
 | Any-city switch | `lib/flags.ts` `anyCityOn`: ON only when `NEXT_PUBLIC_FEATURES_DISABLED` holds `!any_city_mode` (same rule as `apps/web`, A2 §3.1) | OFF hides the city search, source badges and the attribution footer |
 | Deployment | `apps/demo-web/Dockerfile` (`node:22-slim`, `next start`, port 3000); deploy workflows pick it with `<ENV>_WEB_APP_DIR` and pass `API_ORIGIN` and `NEXT_PUBLIC_API_BASE_URL=/api/v1` | [deployment guide](../guides/deployment.md); rollback unsets the variable |
-| Map | `components/map.tsx` draws OpenStreetMap raster tiles itself | `apps/web` uses MapLibre GL with OpenFreeMap |
-| Tests | 18 Vitest unit tests (`tests/unit/`), 5 Playwright tests with axe (`e2e/`), CI job `demo-web` | `apps/web` keeps its larger suite |
+| Map | `components/map.tsx` `TripMap`: MapLibre GL with the OpenFreeMap `liberty` style (`584045d`) | Same tile service as `apps/web` |
+| Photos | `components/place-photo.tsx`: `PlacePhoto`, `PhotoCredit`, `PhotoRow` on explore, itinerary and summary | Shows a Commons photo only with its credit and licence; otherwise a neutral category picture (IMD-230, D-F5) |
+| Tests | 235 Vitest tests in 14 files (`tests/unit/`, run in RUN-138), 6 Playwright tests with axe in 2 spec files (`e2e/`), CI job `demo-web` | `apps/web` keeps its larger suite |
+
+## 10. Final state at `7b3658d` (RUN-138)
+
+| Concern | Final state | Proof |
+| --- | --- | --- |
+| Hosting | AWS ap-south-1: ECS Express Mode on Fargate runs the web and API containers; images in ECR; secrets in SSM Parameter Store, passed as ECS `secrets`; logs in CloudWatch; GitHub Actions deploys through an OIDC role | A1 §3 and §4; IMD-99, IMD-102; `infra/aws/services/*.tmpl`, `deploy-staging.yml`, `deploy-production.yml` |
+| Data | Amazon RDS PostgreSQL 16 with pgvector; the vectors are in `rag_chunks` in the same database | IMD-105, IMD-115; migration `0007_rag_store` |
+| Auth | Supabase Auth for sign-in only; the API verifies tokens (JWKS) and takes the user ID only from the token | IMD-100, IMD-101, IMD-204 |
+| Web | `apps/demo-web` (TripBook) is the final frontend; `apps/web` stays as the tested reference and the rollback target | IMD-225 |
+| AI chain | Gemini `GEMINI_MODEL_ID` → `GEMINI_FALLBACK_MODEL_ID` once after a 429 or 503 → optional Groq → labelled rule-based plan; at most one repair call overall; embeddings stay with Gemini, with lexical fallback | IMD-222, IMD-223, IMD-112, IMD-33 |
+| Live data | Nominatim (search), Overpass (places; backup endpoint after 120 s), Wikivoyage and Wikipedia (guides), Wikimedia Commons (photos), OpenRouteService (routes, distance fallback) | A2; IMD-226; IMD-230 |
+| Ranking of live cities | Shortlist reserves min(2 × days, 8) slots for the most notable non-food places | IMD-229 |
+| Live prices | Only from OpenStreetMap `fee` and `charge` tags, labelled "OpenStreetMap (not checked)"; otherwise "Price unknown" | IMD-227; IMD-46 still excludes price lookups |
+| Deployed state | Staging and production results (switch state, URL, smoke, tag) are not recorded in the repository | [gates.md](../progress/gates.md) SG-7 pre-close, SG-8 not run |
 
