@@ -45,6 +45,12 @@ _NATURE_TAGS: Final[Mapping[tuple[str, str], tuple[Tag, ...]]] = {
     ("natural", "beach"): (Tag.OUTDOOR, Tag.WATER),
     ("natural", "peak"): (Tag.OUTDOOR, Tag.VIEWS),
 }
+# IMD-229: named lakes and reservoirs are nature places; a point needs an explicit lake-like
+# ``water`` value, an area (way or relation) does not. Flowing or waste water is never a place.
+_LAKE_WATER: Final[frozenset[str]] = frozenset({"lake", "reservoir", "lagoon"})
+_NOT_A_LAKE: Final[frozenset[str]] = frozenset(
+    {"river", "canal", "stream", "ditch", "drain", "wastewater"}
+)
 _ENTERTAINMENT_TAGS: Final[Mapping[str, tuple[Tag, ...]]] = {
     "theatre": (Tag.THEATRE, Tag.MUSIC, Tag.EVENING),
     "arts_centre": (Tag.ART, Tag.MUSIC, Tag.EVENING),
@@ -129,8 +135,11 @@ class GateResult:
         return self.status == "passed"
 
 
-def map_tags(tags: Mapping[str, str]) -> Mapped | None:
-    """The first matching row of the A2 §6.3 table, or None for an unmapped element."""
+def map_tags(tags: Mapping[str, str], *, area: bool = True) -> Mapped | None:
+    """The first matching row of the A2 §6.3 table, or None for an unmapped element.
+
+    ``area`` is False for an OSM node: a water node needs a lake-like ``water`` value (IMD-229).
+    """
     tourism = tags.get("tourism")
     historic = tags.get("historic")
     amenity = tags.get("amenity")
@@ -146,6 +155,12 @@ def map_tags(tags: Mapping[str, str]) -> Mapped | None:
         nature_tags = _NATURE_TAGS.get((key, tags.get(key, "")))
         if nature_tags is not None:
             return Mapped(Category.NATURE, nature_tags, 75)
+    if (
+        tags.get("natural") == "water"
+        and tags.get("leisure") != "water_park"
+        and (tags.get("water") in _LAKE_WATER if not area else tags.get("water") not in _NOT_A_LAKE)
+    ):
+        return Mapped(Category.NATURE, (Tag.OUTDOOR, Tag.WATER, Tag.VIEWS), 60)
     if amenity in _FOOD_AMENITIES:
         food_tags: tuple[Tag, ...] = (Tag.LUNCH, Tag.DINNER)
         if amenity == "cafe":
@@ -321,7 +336,7 @@ def _to_place(
     ):
         counts.invalid += 1
         return None
-    mapped = map_tags(tags)
+    mapped = map_tags(tags, area=element.osm_type != "n")
     if mapped is None:
         counts.unmapped += 1
         return None

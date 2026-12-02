@@ -644,3 +644,50 @@ def test_imd227_costs_count_osm_prices_as_known_and_the_rest_incomplete() -> Non
     )
     assert len(summary.incomplete_items) == 1
     assert summary.estimate_lo == summary.estimate_hi == 10000  # 2 adults x 50.00 INR, in paise
+
+
+# ---------------------------------------------------------------- IMD-229 lakes
+
+
+def test_imd229_named_lake_way_kept_as_nature() -> None:
+    lake = run([el(7, {"natural": "water", "water": "lake"}, osm_type="w", name="Lake Pichola")])
+    assert len(lake) == 1
+    assert lake[0].category is Category.NATURE
+    assert lake[0].tags == (Tag.OUTDOOR, Tag.WATER, Tag.VIEWS)
+    assert lake[0].typical_duration_min == 60
+    assert lake[0].indoor is False
+
+
+@pytest.mark.parametrize("osm_type", ["w", "r"])
+def test_imd229_named_water_area_without_water_value_kept(osm_type: OsmType) -> None:
+    assert len(run([el(8, {"natural": "water"}, osm_type=osm_type, name="Sagar")])) == 1
+
+
+@pytest.mark.parametrize("water", ["lake", "reservoir", "lagoon"])
+def test_imd229_water_node_kept_only_when_lake_like(water: str) -> None:
+    assert len(run([el(9, {"natural": "water", "water": water}, name="Sagar")])) == 1
+    assert run([el(9, {"natural": "water"}, name="Sagar")]) == ()
+    assert run([el(9, {"natural": "water", "water": "pond"}, name="Sagar")]) == ()
+
+
+@pytest.mark.parametrize(
+    "tags",
+    [
+        {"natural": "water", "water": "river"},
+        {"natural": "water", "water": "wastewater"},
+        {"natural": "water", "leisure": "water_park"},
+    ],
+)
+def test_imd229_rivers_waste_water_and_water_parks_dropped(tags: dict[str, str]) -> None:
+    assert run([el(10, tags, osm_type="w", name="Not A Lake")]) == ()
+
+
+def test_imd229_unnamed_pond_dropped() -> None:
+    result = normalise(
+        [el(11, {"natural": "water", "water": "pond"}, osm_type="w", name=None)],
+        destination_external_ref=REF,
+        bbox=BBOX,
+        currency="INR",
+    )
+    assert result.places == ()
+    assert result.dropped_invalid == 1

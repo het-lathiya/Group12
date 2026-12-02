@@ -28,7 +28,7 @@ OVERPASS_TAGS: Final[tuple[tuple[str, tuple[str, ...]], ...]] = (
         ("monument", "memorial", "castle", "fort", "ruins", "archaeological_site", "palace"),
     ),
     ("leisure", ("park", "garden", "nature_reserve")),
-    ("natural", ("beach", "peak")),
+    ("natural", ("beach", "peak", "water")),
     (
         "amenity",
         (
