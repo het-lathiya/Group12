@@ -369,6 +369,25 @@ async def test_tc_473_daily_cap_per_user_is_429(
 
 
 @pytest.mark.asyncio
+async def test_tc_473_retrying_a_failed_import_counts_against_the_daily_cap(
+    db_session: AsyncSession, auth_user: AuthUser
+) -> None:
+    async for live in _live(db_session, live_daily_imports_per_user=1):
+        first = await _resolve(live, auth_user, LIVETON)
+        assert first.status_code == 202
+        await db_session.execute(
+            update(Destination)
+            .where(Destination.id == uuid.UUID(first.json()["destination_id"]))
+            .values(import_status="failed", import_started_at=datetime.now(UTC))
+        )
+        # The retry downloads the city again, so the cap stops it like a new city.
+        retried = await _resolve(live, auth_user, LIVETON)
+        assert retried.status_code == 429, retried.text
+        assert retried.json()["error"]["code"] == "RATE_LIMITED"
+        assert len(live.submitted) == 1
+
+
+@pytest.mark.asyncio
 async def test_tc_473_daily_cap_global_is_429(
     db_session: AsyncSession, auth_user: AuthUser
 ) -> None:
