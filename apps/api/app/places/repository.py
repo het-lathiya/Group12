@@ -92,8 +92,14 @@ async def insert_live_destination(session: AsyncSession, row: Destination) -> De
     return row
 
 
-async def requeue_live_import(session: AsyncSession, destination_id: UUID) -> None:
-    """Queue a failed or expired live import again (A2 §6.1); places stay as they are."""
+async def requeue_live_import(
+    session: AsyncSession, destination_id: UUID, *, requested_by: UUID | None = None
+) -> None:
+    """Queue a failed or expired live import again (A2 §6.1); places stay as they are.
+
+    ``requested_by`` moves the per-user daily cap to the user who asked for the retry.
+    """
+    requester = {} if requested_by is None else {"import_requested_by": requested_by}
     await session.execute(
         update(Destination)
         .where(Destination.id == destination_id, Destination.data_tier == "live")
@@ -103,6 +109,7 @@ async def requeue_live_import(session: AsyncSession, destination_id: UUID) -> No
             nearby_city=None,
             import_started_at=None,
             updated_at=func.now(),
+            **requester,
         )
     )
 
