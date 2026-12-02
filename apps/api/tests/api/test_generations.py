@@ -598,8 +598,9 @@ async def test_the_recorded_gemini_answer_runs_the_whole_pipeline(
     items = list(
         await db_session.scalars(
             select(ItineraryItem)
+            .join(ItineraryDay, ItineraryDay.id == ItineraryItem.day_id)
             .where(ItineraryItem.trip_id == uuid.UUID(trip))
-            .order_by(ItineraryItem.position)
+            .order_by(ItineraryDay.day_number, ItineraryItem.position)
         )
     )
     assert [(item.origin, item.note_origin) for item in items] == [("model", "ai")] * 4
