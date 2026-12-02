@@ -2,6 +2,12 @@
 
 One line per task part of Sprint 7 (task register). Evidence lives in the part records under `docs/progress/parts/`; the gate card IMP-799 compiles this index from them. The Status column comes from the merged pull requests, not from the records' own status lines, which were written before merging. The Acceptance column is copied from each part record and is not upgraded here.
 
+**RUN-140A refresh · Junaid · 3 December 2026 · source `main` at `46b0757`.** The SG-7 result is
+[not closed](gates.md#sg-7-result-run-140a-3-december-2026): 10 pass, 2 fail and 5 not verifiable in the repo.
+The release candidate is `v1.0.0-rc2` on `77192e5` (IMD-228), deployed to staging and production on 1 December.
+No points are added. The allocation and point tables below are unchanged from the part records and merged PRs.
+See [RC evidence and Sprint 7 records since 29 November](#rc-evidence-and-sprint-7-records-since-29-november-run-140a).
+
 Refreshed by Jeel in RUN-114B on **29 November 2026**, source `main` at `7f43f4c`.
 SG-7 is **pre-close, not passed; 0 points for this update until gate closure**. See
 [gate criteria](gates.md#sg-7-pre-close-criteria) and [RC1 acceptance](../acceptance/rc1.md).
@@ -39,7 +45,7 @@ outcomes and replacement dates are **pending staging window**.
 | IMP-711 | "Today" companion view for trip days | — | Manasvi (lead), Het | 3 | none | none | — | **cut** (IMD-65); `today_view` not built | not built | none |
 | IMP-712 | Budget-fit suggestions when a plan is over budget | — | Junaid (lead), Jeel, Krrish | 7 | none | none | — | **cut** (IMD-65); `budget_fit` not built | not built | none |
 | IMP-713 | Destination and place context cards from Wikivoyage and Wikipedia | — | Malhar (lead), Jeel, Kirtan | 6 | none | none | — | **cut** (IMD-65); `context_cards` not built | not built | none |
-| IMP-799 | Sprint 7 gate SG-7: release candidate | whole-task | Kirtan | 2 (pending) | RUN-087 / RUN-114B | #292; pre-close PR pending staging window | 22 Nov (original record only) | **pre-close**: not passed | see [gates.md, SG-7](gates.md#sg-7-end-of-week-7-release-candidate-and-extension-freeze-imp-799) | [record](parts/IMP-799-whole-task.md) |
+| IMP-799 | Sprint 7 gate SG-7: release candidate | whole-task | Kirtan | 2 (pending) | RUN-087 / RUN-114B / RUN-140A | #292; pre-close #321; result: RUN-140A PR | 22 Nov (original record only); pre-close 29 Nov | **result 3 Dec: not closed** (10 pass, 2 fail, 5 not verifiable in repo); pre-close 29 Nov not passed | see [gates.md, SG-7](gates.md#sg-7-end-of-week-7-release-candidate-and-extension-freeze-imp-799) | [record](parts/IMP-799-whole-task.md) |
 
 **Points.** Sprint 7 plans 62 points on 14 cards. IMP-708 to IMP-713 (36 points) are extensions, cut by IMD-65, so 26 points are in scope. 18 points over 11 parts on 5 cards are merged (IMP-701 3, IMP-702 5, IMP-705 1, IMP-706 3, IMP-707 6); IMP-706 and the IMP-707 user-guide and deployment-guide parts are merged with their human steps still open. Pending: IMP-703 (3 points, earned by the device and screen-reader sessions), IMP-704 (3 points, not started) and the gate card IMP-799 (2 points, provisional).
 
@@ -248,7 +254,7 @@ Result: **114 cards**: 71 done, 27 done with an open item, 6 open (IMP-113, IMP-
 | IMP-711 | 7 | "Today" companion view for trip days | CODE | cut (IMD-65) | not built; no route, table or screen | — |
 | IMP-712 | 7 | Budget-fit suggestions when a plan is over budget | CODE | cut (IMD-65) | not built; no route, table or screen | — |
 | IMP-713 | 7 | Destination and place context cards from Wikivoyage and Wikipedia | CODE | cut (IMD-65) | not built; no route, table or screen | — |
-| IMP-799 | 7 | Sprint 7 gate SG-7: release candidate | VERIFY | pre-close; not passed | [gates.md, SG-7](gates.md#sg-7-end-of-week-7-release-candidate-and-extension-freeze-imp-799) | gate confirmation and tag `v1.0-rc1` · Kirtan · pending staging window |
+| IMP-799 | 7 | Sprint 7 gate SG-7: release candidate | VERIFY | result 3 Dec (RUN-140A): not closed; pre-close 29 Nov not passed | [gates.md, SG-7](gates.md#sg-7-end-of-week-7-release-candidate-and-extension-freeze-imp-799) | gate confirmation and tag `v1.0-rc1` · Kirtan · pending staging window |
 
 ## Proposed decisions for team review
 
@@ -313,10 +319,27 @@ are **pending staging window**, with no completed work or points inferred.
 | IMD-221 | IT314 course artefacts, 0 points, required ZIP and evaluation-period availability. | [Course index](../course/README.md). |
 | IMD-222 | Optional Gemini backup model and labelled rules; billing cap remains to be validated. | [Fallback part](parts/IMD-222-gemini-fallback-model.md). |
 | IMD-223 | Optional Groq after Gemini models, same schemas/budget/caps; migration 0009. | [Provider/chain](parts/IMD-223-groq-provider.md); live success pending staging window. |
-| IMD-224 | V5 built/evaluated but not activated; v2 remains active. | [V5 report](../test-reports/prompt-v5-eval-2026-11-29.md). |
+| IMD-224 | V5 built/evaluated but not activated; v2 remains active. **Later state (RUN-140A):** the register row now records v5 active after the RUN-111b live gate (30 Nov, #322); the deploy templates set v5 (RUN-117A, #323). | [V5 report](../test-reports/prompt-v5-eval-2026-11-29.md), [register](../spec/DECISION_REGISTER.md). |
 
 The [decision register](../spec/DECISION_REGISTER.md) is authoritative. Proposed changes
 are not approved by a document refresh.
+
+## RC evidence and Sprint 7 records since 29 November (RUN-140A)
+
+Compiled from the merged PRs, the part records and the GitHub Actions runs at `46b0757`. A merge or a green deploy does not close a human or staging acceptance item. **0 points.**
+
+| Item | Source | Recorded result | Still open |
+| --- | --- | --- | --- |
+| RUN-114A: tests force MOCK (N5) | [#320](https://github.com/het-lathiya/Group12/pull/320), 29 Nov | `tests/conftest.py` isolates the provider settings; `tests/unit/test_settings_isolation.py`. The PR reports `pytest tests/unit` 2013 passed. Later CI on `main` is green (below) | none recorded for N5 |
+| RUN-114B: SG-7 pre-close, sprint records, course refresh | [#321](https://github.com/het-lathiya/Group12/pull/321), 29 Nov | [pre-close](parts/RUN-114B-sg7-preclose.md), [sprint records](parts/RUN-114B-sprint-records.md), [course contribution](parts/RUN-114B-course-contribution.md) | superseded by the 3 December result |
+| RUN-111b: prompt v5 live gate | [#322](https://github.com/het-lathiya/Group12/pull/322), 30 Nov | 3/3 plans valid and usable, guide citations in 3/3, 0 invented IDs (IMD-224) | citing remains the model's choice (RUN-132: 0) |
+| Tag-format failure | [Deploy production 46482759727](https://github.com/het-lathiya/Group12/actions/runs/46482759727), 30 Nov, `50bc411` | `tag 'v1.0-rc1' is not a release tag (vMAJOR.MINOR.PATCH)` | resolved by IMD-228 |
+| Release candidate `v1.0.0-rc2` | tag on `77192e5` (1 Dec) | [CI 46709069545](https://github.com/het-lathiya/Group12/actions/runs/46709069545) and [E2E 46709069586](https://github.com/het-lathiya/Group12/actions/runs/46709069586) green. [Deploy staging 46712947439](https://github.com/het-lathiya/Group12/actions/runs/46712947439), then [Deploy production 46717996569](https://github.com/het-lathiya/Group12/actions/runs/46717996569) and [46723100341](https://github.com/het-lathiya/Group12/actions/runs/46723100341): release task and smoke and CORS check green (`5 passed`) | ACC-01 to ACC-18 on staging, deployed security rows, production switch values (gate rows 3, 4, 8, 14, 16) |
+| Live records (local, production-like) | [RUN-129 and RUN-132](../test-reports/live-final-2026-12-01.md), [#337](https://github.com/het-lathiya/Group12/pull/337) and [#340](https://github.com/het-lathiya/Group12/pull/340); RUN-136 probe in [#346](https://github.com/het-lathiya/Group12/pull/346) | RUN-129 found D-F1 to D-F7; RUN-132 records all seven FIXED. RUN-136: Udaipur import completed, with lakes and Commons photos | not staging; international city and Gemini fallback model not run |
+| `main` at this refresh | `46b0757` | [CI 46960864062](https://github.com/het-lathiya/Group12/actions/runs/46960864062) and [E2E 46960864061](https://github.com/het-lathiya/Group12/actions/runs/46960864061) green | — |
+| Human results | [usability-1](../acceptance/usability-1/findings.md), [human results](#human-results-of-sprint-7) | No human session result was added after 29 November: the usability findings file is still an empty template | IMP-703, IMP-704, IMP-611 and the IMP-707 trials |
+
+The work of 30 November to 2 December (RUN-115 to RUN-141, #322 to #351, IMD-225 to IMD-233) belongs to the Sprint 8 week and is indexed in [sprint-8.md](sprint-8.md) and the [course Sprint 8 document](../course/02-sprints/sprint-8.md). This index lists only what bears on SG-7. IMD-228 (release tags) is recorded in RUN-140A.
 
 ## Carried-over items
 
