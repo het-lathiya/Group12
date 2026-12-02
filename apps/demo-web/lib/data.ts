@@ -83,10 +83,8 @@ export const trips = [
 export const destinations = [
   { name: "Jaipur", country: "Rajasthan", img: u("photo-1477587458883-47145ed94245") },
   { name: "Goa", country: "Goa", img: u("photo-1512343879784-a960bf40e7f2") },
-  { name: "Udaipur", country: "Rajasthan", img: u("photo-1568495248636-6432b97bd949") },
   { name: "Kerala", country: "Kerala", img: u("photo-1602216056096-3b40cc0c9944") },
   { name: "Manali", country: "Himachal", img: u("photo-1626621341517-bbf3d9990a23") },
-  { name: "Varanasi", country: "Uttar Pradesh", img: u("photo-1561361513-2d000a50f0dc") },
 ];
 
 export const costs = {
