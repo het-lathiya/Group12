@@ -252,68 +252,18 @@ export function TripHeader({ trip, tripId }: { trip?: Trip; tripId: string }) {
   );
 }
 
-const footerInfo = {
-  privacy: {
-    title: "Privacy Policy",
-    body: "TripBook stores your account, profile and trip data so you can plan and revisit your trips. Do not enter sensitive personal details in free-text trip notes.",
-  },
-  terms: {
-    title: "Terms of Use",
-    body: "TripBook is a Group 12 demo application. AI-generated itineraries, opening hours, travel times, and cost estimates are provided for planning convenience—always verify details with venues before travelling.",
-  },
-  support: {
-    title: "Support",
-    body: "Need help with the TripBook demo? Check your trip validation findings on the Day-by-Day tab or contact the Group 12 project team for assistance.",
-  },
-} as const;
-
-type FooterModalKey = keyof typeof footerInfo;
-
+/** Privacy, Terms and Support are public pages; Google's consent screen links to the first two. */
 export function Footer() {
-  const [modal, setModal] = useState<FooterModalKey | null>(null);
-
-  useEffect(() => {
-    if (!modal) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setModal(null); };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [modal]);
-
-  const info = modal ? footerInfo[modal] : null;
-
   return (
-    <>
-      <footer className="no-print mt-16 border-t border-hair bg-white">
-        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-6 text-xs text-muted md:px-6">
-          <p><span className="font-extrabold text-slate">TripBook</span> © 2026 Group 12. Travel planned with AI.</p>
-          <div className="flex gap-5">
-            <button type="button" onClick={() => setModal("privacy")} className="min-h-[44px] hover:text-coral sm:min-h-0">Privacy</button>
-            <button type="button" onClick={() => setModal("terms")} className="min-h-[44px] hover:text-coral sm:min-h-0">Terms</button>
-            <button type="button" onClick={() => setModal("support")} className="min-h-[44px] hover:text-coral sm:min-h-0">Support</button>
-          </div>
-        </div>
-      </footer>
-      <AnimatePresence>
-        {info && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            onClick={() => setModal(null)} className="no-print fixed inset-0 z-50 grid place-items-center bg-slate/50 p-4 backdrop-blur-sm">
-            <motion.div role="dialog" aria-modal="true" aria-labelledby="footer-modal-title"
-              initial={{ opacity: 0, scale: 0.95, y: 10 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 10 }}
-              onClick={(e) => e.stopPropagation()} className="card w-full max-w-md p-6 shadow-2xl">
-              <div className="flex items-center justify-between gap-3">
-                <h2 id="footer-modal-title" className="text-lg font-bold">{info.title}</h2>
-                <button type="button" onClick={() => setModal(null)} aria-label="Close" className="grid h-11 w-11 place-items-center rounded-lg text-muted hover:bg-canvas hover:text-slate">
-                  <Icon name="close" />
-                </button>
-              </div>
-              <p className="mt-3 text-sm leading-relaxed text-body">{info.body}</p>
-              <div className="mt-5 flex justify-end">
-                <button type="button" onClick={() => setModal(null)} className="btn-dark !py-2 !text-xs">Close</button>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </>
+    <footer className="no-print mt-16 border-t border-hair bg-white">
+      <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-6 text-xs text-muted md:px-6">
+        <p><span className="font-extrabold text-slate">TripBook</span> © 2026 Group 12. Travel planned with AI.</p>
+        <nav aria-label="Information" className="flex gap-5">
+          <Link href="/privacy/" className="flex min-h-[44px] items-center hover:text-coral sm:min-h-0">Privacy</Link>
+          <Link href="/terms/" className="flex min-h-[44px] items-center hover:text-coral sm:min-h-0">Terms</Link>
+          <Link href="/support/" className="flex min-h-[44px] items-center hover:text-coral sm:min-h-0">Support</Link>
+        </nav>
+      </div>
+    </footer>
   );
 }

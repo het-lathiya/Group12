@@ -290,6 +290,9 @@ function AuthForm({ mode }: { mode: "in" | "up" }) {
               <span className="flex items-center gap-3"><GoogleG />Continue with Google</span>
             )}
           </motion.button>
+          <motion.p variants={item} className="mt-3 text-center text-xs text-muted">
+            By continuing you agree to the <Link href="/terms/" className="font-semibold text-coral-deep underline">Terms</Link> and <Link href="/privacy/" className="font-semibold text-coral-deep underline">Privacy</Link>.
+          </motion.p>
           <motion.p variants={item} className="mt-8 text-center text-sm text-body">
             {up ? "Already have an account? " : "New to TripBook? "}
             <Link href={up ? "/sign-in/" : "/sign-up/"} className="font-semibold text-coral-deep hover:underline">{up ? "Sign in" : "Create one"}</Link>
