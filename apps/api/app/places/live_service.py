@@ -184,7 +184,7 @@ async def resolve(
     now = now or datetime.now(UTC)
     existing = await repository.destination_by_ref(session, PROVIDER, osm_ref)
     if existing is not None:
-        return await _existing(session, settings, user_id, existing, submit, now)
+        return await _existing(session, existing, submit, now)
 
     try:
         place = await geocoder.lookup(osm_ref)
@@ -253,12 +253,7 @@ async def _check_daily_cap(
 
 
 async def _existing(
-    session: AsyncSession,
-    settings: Settings,
-    user_id: UUID,
-    row: DestinationRow,
-    submit: ImportSubmitter,
-    now: datetime,
+    session: AsyncSession, row: DestinationRow, submit: ImportSubmitter, now: datetime
 ) -> ResolveResult:
     expired = row.expires_at is not None and row.expires_at <= now
     if row.import_status == "failed" or (row.import_status == "completed" and expired):
@@ -267,9 +262,8 @@ async def _existing(
                 "The map data service is busy. Try again after the cooldown.",
                 retry_after_s=retry_after_s,
             )
-        # A retry downloads the whole city again, so it counts like a new import (A2 §6.1).
-        await _check_daily_cap(session, settings, user_id, now)
-        await repository.requeue_live_import(session, row.id, requested_by=user_id)
+        # Resolving an existing destination does not count against the daily cap (A2 §6.1).
+        await repository.requeue_live_import(session, row.id)
         # Load the response while the request's transaction is still open. Committing inside
         # session.begin() closes it, so a refresh after commit raises InvalidRequestError.
         await session.refresh(row)
