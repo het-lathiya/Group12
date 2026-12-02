@@ -301,7 +301,11 @@ it("does not save a version when the itinerary has no plan revision", async () =
 
 it("renders no body when the versions response is empty", async () => {
   const posts: string[] = [];
-  stubLoaded({ trip_id: TRIP_ID, plan_revision: 1, days: [], findings: [] }, null, posts);
+  stubLoaded(
+    { trip_id: TRIP_ID, plan_revision: 1, days: [], findings: [] },
+    null,
+    posts,
+  );
 
   await waitFor(() =>
     expect(screen.queryByText("Loading versions")).not.toBeInTheDocument(),

@@ -6,13 +6,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 vi.mock("@/components/trips/TripWizard", () => ({
-  TripWizard: ({
-    draftId,
-    editId,
-  }: {
-    draftId?: string;
-    editId?: string;
-  }) => (
+  TripWizard: ({ draftId, editId }: { draftId?: string; editId?: string }) => (
     <div
       data-testid="wizard"
       data-draft={draftId ?? ""}

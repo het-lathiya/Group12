@@ -416,10 +416,14 @@ describe("ItemEditor", () => {
       screen.getByRole("button", { name: "Remove Old Mill Museum (sample)" }),
     );
     await user.click(
-      within(screen.getByRole("dialog")).getByRole("button", { name: "Remove" }),
+      within(screen.getByRole("dialog")).getByRole("button", {
+        name: "Remove",
+      }),
     );
     expect(
-      await screen.findByText("This change conflicts with the trip's current state"),
+      await screen.findByText(
+        "This change conflicts with the trip's current state",
+      ),
     ).toBeInTheDocument();
 
     // Remove success + clicking Undo sends POST add item
@@ -428,7 +432,9 @@ describe("ItemEditor", () => {
       screen.getByRole("button", { name: "Remove Old Mill Museum (sample)" }),
     );
     await user.click(
-      within(screen.getByRole("dialog")).getByRole("button", { name: "Remove" }),
+      within(screen.getByRole("dialog")).getByRole("button", {
+        name: "Remove",
+      }),
     );
     await waitFor(() => expect(resolveEdit).not.toBeNull());
     resolveEdit?.();
@@ -453,10 +459,14 @@ describe("ItemEditor", () => {
     await user.clear(screen.getByLabelText("Duration (minutes)"));
     await user.type(screen.getByLabelText("Duration (minutes)"), "60");
     await user.click(screen.getByRole("button", { name: "Save" }));
-    expect(await screen.findByRole("button", { name: "Saving…" })).toBeDisabled();
+    expect(
+      await screen.findByRole("button", { name: "Saving…" }),
+    ).toBeDisabled();
     resolvePatch(json(editResult([{ ...ITEM, duration_min: 60 }, ITEM_B])));
     await waitFor(() =>
-      expect(screen.queryByRole("button", { name: "Saving…" })).not.toBeInTheDocument(),
+      expect(
+        screen.queryByRole("button", { name: "Saving…" }),
+      ).not.toBeInTheDocument(),
     );
 
     answer = () =>

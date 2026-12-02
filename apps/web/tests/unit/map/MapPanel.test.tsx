@@ -249,9 +249,11 @@ describe("MapPanel", () => {
   });
 
   it("falls back to list when getContext throws, when MapLibre constructor throws, and handles empty stops / missing source", () => {
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(() => {
-      throw new Error("canvas blocked");
-    });
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(
+      () => {
+        throw new Error("canvas blocked");
+      },
+    );
     const first = renderPanel();
     expect(screen.getByRole("status")).toHaveTextContent(
       "Map unavailable; list view shown",
@@ -270,7 +272,9 @@ describe("MapPanel", () => {
 
     fake.throwOnCreate = false;
     fake.omitSource = true;
-    render(<MapPanel items={[]} selectedItemId={null} onSelectItem={vi.fn()} />);
+    render(
+      <MapPanel items={[]} selectedItemId={null} onSelectItem={vi.fn()} />,
+    );
     emit("load");
     expect(fake.maps[0].line).toBeNull();
   });

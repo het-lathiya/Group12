@@ -326,7 +326,9 @@ describe("MoveControls", () => {
       "3",
     );
     await user.click(
-      screen.getByRole("button", { name: "Move Old Mill Museum (sample) to day 3" }),
+      screen.getByRole("button", {
+        name: "Move Old Mill Museum (sample) to day 3",
+      }),
     );
     await waitFor(() =>
       expect(patches.at(-1)?.body).toEqual({ plan_revision: 3, day_number: 3 }),

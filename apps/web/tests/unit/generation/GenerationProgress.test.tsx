@@ -411,7 +411,10 @@ describe("GenerationProgress and GeneratePage edge branches", () => {
     const onRetry = vi.fn();
     const onRuleBased = vi.fn();
     const client = new QueryClient({
-      defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+      defaultOptions: {
+        queries: { retry: false },
+        mutations: { retry: false },
+      },
     });
     const view = render(
       <QueryClientProvider client={client}>
@@ -559,7 +562,8 @@ describe("GenerationProgress and GeneratePage edge branches", () => {
       }
       if (request.method === "POST") {
         if (mode === "network") throw new TypeError("offline");
-        if (mode === "api500") return json(envelope("INTERNAL", "Start failed."), 500);
+        if (mode === "api500")
+          return json(envelope("INTERNAL", "Start failed."), 500);
         if (mode === "conflict") {
           return json(envelope("GENERATION_IN_PROGRESS", "Running."), 409);
         }
@@ -588,8 +592,10 @@ describe("GenerationProgress and GeneratePage edge branches", () => {
     mode = "ok";
     vi.stubGlobal("fetch", async (request: Request) => {
       const path = new URL(request.url).pathname;
-      if (path === "/api/v1/me") return json({ ai_notice_ack_at: "2026-11-01T10:00:00Z" });
-      if (request.method === "POST") return json(generation(GEN_ID, "queued"), 202);
+      if (path === "/api/v1/me")
+        return json({ ai_notice_ack_at: "2026-11-01T10:00:00Z" });
+      if (request.method === "POST")
+        return json(generation(GEN_ID, "queued"), 202);
       return json(generation(GEN_ID, "running"));
     });
     renderPage();
@@ -597,7 +603,9 @@ describe("GenerationProgress and GeneratePage edge branches", () => {
     fireEvent.click(btns[btns.length - 1]);
     await advance(0);
     await advance(GIVE_UP_AFTER_S * 1000);
-    const timeoutReload = screen.getAllByRole("button", { name: "Reload" }).at(-1)!;
+    const timeoutReload = screen
+      .getAllByRole("button", { name: "Reload" })
+      .at(-1)!;
     fireEvent.click(timeoutReload);
     expect(reload).toHaveBeenCalledTimes(2);
   });

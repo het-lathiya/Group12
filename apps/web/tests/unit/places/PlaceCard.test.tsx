@@ -287,7 +287,9 @@ describe("ExplorePage", () => {
     });
     render(
       <QueryClientProvider
-        client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+        client={
+          new QueryClient({ defaultOptions: { queries: { retry: false } } })
+        }
       >
         <ExplorePage />
       </QueryClientProvider>,
@@ -441,7 +443,9 @@ describe("Saved places", () => {
     });
     render(
       <QueryClientProvider
-        client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+        client={
+          new QueryClient({ defaultOptions: { queries: { retry: false } } })
+        }
       >
         <ExplorePage />
       </QueryClientProvider>,
@@ -456,7 +460,9 @@ describe("Saved places", () => {
     });
     render(
       <QueryClientProvider
-        client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+        client={
+          new QueryClient({ defaultOptions: { queries: { retry: false } } })
+        }
       >
         <ExplorePage />
       </QueryClientProvider>,
@@ -489,9 +495,8 @@ describe("Saved places", () => {
   });
 
   it("renders loading state in SavedPlacesPanel when places are undefined", async () => {
-    const { SavedPlacesPanel } = await import(
-      "@/components/places/SavedPlacesPanel"
-    );
+    const { SavedPlacesPanel } =
+      await import("@/components/places/SavedPlacesPanel");
     render(
       <SavedPlacesPanel
         places={undefined}

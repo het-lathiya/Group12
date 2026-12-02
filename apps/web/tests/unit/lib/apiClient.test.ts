@@ -158,9 +158,7 @@ describe("authFetch", () => {
 
 describe("apiOrigin, ApiError.from, api, unwrap, describeError", () => {
   it("throws from apiOrigin when NEXT_PUBLIC_API_BASE_URL is missing", () => {
-    expect(() => apiOrigin("")).toThrow(
-      /NEXT_PUBLIC_API_BASE_URL must be set/,
-    );
+    expect(() => apiOrigin("")).toThrow(/NEXT_PUBLIC_API_BASE_URL must be set/);
   });
 
   it("handles ApiError.from defaults for missing details/retry_after_s and 4xx non-envelope", () => {
@@ -192,7 +190,10 @@ describe("apiOrigin, ApiError.from, api, unwrap, describeError", () => {
     expect(first).toBe(second);
 
     expect(
-      unwrap({ data: { ok: true }, response: new Response(null, { status: 200 }) }),
+      unwrap({
+        data: { ok: true },
+        response: new Response(null, { status: 200 }),
+      }),
     ).toEqual({ ok: true });
     expect(() =>
       unwrap({

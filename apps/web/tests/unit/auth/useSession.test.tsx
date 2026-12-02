@@ -21,7 +21,9 @@ vi.mock("@/lib/auth/supabase", () => ({
     auth: {
       getSession: fake.getSession,
       signOut: fake.signOut,
-      onAuthStateChange: (listener: (event: string, s: Session | null) => void) => {
+      onAuthStateChange: (
+        listener: (event: string, s: Session | null) => void,
+      ) => {
         fake.listener = listener;
         return { data: { subscription: { unsubscribe: fake.unsubscribe } } };
       },
@@ -111,7 +113,9 @@ describe("useSession", () => {
 
   it("ignores async getSession, onAuthStateChange, and pageshow callbacks after unmount", async () => {
     let resolveInitial!: (value: { data: { session: Session | null } }) => void;
-    let resolvePageShow!: (value: { data: { session: Session | null } }) => void;
+    let resolvePageShow!: (value: {
+      data: { session: Session | null };
+    }) => void;
     fake.getSession
       .mockImplementationOnce(
         () =>

@@ -20,7 +20,10 @@ vi.stubEnv("NEXT_PUBLIC_API_BASE_URL", "http://api.test/api/v1");
 const TRIP_ID = "00000000-0000-4000-8000-000000000002";
 vi.mock("next/navigation", () => ({ useParams: () => ({ tripId: TRIP_ID }) }));
 vi.mock("next/dynamic", () => ({
-  default: (loader: () => Promise<unknown>, opts?: { loading?: () => React.ReactNode }) => {
+  default: (
+    loader: () => Promise<unknown>,
+    opts?: { loading?: () => React.ReactNode },
+  ) => {
     void loader();
     return function MockDynamic(props: {
       items: Itinerary["days"][number]["items"];
@@ -30,7 +33,10 @@ vi.mock("next/dynamic", () => ({
       return (
         <div>
           {opts?.loading?.()}
-          <button type="button" onClick={() => props.onSelectItem(props.items[0]?.id ?? "")}>
+          <button
+            type="button"
+            onClick={() => props.onSelectItem(props.items[0]?.id ?? "")}
+          >
             Select map item
           </button>
         </div>
@@ -255,8 +261,19 @@ describe("ItineraryPage", () => {
               date: "2026-11-15",
               theme: null,
               theme_origin: "none",
-              day_cost: { min: "0.00", max: "0.00", currency: "INR", complete: true },
-              items: [{ ...ITEM, id: "00000000-0000-4000-8000-0000000000c9", position: 1 }],
+              day_cost: {
+                min: "0.00",
+                max: "0.00",
+                currency: "INR",
+                complete: true,
+              },
+              items: [
+                {
+                  ...ITEM,
+                  id: "00000000-0000-4000-8000-0000000000c9",
+                  position: 1,
+                },
+              ],
             },
           ],
           findings: [
@@ -387,7 +404,9 @@ describe("ItineraryPage", () => {
     });
     render(
       <QueryClientProvider
-        client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+        client={
+          new QueryClient({ defaultOptions: { queries: { retry: false } } })
+        }
       >
         <ItineraryPage />
       </QueryClientProvider>,

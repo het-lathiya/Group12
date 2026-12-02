@@ -140,15 +140,15 @@ describe("ProfileForm (FR-004)", () => {
     expect(screen.getByLabelText("Display name")).toHaveValue("");
     expect(screen.getByLabelText("Home currency")).toHaveValue("");
     expect(screen.getByLabelText("Home country")).toHaveValue("");
-    expect(
-      screen.getAllByRole("radio", { name: "Balanced" })[0],
-    ).toBeChecked();
+    expect(screen.getAllByRole("radio", { name: "Balanced" })[0]).toBeChecked();
 
     // Invalid home_country triggers field validation error
     await user.type(screen.getByLabelText("Home country"), "1");
     await user.click(screen.getByRole("button", { name: "Save profile" }));
     expect(
-      await screen.findByText("Enter a two-letter ISO 3166-1 country code, such as IN."),
+      await screen.findByText(
+        "Enter a two-letter ISO 3166-1 country code, such as IN.",
+      ),
     ).toBeInTheDocument();
     expect(screen.getByLabelText("Home country")).toHaveAttribute(
       "aria-invalid",
@@ -159,7 +159,9 @@ describe("ProfileForm (FR-004)", () => {
     await user.clear(screen.getByLabelText("Home country"));
     await user.click(screen.getByRole("button", { name: "Save profile" }));
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Save profile" })).toBeDisabled(),
+      expect(
+        screen.getByRole("button", { name: "Save profile" }),
+      ).toBeDisabled(),
     );
     resolveSave([{ field: "other", message: "Unexpected server rule." }]);
     expect(await screen.findByRole("alert")).toHaveTextContent(

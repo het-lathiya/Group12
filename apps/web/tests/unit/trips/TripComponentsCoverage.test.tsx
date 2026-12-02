@@ -242,7 +242,13 @@ describe("Trip components white-box coverage", () => {
       if (searchMode === "error") {
         searchMode = "empty";
         return json(
-          { error: { code: "INTERNAL", message: "Search failed.", request_id: "r1" } },
+          {
+            error: {
+              code: "INTERNAL",
+              message: "Search failed.",
+              request_id: "r1",
+            },
+          },
           500,
         );
       }
@@ -389,11 +395,7 @@ describe("Trip components white-box coverage", () => {
     ]);
     wrap(
       <>
-        <TripDetailsStep
-          formId="details-form"
-          locked={false}
-          onSave={onSave}
-        />
+        <TripDetailsStep formId="details-form" locked={false} onSave={onSave} />
         <button type="submit" form="details-form">
           Submit
         </button>
@@ -413,21 +415,35 @@ describe("Trip components white-box coverage", () => {
     expect(screen.getByLabelText("Destination")).toHaveValue(DEST_ID);
 
     // Trigger client validation errors on adults, children, and budget.amount
-    fireEvent.change(screen.getByLabelText("Adults"), { target: { value: "0" } });
-    fireEvent.change(screen.getByLabelText("Children"), { target: { value: "-1" } });
+    fireEvent.change(screen.getByLabelText("Adults"), {
+      target: { value: "0" },
+    });
+    fireEvent.change(screen.getByLabelText("Children"), {
+      target: { value: "-1" },
+    });
     fireEvent.change(screen.getByLabelText("Budget (optional)"), {
       target: { value: "-5" },
     });
     await user.click(screen.getByRole("button", { name: "Submit" }));
-    expect(screen.getByLabelText("Adults")).toHaveAttribute("aria-invalid", "true");
-    expect(screen.getByLabelText("Children")).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByLabelText("Adults")).toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
+    expect(screen.getByLabelText("Children")).toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
     expect(screen.getByLabelText("Budget (optional)")).toHaveAttribute(
       "aria-invalid",
       "true",
     );
 
-    fireEvent.change(screen.getByLabelText("Adults"), { target: { value: "2" } });
-    fireEvent.change(screen.getByLabelText("Children"), { target: { value: "0" } });
+    fireEvent.change(screen.getByLabelText("Adults"), {
+      target: { value: "2" },
+    });
+    fireEvent.change(screen.getByLabelText("Children"), {
+      target: { value: "0" },
+    });
     fireEvent.change(screen.getByLabelText("Budget (optional)"), {
       target: { value: "" },
     });
@@ -446,7 +462,10 @@ describe("Trip components white-box coverage", () => {
     let patchFail = true;
     vi.stubGlobal("fetch", async (request: Request) => {
       const url = new URL(request.url);
-      if (url.pathname === `/api/v1/trips/${TRIP_ID}` && request.method === "GET") {
+      if (
+        url.pathname === `/api/v1/trips/${TRIP_ID}` &&
+        request.method === "GET"
+      ) {
         if (draftFailures-- > 0) {
           return json(
             {
@@ -511,8 +530,17 @@ describe("Trip components white-box coverage", () => {
           estimate: { min: "0.00", max: "0.00" },
           contingency: { pct: 10, amount: "0.00" },
           planning_total: "0.00",
-          per_traveller: { travellers: 1, largest_share: "0.00", label: "average" },
-          budget: { amount: null, status: "none", ratio_pct: null, excess: null },
+          per_traveller: {
+            travellers: 1,
+            largest_share: "0.00",
+            label: "average",
+          },
+          budget: {
+            amount: null,
+            status: "none",
+            ratio_pct: null,
+            excess: null,
+          },
           by_day: [],
           by_category: [],
           alerts: [],
@@ -588,14 +616,22 @@ describe("Trip components white-box coverage", () => {
     vi.stubGlobal("fetch", async () =>
       json({
         ...baseLive,
-        import: { ...baseLive.import, status: "completed", places_usable: null },
+        import: {
+          ...baseLive.import,
+          status: "completed",
+          places_usable: null,
+        },
       }),
     );
     const v1 = wrap(
       <ImportProgress
         live={{
           ...baseLive,
-          import: { ...baseLive.import, status: "completed", places_usable: null },
+          import: {
+            ...baseLive.import,
+            status: "completed",
+            places_usable: null,
+          },
         }}
         onReady={onReady}
         onSearchNearby={vi.fn()}
@@ -609,7 +645,13 @@ describe("Trip components white-box coverage", () => {
     // 2. Poll failure with ApiError (404 skips retry)
     vi.stubGlobal("fetch", async () =>
       json(
-        { error: { code: "NOT_FOUND", message: "Import missing.", request_id: "r1" } },
+        {
+          error: {
+            code: "NOT_FOUND",
+            message: "Import missing.",
+            request_id: "r1",
+          },
+        },
         404,
       ),
     );
@@ -664,10 +706,16 @@ describe("Trip components white-box coverage", () => {
           },
         ]);
       }
-      if (url.pathname === `/api/v1/trips/${TRIP_ID}` && request.method === "GET") {
+      if (
+        url.pathname === `/api/v1/trips/${TRIP_ID}` &&
+        request.method === "GET"
+      ) {
         return json(TRIP);
       }
-      if (url.pathname === `/api/v1/trips/${TRIP_ID}` && request.method === "PATCH") {
+      if (
+        url.pathname === `/api/v1/trips/${TRIP_ID}` &&
+        request.method === "PATCH"
+      ) {
         patches.push("PATCH");
         return json(TRIP);
       }
@@ -714,7 +762,8 @@ describe("Trip components white-box coverage", () => {
     patches.length = 0;
     vi.stubGlobal("fetch", async (request: Request) => {
       const url = new URL(request.url);
-      if (url.pathname === "/api/v1/me") return json({ default_preferences: {} });
+      if (url.pathname === "/api/v1/me")
+        return json({ default_preferences: {} });
       if (url.pathname === "/api/v1/destinations") {
         return json([
           {
@@ -731,10 +780,16 @@ describe("Trip components white-box coverage", () => {
           },
         ]);
       }
-      if (url.pathname === `/api/v1/trips/${TRIP_ID}` && request.method === "GET") {
+      if (
+        url.pathname === `/api/v1/trips/${TRIP_ID}` &&
+        request.method === "GET"
+      ) {
         return json({ ...TRIP, status: "draft", has_itinerary: false });
       }
-      if (url.pathname === `/api/v1/trips/${TRIP_ID}` && request.method === "PATCH") {
+      if (
+        url.pathname === `/api/v1/trips/${TRIP_ID}` &&
+        request.method === "PATCH"
+      ) {
         patches.push("PATCH");
         return json(TRIP);
       }

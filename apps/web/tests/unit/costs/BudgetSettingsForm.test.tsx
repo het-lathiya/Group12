@@ -3,7 +3,10 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { BudgetSettingsForm, budgetSettingsSchema } from "@/components/costs/BudgetSettingsForm";
+import {
+  BudgetSettingsForm,
+  budgetSettingsSchema,
+} from "@/components/costs/BudgetSettingsForm";
 const flag = vi.hoisted(() => ({ contingency: true }));
 vi.mock("@/lib/flags", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/flags")>();
@@ -236,7 +239,9 @@ describe("BudgetSettingsForm (FR-072)", () => {
     // Invalid contingency client validation
     await user.clear(cont);
     await user.type(cont, "99");
-    await user.click(screen.getByRole("button", { name: "Save budget inputs" }));
+    await user.click(
+      screen.getByRole("button", { name: "Save budget inputs" }),
+    );
     expect(
       await screen.findByText("Enter a whole number from 0 to 50."),
     ).toBeInTheDocument();
@@ -257,14 +262,18 @@ describe("BudgetSettingsForm (FR-072)", () => {
         },
         422,
       );
-    await user.click(screen.getByRole("button", { name: "Save budget inputs" }));
+    await user.click(
+      screen.getByRole("button", { name: "Save budget inputs" }),
+    );
     expect(await screen.findByText("Too high.")).toBeInTheDocument();
 
     // Non-ApiError save failure shows inline ErrorState
     patchAnswer = () => {
       throw new TypeError("offline");
     };
-    await user.click(screen.getByRole("button", { name: "Save budget inputs" }));
+    await user.click(
+      screen.getByRole("button", { name: "Save budget inputs" }),
+    );
     expect(
       await screen.findByText("Your budget inputs could not be saved"),
     ).toBeInTheDocument();
@@ -282,14 +291,18 @@ describe("BudgetSettingsForm (FR-072)", () => {
         },
         500,
       );
-    await user.click(screen.getByRole("button", { name: "Save budget inputs" }));
+    await user.click(
+      screen.getByRole("button", { name: "Save budget inputs" }),
+    );
     expect(
       await screen.findByText("Your budget inputs could not be saved"),
     ).toBeInTheDocument();
 
     // Success save with dirty contingency sends contingency_pct and shows Estimate line
     patchAnswer = null;
-    await user.click(screen.getByRole("button", { name: "Save budget inputs" }));
+    await user.click(
+      screen.getByRole("button", { name: "Save budget inputs" }),
+    );
     expect(
       await screen.findByText(/In costs: GBP 0\.00, Estimate/),
     ).toBeInTheDocument();
@@ -312,7 +325,9 @@ describe("BudgetSettingsForm (FR-072)", () => {
       });
     const user = renderForm();
     await user.type(await screen.findByLabelText("Transport per day"), "12");
-    await user.click(screen.getByRole("button", { name: "Save budget inputs" }));
+    await user.click(
+      screen.getByRole("button", { name: "Save budget inputs" }),
+    );
 
     const pendingBtn = await screen.findByRole("button", { name: "Saving…" });
     expect(pendingBtn).toBeDisabled();

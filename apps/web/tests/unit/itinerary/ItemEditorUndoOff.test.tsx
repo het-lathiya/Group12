@@ -27,16 +27,18 @@ afterEach(() => {
 describe("ItemEditor when EDIT_UNDO_ENABLED is false", () => {
   it("omits the Undo button on item removal", async () => {
     const user = userEvent.setup();
-    vi.stubGlobal("fetch", async () =>
-      new Response(
-        JSON.stringify({
-          plan_revision: 8,
-          changed_days: planWith([[ITEM_B]], 8).days,
-          totals: planWith([[ITEM_B]], 8).totals,
-          findings: [],
-        }),
-        { status: 200, headers: { "Content-Type": "application/json" } },
-      ),
+    vi.stubGlobal(
+      "fetch",
+      async () =>
+        new Response(
+          JSON.stringify({
+            plan_revision: 8,
+            changed_days: planWith([[ITEM_B]], 8).days,
+            totals: planWith([[ITEM_B]], 8).totals,
+            findings: [],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        ),
     );
 
     const client = new QueryClient({
@@ -62,7 +64,9 @@ describe("ItemEditor when EDIT_UNDO_ENABLED is false", () => {
       screen.getByRole("button", { name: `Remove ${ITEM.place.name}` }),
     );
     await user.click(
-      within(screen.getByRole("dialog")).getByRole("button", { name: "Remove" }),
+      within(screen.getByRole("dialog")).getByRole("button", {
+        name: "Remove",
+      }),
     );
     await waitFor(() =>
       expect(

@@ -269,7 +269,8 @@ it("handles regeneration error paths: GENERATION_IN_PROGRESS with/without id, ai
       });
     }
     if (path.endsWith("/itinerary")) return Response.json(plan);
-    if (path.endsWith("/preferences")) return Response.json({ must_visit_places: [] });
+    if (path.endsWith("/preferences"))
+      return Response.json({ must_visit_places: [] });
     return Response.json({ id: TRIP_ID });
   });
 
@@ -281,7 +282,9 @@ it("handles regeneration error paths: GENERATION_IN_PROGRESS with/without id, ai
   );
 
   // Confirm dialog with versions flag off
-  await user.click(await screen.findByRole("button", { name: "Regenerate all" }));
+  await user.click(
+    await screen.findByRole("button", { name: "Regenerate all" }),
+  );
   expect(
     screen.getByText(/A backup of your current plan is kept\./),
   ).toBeInTheDocument();
@@ -318,7 +321,11 @@ it("handles regeneration error paths: GENERATION_IN_PROGRESS with/without id, ai
   expect(await screen.findByText("Failed.")).toBeInTheDocument();
   mode = "ok";
   await user.click(screen.getByRole("button", { name: "Try again" }));
-  await waitFor(() => expect(screen.getByRole("region", { name: "Progress" })).toBeInTheDocument());
+  await waitFor(() =>
+    expect(
+      screen.getByRole("region", { name: "Progress" }),
+    ).toBeInTheDocument(),
+  );
   client.clear();
 }, 15_000);
 
@@ -374,7 +381,10 @@ it("covers mobile disabled edits during generation, duplicate-flight guard, and 
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
-  client.setQueryData(queryKeys.itinerary(TRIP_ID, CURRENT_VERSION), planWith([[ITEM]], 7));
+  client.setQueryData(
+    queryKeys.itinerary(TRIP_ID, CURRENT_VERSION),
+    planWith([[ITEM]], 7),
+  );
   const user = userEvent.setup();
   render(
     <QueryClientProvider client={client}>

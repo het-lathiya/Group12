@@ -238,13 +238,20 @@ describe("PlaceDetailDrawer", () => {
             placeOut({
               hours_label: "unavailable",
               hours: [],
-              price: { min: "8.00", max: null, currency: "GBP", label: "curated" },
+              price: {
+                min: "8.00",
+                max: null,
+                currency: "GBP",
+                label: "curated",
+              },
             }),
           ),
           { status: 200, headers: { "Content-Type": "application/json" } },
         ),
     );
-    const c2 = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const c2 = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
     render(
       <QueryClientProvider client={c2}>
         <LiveTierProvider value>

@@ -190,7 +190,9 @@ it("handles alternatives fetch error with retry, missing currency/max price, and
   );
   await user.click(await screen.findByRole("button", { name: "Try again" }));
 
-  expect(await screen.findByText("Cost change: Unavailable")).toBeInTheDocument();
+  expect(
+    await screen.findByText("Cost change: Unavailable"),
+  ).toBeInTheDocument();
   expect(screen.getByText("INR 10.00–10.00")).toBeInTheDocument();
 
   await user.click(

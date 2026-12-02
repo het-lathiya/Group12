@@ -165,7 +165,10 @@ describe("queries.ts hooks and keys coverage", () => {
     });
 
     const client = new QueryClient({
-      defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+      defaultOptions: {
+        queries: { retry: false },
+        mutations: { retry: false },
+      },
     });
     const invalidate = vi.spyOn(client, "invalidateQueries");
     const wrapper = wrapperFor(client);
@@ -211,7 +214,10 @@ describe("queries.ts hooks and keys coverage", () => {
       ),
     );
     const client = new QueryClient({
-      defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+      defaultOptions: {
+        queries: { retry: false },
+        mutations: { retry: false },
+      },
     });
     const wrapper = wrapperFor(client);
 
@@ -219,10 +225,9 @@ describe("queries.ts hooks and keys coverage", () => {
     expect(disabledImport.result.current.fetchStatus).toBe("idle");
 
     const errImport = renderHook(() => useImportStatus("dest-1"), { wrapper });
-    await waitFor(
-      () => expect(errImport.result.current.isError).toBe(true),
-      { timeout: 3000 },
-    );
+    await waitFor(() => expect(errImport.result.current.isError).toBe(true), {
+      timeout: 3000,
+    });
 
     flag.anyCity = false;
     const resolve = renderHook(() => useResolveCity(), { wrapper });

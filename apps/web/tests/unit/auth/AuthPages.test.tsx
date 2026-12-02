@@ -38,8 +38,12 @@ vi.mock("@/components/shell/AppShell", () => ({
   ),
 }));
 
-import SignInPage, { metadata as signInMeta } from "@/app/(public)/sign-in/page";
-import SignUpPage, { metadata as signUpMeta } from "@/app/(public)/sign-up/page";
+import SignInPage, {
+  metadata as signInMeta,
+} from "@/app/(public)/sign-in/page";
+import SignUpPage, {
+  metadata as signUpMeta,
+} from "@/app/(public)/sign-up/page";
 
 describe("Auth public pages", () => {
   it("renders SignInPage and resolves async SignInWithParams for string and array params", async () => {
@@ -57,7 +61,9 @@ describe("Auth public pages", () => {
       "public",
     );
     const suspense1 = page1.props.children as ReactElement<{
-      children: ReactElement<{ searchParams: Promise<Record<string, string | string[] | undefined>> }>;
+      children: ReactElement<{
+        searchParams: Promise<Record<string, string | string[] | undefined>>;
+      }>;
     }>;
     const asyncChild1 = suspense1.props.children;
     const AsyncFn1 = asyncChild1.type as (
@@ -78,7 +84,9 @@ describe("Auth public pages", () => {
       }),
     });
     const suspense2 = page2.props.children as ReactElement<{
-      children: ReactElement<{ searchParams: Promise<Record<string, string | string[] | undefined>> }>;
+      children: ReactElement<{
+        searchParams: Promise<Record<string, string | string[] | undefined>>;
+      }>;
     }>;
     const asyncChild2 = suspense2.props.children;
     const AsyncFn2 = asyncChild2.type as (
@@ -102,7 +110,9 @@ describe("Auth public pages", () => {
       "public",
     );
     const suspense1 = page1.props.children as ReactElement<{
-      children: ReactElement<{ searchParams: Promise<Record<string, string | string[] | undefined>> }>;
+      children: ReactElement<{
+        searchParams: Promise<Record<string, string | string[] | undefined>>;
+      }>;
     }>;
     const asyncChild1 = suspense1.props.children;
     const AsyncFn1 = asyncChild1.type as (
@@ -121,7 +131,9 @@ describe("Auth public pages", () => {
       searchParams: Promise.resolve({ next: ["/dashboard", "/x"] }),
     });
     const suspense2 = page2.props.children as ReactElement<{
-      children: ReactElement<{ searchParams: Promise<Record<string, string | string[] | undefined>> }>;
+      children: ReactElement<{
+        searchParams: Promise<Record<string, string | string[] | undefined>>;
+      }>;
     }>;
     const asyncChild2 = suspense2.props.children;
     const AsyncFn2 = asyncChild2.type as (
