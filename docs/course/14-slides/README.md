@@ -2,7 +2,8 @@
 
 Group 12 · IT314 Software Engineering · Autumn 2026-27 · AI Travel Planner (TripBook).
 Group leader: **Nidhi Chauhan** (RUN-102); integration lead: Kirtan Chaudhari.
-Final refresh in RUN-139 (Jeel: builder, layout and the `.pptx`; Manya: content and this file).
+Final refresh in RUN-139 (Jeel: builder, layout and the `.pptx`; Manya: content and this file);
+S7 numbers refreshed and the deck rebuilt in RUN-140A.
 Source snapshot: `origin/main` at `7b3658d` (`slides.json.source_main` pins the full commit).
 
 ## Rebuild
@@ -39,9 +40,11 @@ estimated text-overflow check for every text box (it prints the number of warnin
 | S9 | Rating of software artefacts (0–5) | Requirements, design, code, testing, deployment, documentation: **to be filled by the team** |
 | S10 | Overall project rating (out of 10) | **to be filled by the team** |
 
-Coverage is the CI snapshot at `b3248cf` ([run 46124142747](https://github.com/het-lathiya/Group12/actions/runs/46124142747)):
-API lines 93.71%, web lines 88.62%. Mutation scores (API 92.22%, web 93.18%) are bounded
-**local** runs, not CI results; `slides.json.testing_evidence` keeps the original result lines.
+S7 coverage (RUN-140A): API lines 93.60% and branches 83.99%, re-measured locally at `7b3658d`
+in [RUN-138](../../progress/parts/RUN-138-course-final.md); demo-web lines 79.58% from
+[RUN-141](../../progress/parts/RUN-141-demo-web-final.md). Mutation scores (API 92.22% carried
+over from `77e52ba`, web 93.18% re-measured at `7b3658d`, see `08-mutation-testing.md`) are
+bounded **local** runs, not CI results; `slides.json.testing_evidence` keeps the result lines.
 
 ## Timing and team completion
 
