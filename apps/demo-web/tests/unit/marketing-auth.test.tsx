@@ -58,7 +58,7 @@ describe("sign-in and registration", () => {
     expect(screen.getByText("You're in!")).toBeVisible();
     await act(() => vi.advanceTimersByTimeAsync(600)); expect(navigation.router.replace).toHaveBeenCalledWith("/trips/trip-1/costs/");
   });
-  it.each(["https://outside.example.test", "//outside.example.test"])("uses the dashboard for an external return URL %s", async (next) => {
+  it.each(["https://outside.example.test", "//outside.example.test", "/\\outside.example.test", "/\t/outside.example.test"])("uses the dashboard for an external return URL %s", async (next) => {
     auth.getSession.mockResolvedValue({ data: { session } });
     window.history.replaceState({}, "", "/sign-in/?next=" + encodeURIComponent(next)); render(<AuthPage mode="in" />);
     await waitFor(() => expect(navigation.router.replace).toHaveBeenCalledWith("/dashboard/"));

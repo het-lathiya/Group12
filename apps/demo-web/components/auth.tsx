@@ -11,7 +11,8 @@ import { supabase, supabaseConfigError } from "@/lib/api";
 
 function nextPath() {
   const n = new URLSearchParams(window.location.search).get("next");
-  return n && n.startsWith("/") && !n.startsWith("//") ? n : "/dashboard/";
+  // Browsers treat "\" like "/" and drop tabs and newlines, which would turn "/\evil" into "//evil".
+  return n && n.startsWith("/") && !n.startsWith("//") && !/[\\\u0000-\u001f\u007f]/.test(n) ? n : "/dashboard/";
 }
 
 const slides = [
