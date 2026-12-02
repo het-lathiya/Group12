@@ -235,6 +235,9 @@ def test_live_destinations_schema_migration_0008_present_and_chain_linear() -> N
     migration_0009 = scripts.get_revision("0009")
     assert migration_0009 is not None
     assert migration_0009.down_revision == "0008"
+    migration_0010 = scripts.get_revision("0010")
+    assert migration_0010 is not None
+    assert migration_0010.down_revision == "0009"
 
     assert Path(revisions[-1].path).name == files[-1]
     assert revisions[-1].revision == scripts.get_current_head()

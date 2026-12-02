@@ -130,6 +130,15 @@ class Place(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=text("now()")
     )
+    # Migration 0010 (IMD-230, IMD-229): OSM links, the raw-guide mention and a Commons photo.
+    osm_wikidata: Mapped[str | None] = mapped_column(Text)
+    osm_wikipedia: Mapped[str | None] = mapped_column(Text)
+    guide_mentioned: Mapped[bool | None] = mapped_column(Boolean)
+    image_url: Mapped[str | None] = mapped_column(Text)
+    image_credit: Mapped[str | None] = mapped_column(Text)
+    image_license: Mapped[str | None] = mapped_column(Text)
+    image_license_url: Mapped[str | None] = mapped_column(Text)
+    image_source_url: Mapped[str | None] = mapped_column(Text)
 
 
 class PlaceOpeningHours(Base):

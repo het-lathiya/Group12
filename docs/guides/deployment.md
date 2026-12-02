@@ -247,9 +247,9 @@ Embeddings remain Gemini with lexical fallback (IMD-112).
 
 Run by Kirtan, in this order. Every step is **Not verified, run by Kirtan**; record each result in the log above. Stop at the first FAIL.
 
-1. **Pre-deploy check (read-only).** `scripts/predeploy_check.sh staging`. Every line is PASS or INFO. It checks the repository variables, the any-city state with `STAGING_WIKI_USER_AGENT`, the SSM parameter names the template references (names only, never values), and migration head `0009`.
+1. **Pre-deploy check (read-only).** `scripts/predeploy_check.sh staging`. Every line is PASS or INFO. It checks the repository variables, the any-city state with `STAGING_WIKI_USER_AGENT`, the SSM parameter names the template references (names only, never values), and migration head `0010`.
 2. **Deploy staging.** `gh workflow run deploy-staging.yml --ref main -f simulate_release_failure=false`. Wait for a green run.
-3. **Migrations to 0009.** The release task runs `alembic upgrade head`. In its log, `release: migrations` is followed by `release: done`. Then `/health/ready` on staging reports migration `0009`.
+3. **Migrations to 0010.** The release task runs `alembic upgrade head`. In its log, `release: migrations` is followed by `release: done`. Then `/health/ready` on staging reports migration `0010`.
 4. **Smoke.** The workflow's smoke step is green. Repeat it by hand if needed: `make smoke URL=<staging API URL> ARGS='--web-origin <staging web origin>'`.
 5. **RAG index.** The release task runs `python -m app.rag.index --strict` (`make rag-index` inside the image). A `warning: embedding provider unavailable` line means the index is incomplete. Run the release task again after the embedding quota resets.
 6. **Pre-import the demo cities** with [any-city-staging.md](any-city-staging.md): Jaipur, Udaipur, Mumbai, Kyoto, then the small town (ACC-21). Import one city at a time, because each import embeds its chunks against the daily Gemini embedding quota. In RUN-107, Jaipur needed 354 chunks and Udaipur 118, and Kyoto stopped at 320 of 399 when the quota ran out ([live-local-2026-11-28b.md](../test-reports/live-local-2026-11-28b.md)).

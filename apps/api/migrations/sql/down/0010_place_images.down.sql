@@ -1,0 +1,12 @@
+alter table public.places
+  drop constraint places_image_complete_check,
+  drop constraint places_image_url_check,
+  drop constraint places_osm_wikidata_check,
+  drop column image_source_url,
+  drop column image_license_url,
+  drop column image_license,
+  drop column image_credit,
+  drop column image_url,
+  drop column guide_mentioned,
+  drop column osm_wikipedia,
+  drop column osm_wikidata;

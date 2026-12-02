@@ -94,10 +94,10 @@ while read -r param; do
   if [ "$found" = 1 ]; then pass "ssm $param"; else fail "ssm $param missing"; fi
 done < <(grep -oE "parameter/group12/$env/[A-Z0-9_]+" "$template" | sed 's|^parameter||' | sort -u)
 
-# One Alembic head, 0009.
-heads="$(grep -lE '^revision: str = "0009"' "$root"/apps/api/migrations/versions/*.py | wc -l)"
+# One Alembic head, 0010.
+heads="$(grep -lE '^revision: str = "0010"' "$root"/apps/api/migrations/versions/*.py | wc -l)"
 latest="$(find "$root/apps/api/migrations/versions" -name '0*.py' -printf '%f\n' | sort | tail -1)"
-if [ "$heads" = 1 ] && [ "${latest%%_*}" = 0009 ]; then pass "migration head 0009"; else fail "migration head is ${latest%%_*}, expected 0009"; fi
+if [ "$heads" = 1 ] && [ "${latest%%_*}" = 0010 ]; then pass "migration head 0010"; else fail "migration head is ${latest%%_*}, expected 0010"; fi
 
 # Image tag: production should ship the commit staging already built and tested.
 for repo_var in ECR_API_REPO ECR_WEB_REPO; do
