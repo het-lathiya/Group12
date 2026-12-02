@@ -212,7 +212,7 @@ export default function Explore() {
                     </div>
                     <div className="mt-3 flex flex-wrap gap-2">
                       <button type="button" aria-expanded={openId === p.id} aria-label={`Details of ${p.name}`} onClick={(e) => { e.stopPropagation(); setOpenId(openId === p.id ? null : p.id); }} className="min-h-[44px] rounded-md bg-sky px-3 py-1 text-[11px] font-semibold text-slate focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-deep sm:min-h-[30px]">{openId === p.id ? "Less" : "Details"}</button>
-                      {cat !== "saved" && near?.id !== p.id && <button type="button" aria-label={`Sort by distance from ${p.name}`} onClick={(e) => { e.stopPropagation(); setNear(p); }} className="min-h-[44px] rounded-md bg-sky px-3 py-1 text-[11px] font-semibold text-slate focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-deep sm:min-h-[30px]">Near here</button>}
+                      {cat !== "saved" && near?.id !== p.id && <button type="button" aria-label={`Near here: sort by distance from ${p.name}`} onClick={(e) => { e.stopPropagation(); setNear(p); }} className="min-h-[44px] rounded-md bg-sky px-3 py-1 text-[11px] font-semibold text-slate focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-deep sm:min-h-[30px]">Near here</button>}
                     </div>
                     {openId === p.id && <PlaceDetails id={p.id} live={live} />}
                     {trip?.has_itinerary && p.category !== "stay" && (

@@ -115,7 +115,7 @@ describe("dashboard (FR-012, FR-013, FR-014)", () => {
 describe("Explore (FR-017, FR-018)", () => {
   it("filters by price, orders by distance and says what to relax", async () => {
     renderTrip(<Explore />, "explore");
-    fireEvent.click(await screen.findByRole("button", { name: "Sort by distance from Sample Observatory" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Near here: sort by distance from Sample Observatory" }));
     fireEvent.change(await screen.findByRole("combobox", { name: "Distance from Sample Observatory" }), { target: { value: "2000" } });
     apiMock.places.mockResolvedValue({ items: [], total: 0, limit: 50, offset: 0 });
     fireEvent.change(screen.getByRole("textbox", { name: "Maximum price (INR)" }), { target: { value: "99.50" } });
