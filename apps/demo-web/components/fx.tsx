@@ -1,6 +1,6 @@
 "use client";
 
-import { AnimatePresence, motion, useInView, useMotionValue, useReducedMotion, useSpring, useTransform } from "motion/react";
+import { AnimatePresence, motion, MotionConfig, useInView, useMotionValue, useSpring, useTransform } from "motion/react";
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 
 /* ---------- Reveal on scroll ---------- */
@@ -52,42 +52,6 @@ export function Tilt({ children, className = "" }: { children: React.ReactNode; 
   );
 }
 
-/* ---------- Typewriter placeholder ---------- */
-export function useTypewriter(lines: string[], speed = 45, pause = 1600) {
-  const [text, setText] = useState("");
-  useEffect(() => {
-    let i = 0, c = 0, del = false;
-    let t: ReturnType<typeof setTimeout>;
-    const step = () => {
-      const line = lines[i % lines.length];
-      if (!del) { c++; setText(line.slice(0, c)); if (c === line.length) { del = true; t = setTimeout(step, pause); return; } }
-      else { c--; setText(line.slice(0, c)); if (c === 0) { del = false; i++; } }
-      t = setTimeout(step, del ? speed / 2 : speed);
-    };
-    t = setTimeout(step, 400);
-    return () => clearTimeout(t);
-  }, [lines, speed, pause]);
-  return text;
-}
-
-/* ---------- Rotating word ---------- */
-export function RotatingWord({ words, className = "" }: { words: string[]; className?: string }) {
-  const [i, setI] = useState(0);
-  const reduce = useReducedMotion();
-  // Reduced motion keeps the first word still (WCAG 2.2.2).
-  useEffect(() => { if (reduce) return; const t = setInterval(() => setI((x) => (x + 1) % words.length), 2200); return () => clearInterval(t); }, [words.length, reduce]);
-  return (
-    <span className={`relative inline-grid overflow-hidden align-bottom ${className}`}>
-      <AnimatePresence mode="popLayout" initial={false}>
-        <motion.span key={words[i]} initial={{ y: "100%", opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: "-100%", opacity: 0 }}
-          transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }} className="col-start-1 row-start-1 whitespace-nowrap">
-          {words[i]}
-        </motion.span>
-      </AnimatePresence>
-    </span>
-  );
-}
-
 /* ---------- Toasts ---------- */
 type Toast = { id: number; text: string; icon?: string; undo?: () => void };
 const ToastCtx = createContext<(t: Omit<Toast, "id">) => void>(() => {});
@@ -102,15 +66,16 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   }, []);
   return (
     <ToastCtx.Provider value={push}>
-      {children}
-      <div className="pointer-events-none fixed bottom-5 left-1/2 z-[100] flex w-[min(92vw,420px)] -translate-x-1/2 flex-col gap-2">
+      {/* The CSS reduced-motion rule cannot reach animations run from JavaScript. */}
+      <MotionConfig reducedMotion="user">{children}</MotionConfig>
+      <div aria-live="polite" className="pointer-events-none fixed bottom-24 left-1/2 md:bottom-5 z-[100] flex w-[min(92vw,420px)] -translate-x-1/2 flex-col gap-2">
         <AnimatePresence>
           {list.map((t) => (
             <motion.div key={t.id} layout initial={{ opacity: 0, y: 30, scale: 0.95 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 10, scale: 0.95 }}
-              className="pointer-events-auto flex items-center gap-3 rounded-2xl bg-slate px-4 py-3 text-sm text-white shadow-2xl">
-              <span aria-hidden className="ms ms-fill text-coral">{t.icon ?? "check_circle"}</span>
+              className="pointer-events-auto flex items-center gap-3 rounded-2xl bg-ink px-4 py-3 text-sm text-white shadow-2xl">
+              <span aria-hidden className="ms ms-fill text-lime">{t.icon ?? "check_circle"}</span>
               <span className="flex-1">{t.text}</span>
-              {t.undo && <button onClick={() => { t.undo!(); setList((l) => l.filter((x) => x.id !== t.id)); }} className="font-bold text-coral">Undo</button>}
+              {t.undo && <button type="button" onClick={() => { t.undo!(); setList((l) => l.filter((x) => x.id !== t.id)); }} className="min-h-[44px] px-2 font-bold text-lime">Undo</button>}
             </motion.div>
           ))}
         </AnimatePresence>
@@ -127,7 +92,7 @@ export function Stream({ text, onDone }: { text: string; onDone?: () => void }) 
     const t = setTimeout(() => setN((x) => Math.min(text.length, x + 3)), 18);
     return () => clearTimeout(t);
   }, [n, text, onDone]);
-  return <>{text.slice(0, n)}{n < text.length && <span className="ml-0.5 inline-block h-3.5 w-1.5 animate-pulse bg-coral align-middle" />}</>;
+  return <>{text.slice(0, n)}{n < text.length && <span className="ml-0.5 inline-block h-3.5 w-1.5 animate-pulse bg-moss align-middle" />}</>;
 }
 
 export function TypingDots() {
