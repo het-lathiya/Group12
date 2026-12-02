@@ -125,7 +125,7 @@ describe("itinerary", () => {
   it("regenerates a day and refreshes server state", async () => {
     renderTrip(<Itinerary />); await screen.findByRole("heading", { name: "Sample Museum" }); click("Regenerate day 1");
     expect(await screen.findByText("Day 1 regenerated")).toBeVisible();
-    expect(apiMock.regenerateDay).toHaveBeenCalledWith("trip-1", 1, 7); expect(apiMock.itinerary.mock.calls.length).toBeGreaterThan(1);
+    await waitFor(() => { expect(apiMock.regenerateDay).toHaveBeenCalledWith("trip-1", 1, 7); expect(apiMock.itinerary.mock.calls.length).toBeGreaterThan(1); });
   });
   it("recovers a stale plan instead of silently overwriting it", async () => {
     apiMock.regenerateDay.mockRejectedValue(new ApiError(409, "STALE_PLAN", "Changed"));
