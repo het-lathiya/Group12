@@ -12,12 +12,13 @@ test.describe("@live any-city mode", () => {
   test("search → import → completed → selected, then live labels and attribution on the itinerary", async ({ page, user }) => {
     test.setTimeout(180_000);
     await signIn(page, user, "/trips/new/");
-    await page.getByLabel("Any city (live data)").fill("Liveton");
-    const results = page.getByRole("list", { name: "City search results" });
+    await page.getByLabel("Where do you want to go?").fill("Liveton");
+    const results = page.getByRole("list", { name: "Destination suggestions" });
     await expect(page.getByText("Search by Nominatim · © OpenStreetMap contributors")).toBeVisible();
     await results.getByRole("button", { name: /^Liveton \(SAMPLE\)/ }).click();
     await expect(page.getByText(/^(Building your city: finding places…|Ready: \d+ places from OpenStreetMap)$/)).toBeVisible();
     await expect(page.getByText(/^Ready: \d+ places from OpenStreetMap$/)).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByText("Live data from OpenStreetMap and Wikivoyage, not checked by our team; hours and prices may be unknown.")).toBeVisible();
     await expectNoSeriousA11y(page);
 
     // The completed city is the trip's destination.
@@ -45,8 +46,8 @@ test.describe("@live any-city mode", () => {
 
   test("a city with too few places suggests a nearby city", async ({ page, user }) => {
     await signIn(page, user, "/trips/new/");
-    await page.getByLabel("Any city (live data)").fill("Tinyham");
-    await page.getByRole("list", { name: "City search results" }).getByRole("button", { name: /^Tinyham \(SAMPLE\)/ }).click();
+    await page.getByLabel("Where do you want to go?").fill("Tinyham");
+    await page.getByRole("list", { name: "Destination suggestions" }).getByRole("button", { name: /^Tinyham \(SAMPLE\)/ }).click();
     await expect(page.getByText("We could not find enough places for Tinyham (SAMPLE) yet. Try Bigtown (SAMPLE), a larger city nearby.")).toBeVisible({ timeout: 60_000 });
     await expect(page.getByRole("button", { name: "Search Bigtown (SAMPLE)" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Continue" })).toBeDisabled();

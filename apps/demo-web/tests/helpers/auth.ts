@@ -14,7 +14,7 @@ export const auth = {
   signOut: vi.fn(async () => ({ error: null })),
   signInWithPassword: vi.fn(async () => ({ error: null as Error | null })),
   signUp: vi.fn(async () => ({ data: { session: null as Session | null }, error: null as Error | null })),
-  signInWithOtp: vi.fn(async () => ({ error: null as Error | null })),
+  signInWithOAuth: vi.fn(async () => ({ data: { provider: "google", url: "https://auth.example.test/authorize" }, error: null as Error | null })),
   resetPasswordForEmail: vi.fn(async () => ({ error: null as Error | null })),
   updateUser: vi.fn(async () => ({ error: null as Error | null })),
   onAuthStateChange: vi.fn((callback: Listener) => {
@@ -33,7 +33,7 @@ export function resetAuth() {
   auth.signOut.mockReset().mockResolvedValue({ error: null });
   auth.signInWithPassword.mockReset().mockResolvedValue({ error: null });
   auth.signUp.mockReset().mockResolvedValue({ data: { session: null }, error: null });
-  auth.signInWithOtp.mockReset().mockResolvedValue({ error: null });
+  auth.signInWithOAuth.mockReset().mockResolvedValue({ data: { provider: "google", url: "https://auth.example.test/authorize" }, error: null });
   auth.resetPasswordForEmail.mockReset().mockResolvedValue({ error: null });
   auth.updateUser.mockReset().mockResolvedValue({ error: null });
   auth.onAuthStateChange.mockClear();

@@ -70,17 +70,45 @@ describe("sign-in and registration", () => {
     expect(auth.signUp).toHaveBeenCalledWith(expect.objectContaining({ email: "traveller@example.test", options: { data: { display_name: "Test Traveller" }, emailRedirectTo: "http://localhost:3000/dashboard/" } }));
     expect(navigation.router.replace).not.toHaveBeenCalled();
   });
-  it("sends magic links only after a valid email", async () => {
-    render(<AuthPage mode="in" />); fireEvent.click(screen.getByRole("button", { name: /Continue with magic link/ }));
-    expect(await screen.findByText("Enter your email first.")).toBeVisible(); expect(auth.signInWithOtp).not.toHaveBeenCalled();
-    credentials(); fireEvent.click(screen.getByRole("button", { name: /Continue with magic link/ }));
-    expect(await screen.findByText("Magic link sent. Check your inbox")).toBeVisible();
-    expect(auth.signInWithOtp).toHaveBeenCalledWith({ email: "traveller@example.test", options: { emailRedirectTo: "http://localhost:3000/dashboard/", shouldCreateUser: false } });
+  it.each([
+    ["/sign-in/", "in", "http://localhost:3000/dashboard/"],
+    ["/sign-in/?next=%2Ftrips%2Ftrip-1%2Fcosts%2F", "in", "http://localhost:3000/trips/trip-1/costs/"],
+    ["/sign-up/?next=%2F%2Fevil.example.test", "up", "http://localhost:3000/dashboard/"],
+  ] as const)("starts Google sign-in from %s and returns to a safe local page", async (url, mode, redirectTo) => {
+    window.history.replaceState({}, "", url);
+    render(<AuthPage mode={mode} />);
+    const google = screen.getByRole("button", { name: "Continue with Google" });
+    await act(async () => fireEvent.click(google));
+    expect(auth.signInWithOAuth).toHaveBeenCalledWith({ provider: "google", options: { redirectTo } });
+    expect(screen.getByRole("button", { name: "Redirecting to Google…" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: mode === "in" ? "Sign in" : "Create account" })).toBeDisabled();
   });
-  it("reports a magic-link outage", async () => {
-    auth.signInWithOtp.mockRejectedValue(new Error("Mail unavailable")); render(<AuthPage mode="up" />); credentials();
-    fireEvent.click(screen.getByRole("button", { name: /Continue with magic link/ })); expect(await screen.findByText("Mail unavailable")).toBeVisible();
-    expect(auth.signInWithOtp).toHaveBeenCalledWith(expect.objectContaining({ options: expect.objectContaining({ shouldCreateUser: true }) }));
+  it("explains a disabled Google provider and keeps email sign-in usable", async () => {
+    auth.signInWithOAuth.mockResolvedValue({ data: { provider: "google", url: "" }, error: new Error("Unsupported provider: provider is not enabled") });
+    render(<AuthPage mode="in" />);
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Continue with Google" })));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Google sign-in is not available right now. Use email and password.");
+    expect(screen.getByRole("button", { name: "Continue with Google" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Sign in" })).toBeEnabled();
+  });
+  it("does not leave for Google when the project's settings show the provider is off", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ external: { google: false, email: true } }), { status: 200 })));
+    render(<AuthPage mode="up" />);
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Continue with Google" })));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Google sign-in is not available right now.");
+    expect(auth.signInWithOAuth).not.toHaveBeenCalled();
+    expect(fetch).toHaveBeenCalledWith("https://auth.example.test/auth/v1/settings", { headers: { apikey: "public-unit-placeholder" } });
+  });
+  it("shows a friendly message when Google sign-in cannot start", async () => {
+    auth.signInWithOAuth.mockRejectedValue(new Error("network down"));
+    render(<AuthPage mode="in" />);
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Continue with Google" })));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't start Google sign-in. Try again, or use email and password.");
+  });
+  it.each(["in", "up"] as const)("offers no magic link on the %s page", (mode) => {
+    const { container } = render(<AuthPage mode={mode} />);
+    expect(container).not.toHaveTextContent(/magic link/i);
+    expect(screen.getByRole("button", { name: "Continue with Google" }).querySelector("svg")).toHaveAttribute("aria-hidden", "true");
   });
   it("validates a reset address and reports successful reset delivery", async () => {
     render(<AuthPage mode="in" />); fireEvent.click(screen.getByRole("button", { name: "Forgot?" }));

@@ -79,9 +79,9 @@ describe("new trip from a landing card", () => {
 
   it("selects a curated city without a search and prefills the note", async () => {
     open("city=Sampleton&note=with+family");
-    await waitFor(() => expect(screen.getByRole("button", { name: /Sampleton/ })).toHaveAttribute("aria-pressed", "true"));
+    await waitFor(() => expect(screen.getByRole("button", { name: /^Sampleton/ })).toHaveAttribute("aria-pressed", "true"));
+    expect(screen.getByRole("searchbox", { name: "Where do you want to go?" })).toHaveValue("Sampleton");
     expect(screen.getByLabelText(/Anything the AI should know/)).toHaveValue("with family");
-    expect(apiMock.searchCities).not.toHaveBeenCalled();
   });
   it("searches any city at once and imports the single match", async () => {
     apiMock.searchCities.mockResolvedValue({ results: [city("Jaipur", "R1")] });
@@ -94,7 +94,7 @@ describe("new trip from a landing card", () => {
   it("lists several matches to pick from", async () => {
     apiMock.searchCities.mockResolvedValue({ results: [city("Jaipur", "R1"), city("Jaipur", "R2", { region: "Odisha" })] });
     open("city=Jaipur");
-    const list = await screen.findByRole("list", { name: "City search results" });
+    const list = await screen.findByRole("list", { name: "Destination suggestions" });
     expect(within(list).getAllByRole("button")).toHaveLength(2);
     expect(apiMock.resolveCity).not.toHaveBeenCalled();
   });
@@ -108,7 +108,9 @@ describe("new trip from a landing card", () => {
     vi.stubEnv("NEXT_PUBLIC_FEATURES_DISABLED", "any_city_mode");
     open("city=Kochi%2C+Kerala");
     expect(await screen.findByText(/“Kochi, Kerala” is not one of our curated destinations/)).toBeVisible();
-    expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
+    // Only curated names are offered, and nothing is sent to the city search.
+    expect(screen.getByRole("searchbox", { name: "Where do you want to go?" })).toHaveValue("Kochi, Kerala");
+    expect(screen.getByText(/No destination matches “Kochi, Kerala”/)).toBeVisible();
     expect(apiMock.searchCities).not.toHaveBeenCalled();
   });
   it("sends a signed-out traveller to sign in and back to the same URL", async () => {

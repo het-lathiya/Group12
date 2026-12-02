@@ -58,14 +58,14 @@ describe("environment badge", () => {
 describe("account menu", () => {
   it("shows the signed-in user and dismisses on Escape or outside click", async () => {
     auth.getSession.mockResolvedValue({ data: { session } }); render(<AppNav />);
-    const menu = await screen.findByRole("button", { name: "Account menu TE" });
+    const menu = await screen.findByRole("button", { name: "Account menu TT" });
     fireEvent.click(menu); expect(screen.getByText("traveller@example.test")).toBeVisible();
     fireEvent.keyDown(document, { key: "Escape" }); expect(screen.queryByText("traveller@example.test")).not.toBeInTheDocument();
     fireEvent.click(menu); fireEvent.mouseDown(document.body); expect(screen.queryByText("traveller@example.test")).not.toBeInTheDocument();
   });
   it("signs out through the auth boundary", async () => {
     auth.getSession.mockResolvedValue({ data: { session } }); render(<AppNav />);
-    fireEvent.click(await screen.findByRole("button", { name: "Account menu TE" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Account menu TT" }));
     const assign = observeNavigation();
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Sign out" })));
     await waitFor(() => expect(auth.signOut).toHaveBeenCalledOnce()); expect(assign).toHaveBeenCalledWith("/sign-in/");

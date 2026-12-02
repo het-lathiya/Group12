@@ -6,20 +6,29 @@ import Explore from "@/app/(app)/trips/[tripId]/explore/page";
 import Costs from "@/app/(app)/trips/[tripId]/costs/page";
 import Summary from "@/app/(app)/trips/[tripId]/summary/page";
 import { ApiError, type Place } from "@/lib/api";
-import type { Pin } from "@/components/map";
+import type { Ref } from "react";
+import type { MapHandle, Pin } from "@/components/map";
 import { apiMock, resetApi } from "../helpers/api-mock";
 import * as fixture from "../helpers/fixtures";
 import { navigation } from "../helpers/navigation";
 import { renderPage, renderTrip } from "../helpers/render";
+import { chooseDestination, whereField } from "../helpers/where";
 
 vi.mock("@/lib/api", async (original) => ({ ...await original<typeof import("@/lib/api")>(), api: (await import("../helpers/api-mock")).apiMock }));
 // Map layout and animation frames belong to browser tests; page data/selection stays observable.
-vi.mock("@/components/map", () => ({ TripMap: ({ pins, selected, onSelect }: { pins: Pin[]; selected?: string; onSelect: (id: string) => void }) => <div role="region" aria-label="Map stops">{pins.map((pin) => <button key={pin.id} aria-pressed={pin.id === selected} onClick={() => onSelect(pin.id)}>Select {pin.id}</button>)}</div> }));
+const mapFocus = vi.hoisted(() => vi.fn());
+vi.mock("@/components/map", async () => {
+  const { useImperativeHandle } = await import("react");
+  return { TripMap: ({ pins, selected, onSelect, ref }: { pins: Pin[]; selected?: string; onSelect: (id: string) => void; ref?: Ref<MapHandle> }) => {
+    useImperativeHandle(ref, () => ({ focus: mapFocus }), []);
+    return <div role="region" aria-label="Map stops">{pins.map((pin) => <button key={pin.id} aria-pressed={pin.id === selected} onClick={() => onSelect(pin.id)}>Select {pin.id}</button>)}</div>;
+  } };
+});
 vi.mock("@/components/fx", async (original) => ({ ...await original<typeof import("@/components/fx")>(), CountUp: ({ to }: { to: number }) => <span>{to}</span> }));
-beforeEach(resetApi);
+beforeEach(() => { resetApi(); mapFocus.mockClear(); });
 const click = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
 async function vibeStep() {
-  fireEvent.click(await screen.findByRole("button", { name: /Sampleton/ }));
+  await chooseDestination();
   click("Continue"); click("Continue");
   await screen.findByRole("heading", { name: "What's your vibe?" });
 }
@@ -32,16 +41,20 @@ describe("new-trip form", () => {
   it("requires a destination and preserves a submitted landing note", async () => {
     navigation.query = "q=Sampleton%20with%20family";
     renderPage(<NewTrip />);
-    expect(await screen.findByRole("button", { name: /Sampleton/ })).toBeVisible();
+    // The guessed destination fills the one Where field and is the selected suggestion.
+    expect(await whereField()).toHaveValue("Sampleton");
+    expect(screen.getByRole("button", { name: /^Sampleton/ })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("textbox", { name: /Anything the AI should know/ })).toHaveValue("Sampleton with family");
     expect(screen.getByRole("button", { name: "Continue" })).toBeEnabled();
-    fireEvent.change(screen.getByRole("textbox", { name: "Search curated destinations" }), { target: { value: "Not here" } });
+    fireEvent.change(await whereField(), { target: { value: "Not here" } });
     expect(screen.getByText(/No destination matches/)).toBeVisible();
+    // Typing drops the earlier choice, so the field and the selection never disagree.
+    expect(screen.getByRole("button", { name: "Continue" })).toBeDisabled();
   });
   it("rejects invalid dates and lets users correct them before review", async () => {
     renderPage(<NewTrip />);
     expect(screen.getByRole("button", { name: "Continue" })).toBeDisabled();
-    fireEvent.click(await screen.findByRole("button", { name: /Sampleton/ })); click("Continue");
+    await chooseDestination(); click("Continue");
     fireEvent.change(screen.getByLabelText("Start", { exact: true }), { target: { value: "2099-01-02" } });
     fireEvent.change(screen.getByLabelText("End", { exact: true }), { target: { value: "2099-01-01" } });
     expect(screen.getByText("End date must be on or after the start date.")).toBeVisible(); expect(screen.getByRole("button", { name: "Continue" })).toBeDisabled();
@@ -72,10 +85,20 @@ describe("new-trip form", () => {
     expect(apiMock.createTrip).toHaveBeenCalledWith(expect.objectContaining({ budget: null }));
     expect(apiMock.updateTrip).toHaveBeenCalledWith("trip-1", expect.objectContaining({ budget: { amount: "600.00", currency: "USD" } }));
   });
+  it("shows only the heading and one destination field on the Where step", async () => {
+    vi.stubEnv("NEXT_PUBLIC_FEATURES_DISABLED", "!any_city_mode");
+    const { container } = renderPage(<NewTrip />);
+    await whereField();
+    expect(screen.getByRole("heading", { name: "Where do you want to go?" })).toBeVisible();
+    expect(screen.getAllByRole("searchbox")).toHaveLength(1);
+    expect(screen.queryByRole("group", { name: "Destination options" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Sampleton|Ahmedabad/ })).not.toBeInTheDocument();
+    expect(container).not.toHaveTextContent(/Any city \(live data\)|not checked by our team|Search by Nominatim/i);
+  });
   it("shows destination failures and retries loading", async () => {
     apiMock.destinations.mockRejectedValueOnce(new Error("Destinations unavailable"));
     renderPage(<NewTrip />); await screen.findByText("Destinations unavailable"); click("Try again");
-    expect(await screen.findByRole("button", { name: /Sampleton/ })).toBeVisible();
+    await chooseDestination(); expect(screen.getByRole("button", { name: "Continue" })).toBeEnabled();
   });
 });
 
@@ -106,6 +129,43 @@ describe("itinerary", () => {
     expect(within(map).getAllByRole("button")).toHaveLength(2);
     expect(screen.getByRole("button", { name: "Locked stop cannot be reordered" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Remove Sample Gardens" })).toBeDisabled();
+  });
+  it("focuses the selected stop: opens its day, switches the map day, pans the map and highlights its card", async () => {
+    renderTrip(<Itinerary />);
+    await screen.findByRole("heading", { name: "Sample Museum" });
+    const map = screen.getByRole("region", { name: "Map stops" });
+    fireEvent.click(within(map).getByRole("button", { name: "Select item-2" }));
+    const dayToggle = screen.getByRole("button", { name: /Museums and gardens/ });
+    fireEvent.click(dayToggle); expect(dayToggle).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("heading", { name: "Sample Gardens" })).not.toBeInTheDocument();
+    click("Day 2");
+    const scroll = vi.mocked(Element.prototype.scrollIntoView); scroll.mockClear();
+    click("Focus Sample Gardens");
+    expect(dayToggle).toHaveAttribute("aria-expanded", "true");
+    expect(within(screen.getByRole("group", { name: "Filter map by day" })).getByRole("button", { name: "Day 1" })).toHaveAttribute("aria-pressed", "true");
+    await waitFor(() => expect(mapFocus).toHaveBeenCalledWith("item-2"));
+    const card = document.getElementById("stop-item-2");
+    expect(card).not.toBeNull();
+    await waitFor(() => expect(scroll.mock.contexts).toContain(card));
+    expect(card!.querySelector("article")).toHaveAttribute("data-flash", "true");
+    expect(card!.querySelector("article")).toHaveFocus();
+    await waitFor(() => expect(card!.querySelector("article")).not.toHaveAttribute("data-flash"), { timeout: 2500 });
+  });
+  it("jumps from a plan check to its stop through the same focus", async () => {
+    renderTrip(<Itinerary />);
+    await screen.findByRole("heading", { name: "Sample Museum" });
+    const finding = fixture.itinerary.findings[0];
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(finding.message.slice(0, 20).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")) }));
+    await waitFor(() => expect(mapFocus).toHaveBeenCalledWith(finding.item_id));
+  });
+  it("keeps the picks strip inside the left column, apart from the sticky map column", async () => {
+    renderTrip(<Itinerary />);
+    const picks = await screen.findByRole("region", { name: "Recommended places in Sampleton" });
+    const aside = screen.getByRole("complementary", { name: "Map and plan checks" });
+    expect(aside.contains(picks)).toBe(false);
+    expect(picks.parentElement).toHaveClass("min-w-0", "isolate");
+    expect(picks.parentElement!.contains(screen.getByRole("heading", { name: "Sample Museum" }))).toBe(true);
+    expect(aside).toHaveClass("bg-canvas", "z-10", "lg:sticky");
   });
   it("removes and undoes a stop using the latest server revision", async () => {
     vi.stubGlobal("confirm", vi.fn(() => true));

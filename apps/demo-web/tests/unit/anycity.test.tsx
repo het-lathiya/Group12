@@ -1,6 +1,6 @@
-import { act, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { candidateLabel, Citations, CitySearch, ImportProgress, LiveAttribution, PriceUnknown, safeUrl, SourceBadge, useLiveDestination } from "@/components/anycity";
+import { candidateLabel, Citations, DestinationSearch, ImportProgress, LiveAttribution, PriceUnknown, safeUrl, SourceBadge, useLiveDestination } from "@/components/anycity";
 import type { CityCandidate } from "@/lib/api";
 import { apiMock, resetApi } from "../helpers/api-mock";
 import { live, liveDetail } from "../helpers/fixtures";
@@ -10,13 +10,24 @@ const candidate: CityCandidate = { osm_ref: "R42", name: "Liveton", display_name
 const ready = vi.fn(); const curated = vi.fn();
 beforeEach(() => { resetApi(); ready.mockClear(); curated.mockClear(); vi.stubEnv("NEXT_PUBLIC_FEATURES_DISABLED", "!any_city_mode"); });
 const search = (term = "Liveton") => { fireEvent.change(screen.getByRole("searchbox"), { target: { value: term } }); fireEvent.keyDown(screen.getByRole("searchbox"), { key: "Enter" }); };
-const field = () => render(<CitySearch onReady={ready} onPickCurated={curated} />);
+const sampleton = { id: "city-1", name: "Sampleton", region: "Sample region", country_code: "IN", is_sample: true };
+const field = (props: { autoQuery?: string; initialTerm?: string } = {}) => render(<><h2 id="where">Where do you want to go?</h2><DestinationSearch curated={[sampleton]} selectedId="" inputId="where-field" labelledBy="where" onReady={ready} onPickCurated={curated} {...props} /></>);
 
 describe("city selection", () => {
-  it("hides all search requests when the switch is off", () => {
+  it("lists curated matches only and sends no search while the switch is off", () => {
     vi.stubEnv("NEXT_PUBLIC_FEATURES_DISABLED", "any_city_mode");
+    field(); search("Samp");
+    expect(screen.getByRole("searchbox", { name: "Where do you want to go?" })).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: /^Sampleton.*Curated/ }));
+    expect(curated).toHaveBeenCalledWith("city-1"); expect(apiMock.searchCities).not.toHaveBeenCalled();
+    expect(screen.queryByText(/Search by Nominatim/)).not.toBeInTheDocument();
+    search("Nowhere"); expect(screen.getByText(/No destination matches “Nowhere”\. Available: Sampleton\./)).toBeVisible();
+  });
+  it("has no separate any-city box, heading or hint", () => {
     const { container } = field();
-    expect(container).toBeEmptyDOMElement(); expect(apiMock.searchCities).not.toHaveBeenCalled();
+    expect(screen.getAllByRole("searchbox")).toHaveLength(1);
+    expect(container).not.toHaveTextContent(/Any city \(live data\)/i);
+    expect(container).not.toHaveTextContent(/not checked by our team/);
   });
   it("debounces trimmed search text and cancels obsolete keystrokes", async () => {
     vi.useFakeTimers(); field();
@@ -27,14 +38,14 @@ describe("city selection", () => {
     expect(apiMock.searchCities).not.toHaveBeenCalled();
     await act(() => vi.advanceTimersByTimeAsync(1));
     expect(apiMock.searchCities).toHaveBeenCalledOnce(); expect(apiMock.searchCities).toHaveBeenCalledWith("Liveton");
-    expect(screen.getByText(/No city, town or village matches/)).toBeVisible();
+    expect(screen.getByText(/No destination matches “Liveton”/)).toBeVisible();
   });
   it("explains short queries and searches immediately on Enter", async () => {
-    field(); search("L");
+    field(); search("Q");
     expect(screen.getByText("Enter at least 2 characters.")).toBeVisible();
     expect(apiMock.searchCities).not.toHaveBeenCalled();
     search();
-    await screen.findByText(/No city, town or village matches/);
+    await screen.findByText(/No destination matches/);
     expect(apiMock.searchCities).toHaveBeenCalledWith("Liveton");
   });
   it("lets the user retry a failed search", async () => {
@@ -42,30 +53,52 @@ describe("city selection", () => {
     field(); search();
     expect(await screen.findByRole("alert")).toHaveTextContent("Search unavailable");
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
-    await screen.findByText(/No city, town or village matches/);
+    await screen.findByText(/No destination matches/);
     expect(apiMock.searchCities).toHaveBeenCalledTimes(2);
   });
-  it("selects a curated result without starting an import", async () => {
+  it("lists curated matches first, then live results, with attribution only while live results show", async () => {
+    apiMock.searchCities.mockResolvedValue({ results: [{ ...candidate, name: "Sampleton Junction", osm_ref: "R9" }, { ...candidate, name: "Sampleton", data_tier: "curated", destination_id: "city-1" }] });
+    field(); search("Sampleton");
+    expect(screen.queryByText(/Search by Nominatim/)).not.toBeInTheDocument();
+    const list = await screen.findByRole("list", { name: "Destination suggestions" });
+    await within(list).findByRole("button", { name: /Sampleton Junction/ });
+    const options = within(list).getAllByRole("button");
+    // The curated city Nominatim also found is listed once, in the curated part.
+    expect(options).toHaveLength(2);
+    expect(options[0]).toHaveAccessibleName(/^Sampleton, Sample region.*Curated$/); expect(options[1]).toHaveAccessibleName(/Sampleton Junction.*Live data$/);
+    expect(screen.getByText("Search by Nominatim · © OpenStreetMap contributors")).toBeVisible();
+    fireEvent.click(within(list).getByRole("button", { name: /^Sampleton, Sample region/ }));
+    expect(curated).toHaveBeenCalledWith("city-1"); expect(apiMock.resolveCity).not.toHaveBeenCalled();
+  });
+  it("selects a curated Nominatim result without starting an import", async () => {
     apiMock.searchCities.mockResolvedValue({ results: [{ ...candidate, data_tier: "curated", destination_id: "curated-city" }] });
     field(); search();
     fireEvent.click(await screen.findByRole("button", { name: /Liveton.*Curated/ }));
     expect(curated).toHaveBeenCalledWith("curated-city"); expect(apiMock.resolveCity).not.toHaveBeenCalled();
-    expect(screen.getByText(/Search by Nominatim/)).toBeVisible();
+    expect(screen.getByRole("searchbox")).toHaveValue("Liveton");
   });
-  it("reports a resolved live destination only when ready", async () => {
+  it("starts the import for a live result, shows the live-data note, and reports the city only when ready", async () => {
     apiMock.searchCities.mockResolvedValue({ results: [candidate] });
     apiMock.resolveCity.mockResolvedValue(live("completed", { places_usable: 42 }));
     field(); search();
+    expect(screen.queryByText(/Live data from OpenStreetMap and Wikivoyage/)).not.toBeInTheDocument();
     fireEvent.click(await screen.findByRole("button", { name: /Liveton/ }));
     await screen.findByText("Ready: 42 places from OpenStreetMap");
+    expect(screen.getByText("Live data from OpenStreetMap and Wikivoyage, not checked by our team; hours and prices may be unknown.")).toBeVisible();
     expect(apiMock.resolveCity).toHaveBeenCalledWith("R42"); expect(ready).toHaveBeenCalledOnce();
     expect(ready).toHaveBeenCalledWith(expect.objectContaining({ destination_id: "live-city" }));
   });
-  it("shows an import-resolution error without accepting a destination", async () => {
+  it("keeps the daily import limit message from the API", async () => {
     apiMock.searchCities.mockResolvedValue({ results: [candidate] });
-    apiMock.resolveCity.mockRejectedValue(new Error("Map service down"));
+    apiMock.resolveCity.mockRejectedValue(new Error("You have reached today's limit of new city imports. Try again tomorrow."));
     field(); search(); fireEvent.click(await screen.findByRole("button", { name: /Liveton/ }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Map service down"); expect(ready).not.toHaveBeenCalled();
+    expect(await screen.findByRole("alert")).toHaveTextContent("today's limit of new city imports"); expect(ready).not.toHaveBeenCalled();
+    expect(screen.queryByText(/Live data from OpenStreetMap and Wikivoyage/)).not.toBeInTheDocument();
+  });
+  it("searches the landing prefill at once", async () => {
+    field({ initialTerm: "Liveton" });
+    expect(screen.getByRole("searchbox")).toHaveValue("Liveton");
+    await waitFor(() => expect(apiMock.searchCities).toHaveBeenCalledWith("Liveton"));
   });
 });
 

@@ -12,6 +12,7 @@ import { apiMock, resetApi } from "../helpers/api-mock";
 import * as fixture from "../helpers/fixtures";
 import { navigation } from "../helpers/navigation";
 import { renderPage, renderTrip } from "../helpers/render";
+import { chooseDestination } from "../helpers/where";
 
 vi.mock("@/lib/api", async (original) => ({ ...await original<typeof import("@/lib/api")>(), api: (await import("../helpers/api-mock")).apiMock }));
 vi.mock("@/components/map", () => ({ TripMap: () => null }));
@@ -24,7 +25,7 @@ const draftTrip: Trip = { ...fixture.trip, id: "draft-1", title: "2 days in Samp
 describe("trip form (FR-009, FR-010, FR-013)", () => {
   it("saves must-visit places and step-free access, and explains every choice", async () => {
     renderPage(<NewTrip />);
-    fireEvent.click(await screen.findByRole("button", { name: /Sampleton/ }));
+    await chooseDestination();
     click("Continue"); click("Continue"); await heading("What's your vibe?");
     expect(apiMock.createTrip).toHaveBeenCalledOnce(); expect(apiMock.savePreferences).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("checkbox", { name: /Step-free access needed/ }));
@@ -67,7 +68,7 @@ describe("trip form (FR-009, FR-010, FR-013)", () => {
   });
   it("keeps the traveller on the dates step when the draft cannot be saved", async () => {
     apiMock.createTrip.mockRejectedValueOnce(new Error("Draft unavailable"));
-    renderPage(<NewTrip />); fireEvent.click(await screen.findByRole("button", { name: /Sampleton/ })); click("Continue"); click("Continue");
+    renderPage(<NewTrip />); await chooseDestination(); click("Continue"); click("Continue");
     expect(await screen.findByText("Draft unavailable")).toBeVisible(); expect(await heading("When, and who's coming?")).toBeVisible();
     click("Continue"); await heading("What's your vibe?"); expect(apiMock.createTrip).toHaveBeenCalledTimes(2);
   });
