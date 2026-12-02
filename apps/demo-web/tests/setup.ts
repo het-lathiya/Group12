@@ -25,7 +25,7 @@ vi.mock("motion/react", async () => {
     }
     return cache.get(tag);
   } });
-  return { motion, Reorder: { Group: Reflect.get(motion, "ol"), Item: Reflect.get(motion, "li") }, useDragControls: () => ({ start: vi.fn() }), AnimatePresence: ({ children }: { children: ReactNode }) => children, useReducedMotion: () => true, useInView: () => false,
+  return { motion, Reorder: { Group: Reflect.get(motion, "ol"), Item: Reflect.get(motion, "li") }, useDragControls: () => ({ start: vi.fn() }), AnimatePresence: ({ children }: { children: ReactNode }) => children, MotionConfig: ({ children }: { children: ReactNode }) => children, useInView: () => false,
     useMotionValue: (value: number) => ({ get: () => value, set: vi.fn() }), useSpring: (value: unknown) => value, useTransform: () => 0 };
 });
 

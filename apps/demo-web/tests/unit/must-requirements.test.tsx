@@ -89,16 +89,16 @@ describe("dashboard (FR-012, FR-013, FR-014)", () => {
     links.forEach((link) => expect(link).toHaveAttribute("href", expect.stringMatching(/^\/trips\/new\/?\?draft=draft-1$/)));
     expect(screen.queryByText("Old trip")).not.toBeInTheDocument();
     click("archived"); expect(screen.getByText("Old trip")).toBeVisible();
-    click("Restore trip"); await screen.findByText("Restored Old trip");
+    click("Restore trip: Old trip"); await screen.findByText("Restored Old trip");
     expect(apiMock.updateTrip).toHaveBeenCalledWith("old-1", { status: "ready" });
     expect(screen.getByText("No archived trips.")).toBeVisible();
   });
   it("can reach archived trips when no trip is active, and archive a trip", async () => {
     apiMock.updateTrip.mockResolvedValue(archived);
     show([{ ...archived, status: "ready" }]);
-    fireEvent.click(await screen.findByRole("button", { name: "Archive trip" })); await screen.findByText("Archived Old trip");
+    fireEvent.click(await screen.findByRole("button", { name: "Archive trip: Old trip" })); await screen.findByText("Archived Old trip");
     expect(screen.getByText("No active trips.")).toBeVisible();
-    click("archived"); expect(screen.getByRole("button", { name: "Restore trip" })).toBeVisible();
+    click("archived"); expect(screen.getByRole("button", { name: "Restore trip: Old trip" })).toBeVisible();
   });
   it("opens the latest itinerary", async () => {
     show([fixture.trip]); click("Open latest");
@@ -115,7 +115,7 @@ describe("dashboard (FR-012, FR-013, FR-014)", () => {
 describe("Explore (FR-017, FR-018)", () => {
   it("filters by price, orders by distance and says what to relax", async () => {
     renderTrip(<Explore />, "explore");
-    fireEvent.click(await screen.findByRole("button", { name: "Sort by distance from Sample Observatory" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Near here: Sample Observatory" }));
     fireEvent.change(await screen.findByRole("combobox", { name: "Distance from Sample Observatory" }), { target: { value: "2000" } });
     apiMock.places.mockResolvedValue({ items: [], total: 0, limit: 50, offset: 0 });
     fireEvent.change(screen.getByRole("textbox", { name: "Maximum price (INR)" }), { target: { value: "99.50" } });
@@ -125,14 +125,14 @@ describe("Explore (FR-017, FR-018)", () => {
     await waitFor(() => expect(apiMock.places).toHaveBeenLastCalledWith(expect.objectContaining({ price_max: "99.50", near_lat: undefined, max_distance_m: undefined })));
   });
   it("rejects an invalid price without sending it", async () => {
-    renderTrip(<Explore />, "explore"); await screen.findByRole("button", { name: "Details of Sample Observatory" });
+    renderTrip(<Explore />, "explore"); await screen.findByRole("button", { name: "Details: Sample Observatory" });
     fireEvent.change(screen.getByRole("textbox", { name: "Maximum price (INR)" }), { target: { value: "-5" } });
     expect(screen.getByText("Enter a price such as 500 or 99.50.")).toBeVisible();
     await new Promise((done) => setTimeout(done, 350));
     expect(apiMock.places.mock.calls.every(([query]) => query.price_max === undefined)).toBe(true);
   });
   it("shows labelled facts with the date the hours were checked", async () => {
-    renderTrip(<Explore />, "explore"); fireEvent.click(await screen.findByRole("button", { name: "Details of Sample Observatory" }));
+    renderTrip(<Explore />, "explore"); fireEvent.click(await screen.findByRole("button", { name: "Details: Sample Observatory" }));
     expect(await screen.findByText(/^Curated, checked on 20 Nov 2026$/)).toBeVisible();
     expect(screen.getByText("Closed")).toBeVisible(); expect(screen.getByText("10:00–17:00")).toBeVisible();
     expect(screen.getByText(/\(Estimate\)/)).toBeVisible();
@@ -140,7 +140,7 @@ describe("Explore (FR-017, FR-018)", () => {
   });
   it("never guesses missing hours and never links an unsafe source", async () => {
     apiMock.place.mockResolvedValue({ ...fixture.placeDetail, hours_label: "unavailable", source: { ...fixture.placeDetail.source, url: "javascript:alert(1)" } });
-    renderTrip(<Explore />, "explore"); fireEvent.click(await screen.findByRole("button", { name: "Details of Sample Observatory" }));
+    renderTrip(<Explore />, "explore"); fireEvent.click(await screen.findByRole("button", { name: "Details: Sample Observatory" }));
     expect(await screen.findByText("Hours unavailable")).toBeVisible();
     expect(screen.queryByText("10:00–17:00")).not.toBeInTheDocument(); expect(screen.queryByRole("link", { name: /Team record/ })).not.toBeInTheDocument();
   });

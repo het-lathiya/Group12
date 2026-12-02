@@ -58,7 +58,7 @@ describe("city selection", () => {
     field(); search();
     fireEvent.click(await screen.findByRole("button", { name: /Liveton/ }));
     await screen.findByText("Ready: 42 places from OpenStreetMap");
-    expect(apiMock.resolveCity).toHaveBeenCalledWith("R42"); expect(ready).toHaveBeenCalledOnce();
+    expect(apiMock.resolveCity).toHaveBeenCalledWith("R42"); await waitFor(() => expect(ready).toHaveBeenCalledOnce());
     expect(ready).toHaveBeenCalledWith(expect.objectContaining({ destination_id: "live-city" }));
   });
   it("shows an import-resolution error without accepting a destination", async () => {

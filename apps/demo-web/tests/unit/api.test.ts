@@ -152,7 +152,7 @@ describe("public configuration and presentation helpers", () => {
     expect(client.fmtTime("00:05")).toBe("12:05 AM"); expect(client.fmtTime("13:30")).toBe("1:30 PM");
     expect(client.fmtDate("2027-01-02", { year: "numeric" })).toBe("2027");
     expect(client.destinationPhoto("Jaipur")).toMatch(/^https:\/\/images\.unsplash\.com\//);
-    expect(client.destinationPhoto("Unknown city")).toMatch(/^https:\/\//);
+    for (const city of ["Ahmedabad", "Udaipur", "Varanasi"]) expect(client.destinationPhoto(city)).toBe("/illustrations/destination.svg");
     expect(client.placePhoto("food")).toBe("/illustrations/categories/food.svg");
   });
 });

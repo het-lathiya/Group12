@@ -19,7 +19,7 @@ it("describes supported planning and labels its examples without invented social
   fireEvent.change(screen.getByRole("textbox"), { target: { value: " Jaipur with family " } });
   fireEvent.click(screen.getByRole("button", { name: "Plan trip" }));
   expect(navigation.router.push).toHaveBeenCalledWith("/trips/new/?q=Jaipur%20with%20family");
-  fireEvent.click(screen.getByRole("button", { name: /3\. Review and edit/ }));
+  expect(screen.getByRole("heading", { name: "Review and edit" })).toBeVisible();
   expect(screen.getByText(/Move, retime, remove or lock stops/)).toBeVisible();
 });
 
