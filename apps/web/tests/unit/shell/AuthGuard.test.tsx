@@ -146,4 +146,16 @@ describe("AuthGuard (§7.2, TC-054)", () => {
     // Sign-out goes to /sign-in itself; the guard adds no `next` pointing back at the private page.
     expect(navigation.replace).toHaveBeenCalledTimes(1);
   });
+
+  it("falls back to /dashboard when usePathname returns null", async () => {
+    navigation.pathname = null as unknown as string;
+    fake.getSession.mockResolvedValue({ data: { session: null } });
+    renderGuard(<p>Private trip list</p>);
+
+    await waitFor(() =>
+      expect(navigation.replace).toHaveBeenCalledWith(
+        "/sign-in?next=%2Fdashboard",
+      ),
+    );
+  });
 });

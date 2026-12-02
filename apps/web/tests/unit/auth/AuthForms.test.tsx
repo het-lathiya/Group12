@@ -1,4 +1,4 @@
-import { AuthApiError } from "@supabase/supabase-js";
+import { AuthApiError, AuthRetryableFetchError } from "@supabase/supabase-js";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -199,6 +199,89 @@ describe("SignInForm (FR-002, TC-054)", () => {
     render(<SignInForm next="/dashboard" confirmationFailed />);
     expect(screen.getByRole("alert")).toHaveTextContent(
       MESSAGES.confirmationFailed,
+    );
+  });
+
+  it("shows field validation errors when submitted empty", async () => {
+    render(<SignInForm next="/dashboard" />);
+    await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
+
+    expect(screen.getByLabelText("Email")).toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
+    expect(screen.getByLabelText("Email")).toHaveAccessibleDescription(
+      "Enter your email address",
+    );
+    expect(screen.getByLabelText("Password")).toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
+    expect(screen.getByLabelText("Password")).toHaveAccessibleDescription(
+      "Enter your password",
+    );
+  });
+
+  it("shows offline error on AuthRetryableFetchError and clears active check on unmount", async () => {
+    let resolveSession!: (val: { data: { session: unknown } }) => void;
+    auth.getSession.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveSession = resolve;
+        }),
+    );
+    const { unmount } = render(<SignInForm next="/trips/abc" />);
+    unmount();
+    resolveSession({ data: { session: SESSION } });
+    expect(router.replace).not.toHaveBeenCalled();
+
+    auth.getSession.mockResolvedValue({ data: { session: null } });
+    auth.signInWithPassword.mockResolvedValueOnce({
+      data: { session: null },
+      error: new AuthRetryableFetchError("Failed to fetch", 0),
+    });
+    render(<SignInForm next="/dashboard" />);
+    const user = await fill("traveller@example.test", "a-long-password");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      MESSAGES.offline,
+    );
+  });
+});
+
+describe("SignUpForm additional branches", () => {
+  it("handles weak_password, offline, and unexpected Supabase errors", async () => {
+    auth.signUp
+      .mockResolvedValueOnce({
+        data: { session: null, user: null },
+        error: apiError("Weak password", 422, "weak_password"),
+      })
+      .mockResolvedValueOnce({
+        data: { session: null, user: null },
+        error: new AuthRetryableFetchError("Offline", 0),
+      })
+      .mockResolvedValueOnce({
+        data: { session: null, user: null },
+        error: apiError("Unexpected", 500, "unexpected_failure"),
+      });
+
+    render(<SignUpForm next="/dashboard" />);
+    const user = await fill("new@example.test", "a-long-password");
+
+    await user.click(screen.getByRole("button", { name: "Create account" }));
+    expect(screen.getByLabelText("Password")).toHaveAccessibleDescription(
+      `${MESSAGES.weakPassword} At least 8 characters.`,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Create account" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      MESSAGES.offline,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Create account" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      MESSAGES.unexpected,
     );
   });
 });

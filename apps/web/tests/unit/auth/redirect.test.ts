@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { DEFAULT_AFTER_SIGN_IN, safeNextPath } from "@/lib/auth/redirect";
 
@@ -30,5 +30,32 @@ describe("safeNextPath", () => {
     " /dashboard",
   ])("falls back to /dashboard for %j", (next) => {
     expect(safeNextPath(next)).toBe(DEFAULT_AFTER_SIGN_IN);
+  });
+});
+
+// Backstops behind the string checks: if URL parsing ever throws or lands off-site, fall back.
+describe("safeNextPath URL backstops", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("falls back when URL parsing throws", () => {
+    vi.stubGlobal(
+      "URL",
+      class {
+        constructor() {
+          throw new TypeError("bad url");
+        }
+      },
+    );
+    expect(safeNextPath("/trips")).toBe(DEFAULT_AFTER_SIGN_IN);
+  });
+
+  it("falls back when the parsed URL is on another origin", () => {
+    vi.stubGlobal(
+      "URL",
+      class {
+        origin = "https://evil.example";
+      },
+    );
+    expect(safeNextPath("/trips")).toBe(DEFAULT_AFTER_SIGN_IN);
   });
 });

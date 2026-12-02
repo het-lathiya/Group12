@@ -108,11 +108,24 @@ describe("LiveAttribution (TC-484)", () => {
         attribution={[
           { ...OSM, url: "http://www.openstreetmap.org/copyright" },
           { ...OSM, source_name: "Other", url: "javascript:alert(1)" },
+          {
+            source_name: "Malformed",
+            licence: "CC0",
+            attribution_text: null,
+            url: "not a valid url",
+          },
+          {
+            source_name: "NoUrl",
+            licence: "CC0",
+            attribution_text: "Plain attribution",
+            url: null,
+          },
         ]}
       />,
     );
     expect(screen.queryAllByRole("link")).toHaveLength(0);
     expect(screen.getAllByText(OSM.attribution_text ?? "")).toHaveLength(2);
+    expect(screen.getByText("Malformed (CC0)")).toBeInTheDocument();
   });
 
   it("every link is reachable with the keyboard, in order", async () => {
