@@ -129,6 +129,8 @@ sequenceDiagram
     B->>LR: GET /api/v1/destinations/{id} (API-79) for the attribution footer
 ```
 
+![Rendered diagram: Sequence diagram: planning a trip in a live city (IMP-725, IMP-728, IMP-727)](img/sprint-8-sequence-1.png)
+
 Udaipur is one of the demo cities named by IMD-220 (d).
 
 ## Class diagram: classes added in the Sprint 8 week
@@ -216,6 +218,8 @@ classDiagram
     GroqProvider --> ModelProvider : embedding delegate
 ```
 
+![Rendered diagram: Class diagram: classes added in the Sprint 8 week](img/sprint-8-class-1.png)
+
 GeminiProvider/ModelProvider and the factory/pipeline modules are existing context;
 GroqProvider is the new adapter. The optional chain is covered by the linked recorded tests.
 
@@ -289,6 +293,8 @@ sequenceDiagram
     IP-->>U: chip "AI plan • provider" or "Rule-based plan", "OpenStreetMap" badges, "Price unknown", Sources, "Data sources" footer
 ```
 
+![Rendered diagram: Sequence diagram: the any-city flow through `apps/demo-web`](img/sprint-8-sequence-2.png)
+
 Every request carries the Supabase bearer token from `lib/api.ts`. The CI job `demo-web` runs this flow against the MOCK API with `LIVE_DATA_PROVIDER=FAKE` (`e2e/any-city.spec.ts`).
 
 ## Work merged 30 November to 2 December (RUN-123 to RUN-137)
@@ -344,6 +350,8 @@ sequenceDiagram
     IP->>IP: GET /trips/{id}/itinerary (API-24): item.place.image
     IP-->>IP: PlacePhoto, and PhotoCredit "Photo: credit, licence · Wikimedia Commons"
 ```
+
+![Rendered diagram: Sequence diagram: photos and notability, from import to the itinerary page](img/sprint-8-sequence-3.png)
 
 A curated place has no stored OpenStreetMap link, so `photo_candidates` never returns it and it shows its category picture. Places imported before migration `0010` get links only from a forced re-import, then `python -m app.places.photos --destination <slug|id>` (IMD-230).
 
@@ -443,4 +451,6 @@ classDiagram
     ranking ..> Place : wikidata, wikipedia, guide_mentioned
     place_photo_tsx ..> PlaceImageSchema : JSON image
 ```
+
+![Rendered diagram: Class diagram: photos and notability](img/sprint-8-class-2.png)
 

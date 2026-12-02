@@ -78,6 +78,8 @@ sequenceDiagram
     GR-->>B: completed
 ```
 
+![Rendered diagram: Sequence diagram: regenerate one day around locked items (IMP-607, IMP-610)](img/sprint-6-sequence.png)
+
 ## Class diagram: classes added in Sprint 6
 
 ```mermaid
@@ -121,5 +123,7 @@ classDiagram
     versions ..> Restore
     generation_service ..> versions
 ```
+
+![Rendered diagram: Class diagram: classes added in Sprint 6](img/sprint-6-class.png)
 
 The API shapes `ProfilePatch`, `TripPatch`, `TripSummaryOut`, `VersionOut`, `VersionCreateIn`, `RegenerateIn` and `Contingency` were declared with contract v1 (IMP-214). `Alert` (budget alerts) is in `budget/engine.py` since IMP-308. On the web side, Sprint 6 added `ProfileForm` (IMP-601), `TripCard` and `TripActionsMenu` on the dashboard (IMP-602), `PlaceFilterBar` and `PlaceDetailDrawer` (IMP-604), `SavedPlacesPanel` (IMP-605), `BudgetAlert` (IMP-608), `PrintLayout` on `/summary` (IMP-609) and `VersionList` on `/versions` (IMP-610).

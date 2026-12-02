@@ -70,6 +70,8 @@ sequenceDiagram
     M-->>B: 200 HealthOut
 ```
 
+![Rendered diagram: Sequence diagram: a protected request (IMP-103, IMP-108, IMP-109)](img/sprint-1-sequence.png)
+
 ## Class diagram: classes added in Sprint 1
 
 Each file was added by the card named. The names are the current names at `77e52ba`.
@@ -130,5 +132,7 @@ classDiagram
     Base <|-- Profile
     Base <|-- AiGeneration
 ```
+
+![Rendered diagram: Class diagram: classes added in Sprint 1](img/sprint-1-class.png)
 
 Also in Sprint 1, outside `app/`: the Makefile and toolchain (IMP-101), the CI workflow `ci.yml` (IMP-102), the web skeleton with `AppShell` and the state components (IMP-104), and the six MVP migrations 0001 to 0006 (IMP-106).

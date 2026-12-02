@@ -75,6 +75,8 @@ sequenceDiagram
     R-->>B: 200 EditResultOut
 ```
 
+![Rendered diagram: Sequence diagram: replace an activity with a ranked alternative (IMP-505)](img/sprint-5-sequence.png)
+
 ## Class diagram: classes added in Sprint 5
 
 ```mermaid
@@ -120,5 +122,7 @@ classDiagram
     rate_limit ..> SlidingWindowLimiter
     edits ..> LockAndEdit
 ```
+
+![Rendered diagram: Class diagram: classes added in Sprint 5](img/sprint-5-class.png)
 
 The shapes `Alternative`, `AlternativesOut`, `DayCostLine` and `CategoryCostLine` used in Sprint 5 were declared with contract v1 (IMP-214). On the web side, Sprint 5 added `PlacePicker` (IMP-504), `AlternativesDialog` (IMP-505), the lock toggle (IMP-506), the costs page with `CostBreakdown` (IMP-507), `MapPanel` and `MapListFallback` (IMP-508), the places browser with source labels (IMP-509), and keyboard and screen-reader support (IMP-513).

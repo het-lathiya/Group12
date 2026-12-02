@@ -83,6 +83,8 @@ flowchart LR
     api --> cw
 ```
 
+![Rendered diagram: 2. Component and deployment diagram](img/03-system-design-flowchart-1.png)
+
 | Component | Code or resource | Notes |
 | --- | --- | --- |
 | Web (final, IMD-225) | `apps/demo-web/app/`, `apps/demo-web/components/`, `apps/demo-web/lib/api.ts` (typed `fetch` client); built when `<ENV>_WEB_APP_DIR=apps/demo-web` | Same-origin `/api/*` and `/health/*` rewritten to `API_ORIGIN` (`next.config.ts`); only `NEXT_PUBLIC_*` values reach the browser |
@@ -156,6 +158,8 @@ flowchart TB
     evaln --> rag
 ```
 
+![Rendered diagram: 4. Module map](img/03-system-design-flowchart-2.png)
+
 Arrows point to the callee. The live import in `places/live_jobs.py` calls `rag.service.index_live_destination` to index live guides (A2 §6.2 step 5).
 
 ## 5. Data flow of one generation
@@ -212,6 +216,8 @@ sequenceDiagram
     B->>GR: GET /api/v1/trips/{trip_id}/itinerary (API-24)
 ```
 
+![Rendered diagram: 5. Data flow of one generation](img/03-system-design-sequence-1.png)
+
 The twelve pipeline steps and the RAG retrieval rules are tabled in [architecture.md §6 and §7](../architecture.md). Quota and configuration errors end in `failed`, and the page offers a rule-based plan.
 
 ## 6. Data flow of a live city import (any-city mode, A2)
@@ -250,6 +256,8 @@ sequenceDiagram
         B->>LR: GET /api/v1/destinations/{id}/import (API-78)
     end
 ```
+
+![Rendered diagram: 6. Data flow of a live city import (any-city mode, A2)](img/03-system-design-sequence-2.png)
 
 ## 7. Cross-cutting concerns
 
@@ -319,6 +327,8 @@ flowchart LR
     sess --> api
     api -->|Bearer token from Supabase session| proxy --> apiS
 ```
+
+![Rendered diagram: 9. Web tier: the final frontend `apps/demo-web` (IMD-225)](img/03-system-design-flowchart-3.png)
 
 | Concern | `apps/demo-web` | Notes |
 | --- | --- | --- |

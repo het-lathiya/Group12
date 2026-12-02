@@ -90,6 +90,8 @@ sequenceDiagram
     RUN->>RUN: report(record) to eval/reports/
 ```
 
+![Rendered diagram: Sequence diagram: final evaluation run (IMP-705, IMD-213)](img/sprint-7-sequence-1.png)
+
 ## Class diagram: classes added in Sprint 7
 
 The feature freeze (IMD-201) was in force, so Sprint 7 added few classes. Most of its work was tests and documents.
@@ -119,6 +121,8 @@ classDiagram
     Planner <|.. ModelProvider : structurally
     RuleBasedPlanner ..> fallback_planner
 ```
+
+![Rendered diagram: Class diagram: classes added in Sprint 7](img/sprint-7-class-1.png)
 
 Sprint 7 also added:
 
@@ -175,6 +179,8 @@ sequenceDiagram
     end
     IP-->>IP: importView: "Ready: N places from OpenStreetMap" or the nearby-city choice
 ```
+
+![Rendered diagram: Sequence diagram: a live city import with RAG indexing, from `apps/demo-web`](img/sprint-7-sequence-2.png)
 
 Chunks that were not embedded within the budget stay queued. `live_jobs.reembed_queued` embeds them in a later round (D3). Until then, retrieval for that city falls back to lexical ranking (FR-137 AC3).
 
@@ -277,6 +283,8 @@ classDiagram
     anycity_tsx ..> import_progress_ts
     anycity_tsx ..> api_ts
 ```
+
+![Rendered diagram: Class diagram: any-city, RAG and the final frontend](img/sprint-7-class-2.png)
 
 `GuardedGeocoder` and `GuardedGuides` wrap their providers in the same way as `GuardedPlaces` (`livedata/throttle.py`); they are left out of the drawing to keep it readable. The photo provider of `LiveProviders` is drawn in [Sprint 8](sprint-8.md#final-state-diagrams-run-138).
 

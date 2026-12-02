@@ -81,6 +81,8 @@ sequenceDiagram
     end
 ```
 
+![Rendered diagram: Sequence diagram: one edit transaction (IMP-407, IMP-408)](img/sprint-4-sequence.png)
+
 ## Class diagram: classes added in Sprint 4
 
 ```mermaid
@@ -141,5 +143,7 @@ classDiagram
     Plan ..> Retime
     Plan ..> Remove
 ```
+
+![Rendered diagram: Class diagram: classes added in Sprint 4](img/sprint-4-class.png)
 
 On the web side, Sprint 4 added `WarningsPanel` and `FallbackNotice` (IMP-403, IMP-405), `ItemEditor` and `MoveControls` with keyboard reordering (IMP-408, IMP-409), draft resume on the dashboard (IMP-410), and the budget form and price badges (IMP-411). The API shapes `LatestItineraryOut` and `BudgetSettingsPatch` used by IMP-410 and IMP-411 were declared earlier, with contract v1 (IMP-214). Sprint 4 also added loading, empty and error states on every MVP screen (IMP-412).

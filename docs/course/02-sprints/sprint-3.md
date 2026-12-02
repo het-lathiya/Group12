@@ -77,6 +77,8 @@ sequenceDiagram
     P->>P: save (one transaction)
 ```
 
+![Rendered diagram: Sequence diagram: grounded Gemini generation (IMP-305, IMP-315, IMP-316)](img/sprint-3-sequence.png)
+
 ## Class diagram: classes added in Sprint 3
 
 ```mermaid
@@ -150,5 +152,7 @@ classDiagram
     RoutingService --> RouteCacheRepository
     CorpusDocument ..> Chunk
 ```
+
+![Rendered diagram: Class diagram: classes added in Sprint 3](img/sprint-3-class.png)
 
 On the web side, Sprint 3 added the day-wise itinerary view with labels (IMP-309) and the `ItemSources` disclosure (IMP-317). IMP-310 added evaluation dataset v1 (15 trips), and IMP-314 added the Ahmedabad destination guides.

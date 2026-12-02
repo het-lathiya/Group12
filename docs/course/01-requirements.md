@@ -432,6 +432,8 @@ flowchart LR
     uc13 -.->|extend| uc07
 ```
 
+![Rendered diagram: 4.3 Use case diagram](img/01-requirements-flowchart.png)
+
 ## 5. User stories backlog by sprint
 
 Story IDs and their cards come from the "Traces to" line of each card in [TASK_REGISTER.md](../spec/TASK_REGISTER.md). **The story sentences ("As a … I want …") are not recorded in the repository**: the specification traces to them by ID only, so this backlog lists the card title as the story's scope. Status is the card's status (implemented, cut, open, or the Sprint 8 state).

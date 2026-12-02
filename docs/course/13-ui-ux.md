@@ -59,6 +59,8 @@ flowchart TD
     edit --> itinerary
 ```
 
+![Rendered diagram: 2. Navigation flow](img/13-ui-ux-flowchart-1.png)
+
 ## 3. Design system notes
 
 The binding guide is [docs/guides/ui-design.md](../guides/ui-design.md) (IMD-118). New or changed screens must follow it (CLAUDE.md §11).
@@ -175,6 +177,8 @@ flowchart TD
     itin <--> summary["/summary"]
     explore -->|add to a day| itin
 ```
+
+![Rendered diagram: 6.2 Navigation flow](img/13-ui-ux-flowchart-2.png)
 
 ### 6.3 Design tokens
 

@@ -104,6 +104,8 @@ classDiagram
     ProviderError <|-- ProviderInvalidOutput
 ```
 
+![Rendered diagram: 2.1 ModelProvider and its adapters (MOD-B05)](img/04-object-design-class-1.png)
+
 **Provider chain (IMD-222, IMD-223).**
 
 1. `GeminiProvider` calls `GEMINI_MODEL_ID`.
@@ -193,6 +195,8 @@ classDiagram
     GuardedGuides --> Throttle
     livedata_factory ..> LiveProviders : LIVE_DATA_PROVIDER = LIVE or FAKE
 ```
+
+![Rendered diagram: 2.2 Live-data providers (MOD-B19, Amendment A2)](img/04-object-design-class-2.png)
 
 The data classes in `app/livedata/providers/base.py` are `BBox`, `GeoCandidate`, `GeoPlace`, `OsmElement`, `WikiSection`, `PlaceImage` and `PhotoResult` (the last two from IMD-230). `OverpassPlaces` retries the main endpoint and then each backup endpoint once (IMD-226). `WikimediaPhotos` (`providers/wiki.py`) is not wrapped by a guard: `places/photos.py` gives it a 30 s budget and logs any failure. The errors are `LiveDataError`, `LiveDataUnavailable`, `LiveDataRateLimited` and `LiveDataTimeout`. The fakes are refused outside `APP_ENV` local and test (`_build_fake` raises `ConfigError`).
 
@@ -285,6 +289,8 @@ classDiagram
     auth_router ..> Profile_schema
     auth_router ..> ProfilePatch
 ```
+
+![Rendered diagram: 3.1 core and auth (MOD-B01, MOD-B02)](img/04-object-design-class-3.png)
 
 `app/core/errors.py` also defines `Conflict`, `Internal` and `EndpointNotImplemented`. `register_error_handlers` maps every `DomainError` to the error envelope (`ErrorEnvelope` in `app/schemas/common.py`).
 
@@ -389,6 +395,8 @@ classDiagram
     trips_router ..> PreferencesOut
     TripOut --> TripStatus
 ```
+
+![Rendered diagram: 3.2 trips (MOD-B03)](img/04-object-design-class-4.png)
 
 ### 3.3 places, curated and live (MOD-B04)
 
@@ -496,6 +504,8 @@ classDiagram
     live_router ..> DestinationDetailOut
     DestinationDetailOut --> Attribution
 ```
+
+![Rendered diagram: 3.3 places, curated and live (MOD-B04)](img/04-object-design-class-5.png)
 
 `app/places/vocabulary.py` holds the enumerations `Category`, `OfferedCategory`, `Tag`, `SuitabilityFlag` and `VerificationStatus`. `app/places/live_import.py` is the import CLI (`main`, `import_destination`, `CannotImportError`).
 
@@ -614,6 +624,8 @@ classDiagram
     generation_router ..> GenerationOut
 ```
 
+![Rendered diagram: 3.4 generation (MOD-B06)](img/04-object-design-class-6.png)
+
 Also in the module: `grouping.py` (`group_days`), `schedule.py` (`recalculate`, `SchedulablePlace`, `Routing`), `presets.py` (`pace_limits`, `meal_slots`) and `samples.py` (`list_samples`, `load_sample`).
 
 ### 3.5 validation and budget (MOD-B07, MOD-B09)
@@ -695,6 +707,8 @@ classDiagram
     budget_router ..> CostSummaryOut
     budget_router ..> BudgetSettingsPatch
 ```
+
+![Rendered diagram: 3.5 validation and budget (MOD-B07, MOD-B09)](img/04-object-design-class-7.png)
 
 ### 3.6 itinerary (MOD-B08)
 
@@ -794,6 +808,8 @@ classDiagram
     ItineraryOut ..> SourceRef
 ```
 
+![Rendered diagram: 3.6 itinerary (MOD-B08)](img/04-object-design-class-8.png)
+
 ### 3.7 rag, routing and evaluation (MOD-B18, MOD-B10, MOD-B15)
 
 ```mermaid
@@ -879,6 +895,8 @@ classDiagram
     RouteCacheRepository ..> RouteCache
     evaluation_run ..> RuleBasedPlanner
 ```
+
+![Rendered diagram: 3.7 rag, routing and evaluation (MOD-B18, MOD-B10, MOD-B15)](img/04-object-design-class-9.png)
 
 `OrsClient` calls `DIRECTIONS_URL` on `api.heigit.org/openrouteservice/v2`. The old host `api.openrouteservice.org` was retired on 24 November 2026.
 
@@ -1035,6 +1053,8 @@ classDiagram
     RagDocument "1" --> "many" RagChunk
 ```
 
+![Rendered diagram: 4. ORM models (`app/db/models/`)](img/04-object-design-class-10.png)
+
 All models inherit `Base` (`app/db/models/base.py`). The full column list, constraints and indexes are in [srs.md §9](../srs.md).
 
 ## 5. Design patterns used
@@ -1154,6 +1174,8 @@ classDiagram
     ItineraryPage ..> shell_tsx : useTrip
 ```
 
+![Rendered diagram: 6.1 Pages, components and the API client](img/04-object-design-class-11.png)
+
 `SourceBadge`, `LiveAttribution` and the city search render nothing while `anyCityOn()` is false. Prices, totals, times and travel gaps are shown as the API returns them; no page computes them.
 
 ### 6.2 Import progress state machine (`lib/import-progress.ts`, A2 §9.1)
@@ -1186,6 +1208,8 @@ stateDiagram-v2
         "The service is busy." added when failure_reason is rate_limited
     end note
 ```
+
+![Rendered diagram: 6.2 Import progress state machine (`lib/import-progress.ts`, A2 §9.1)](img/04-object-design-state.png)
 
 Unit tests: `apps/demo-web/tests/unit/import-progress.test.ts` (6 tests) cover the delays, the terminal states and each view.
 

@@ -52,6 +52,8 @@ flowchart TD
     settings -- no --> finish([Summary or versions])
 ```
 
+![Rendered diagram: 1. Activity: create a trip, generate, edit, view costs](img/11-design-diagrams-flowchart-1.png)
+
 Rules shown here come from the code:
 
 - `TripWizard` saves each step before the next one opens. A saved draft reopens at its first incomplete step with `/trips/new?draft=<id>`.
@@ -103,6 +105,8 @@ flowchart TD
     trip --> e([Trip created; generation as in section 1])
 ```
 
+![Rendered diagram: 2. Activity: any-city import (switch `any_city_mode` ON, A2)](img/11-design-diagrams-flowchart-2.png)
+
 If the guide source fails, the places are still stored and the import completes without guide documents (IMD-218). A photo failure never fails an import (IMD-230). Before `fetch` gives up, Overpass is retried for up to 120 s and then each backup endpoint is tried once (IMD-226). A failed refresh of an active live destination keeps its earlier places (IMD-217).
 
 ## 3. State: generation job (`ai_generations.status`)
@@ -125,6 +129,8 @@ stateDiagram-v2
     completed --> [*]
     failed --> [*]
 ```
+
+![Rendered diagram: 3. State: generation job (`ai_generations.status`)](img/11-design-diagrams-state-1.png)
 
 | Field | Values (migration 0004) |
 | --- | --- |
@@ -154,6 +160,8 @@ stateDiagram-v2
     deleted --> [*]: purge_deleted_trips
 ```
 
+![Rendered diagram: 4. State: trip and draft (`trips.status`, `deleted_at`)](img/11-design-diagrams-state-2.png)
+
 `deleted` is not a status value. It means `deleted_at` is set, and every trip query filters `deleted_at IS NULL`. API-13 creates a copy that is `ready` when the source has preferences, otherwise `draft` (IMD-25). An archived trip refuses changes (`ensure_not_archived`).
 
 ## 5. State: saved itinerary (plan revision and stale flag)
@@ -169,6 +177,8 @@ stateDiagram-v2
     stale --> current: regenerate API-30 or API-31 saved (plan_stale false)
     current --> current: version restored API-38 (plan_revision + 1)
 ```
+
+![Rendered diagram: 5. State: saved itinerary (plan revision and stale flag)](img/11-design-diagrams-state-3.png)
 
 An edit that sends an old `plan_revision` changes nothing and answers 409 `STALE_PLAN`. `itinerary_versions.reason` records why a snapshot was taken: `generation`, `regeneration`, `edit`, `restore`, `fallback` or `manual`.
 
@@ -190,6 +200,8 @@ stateDiagram-v2
     completed --> [*]
     insufficient_data --> [*]
 ```
+
+![Rendered diagram: 6. State: live destination import (`destinations.import_status`, A2)](img/11-design-diagrams-state-4.png)
 
 A live destination stays `is_active = false` until its first import is `completed`. Before that, API-16 answers 404 for it.
 
@@ -231,6 +243,8 @@ flowchart TD
     val --> e([completed: model, model_repaired or fallback_rule_based])
     failed --> e2([failed])
 ```
+
+![Rendered diagram: 7. Activity: the AI provider chain of one generation (IMD-222, IMD-223)](img/11-design-diagrams-flowchart-3.png)
 
 What the recorded runs show for this chain ([live-final-2026-12-01.md](../test-reports/live-final-2026-12-01.md)): Gemini answered all 7 live generations of RUN-129. The fallback model was not configured, so its branch was not exercised. Groq `openai/gpt-oss-20b` returned schema-invalid output on all 4 calls of RUN-132, so those runs ended in the labelled rule-based plan. The rule-based plan filled every day after the D-F2 fix.
 
