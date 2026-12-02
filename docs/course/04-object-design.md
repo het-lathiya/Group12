@@ -7,6 +7,7 @@
 | Built from | `apps/api/app/` at `77e52ba` (every class and function name below is in that code) |
 | Related | [03 System design](03-system-design.md), [11 Design diagrams](11-design-diagrams.md), [srs.md §9](../srs.md) (columns, constraints, indexes) |
 | Web tier | §6 covers the final frontend `apps/demo-web` at `e9424c9` (IMD-225); `apps/web` is kept as the tested reference |
+| Final refresh | RUN-138, 2 December 2026, `main` at `7b3658d`: the photo provider (§2.2), photos and notability in places and ranking (§3.3, §3.4), the new `Place` columns of migration `0010` (§4), `components/place-photo.tsx` (§6.1) and §7, the list of object-design changes since `77e52ba`. Every added name was checked against the code at `7b3658d` |
 
 ## 1. How to read the diagrams
 
@@ -132,12 +133,18 @@ classDiagram
         <<interface>>
         +fetch(name, lat, lon) list~WikiSection~
     }
+    class PhotoProvider {
+        <<interface, IMD-230>>
+        +fetch(wikipedia, wikidata) PhotoResult
+    }
     class NominatimGeocoder
     class OverpassPlaces
     class MediaWikiGuides
+    class WikimediaPhotos
     class FakeGeocoder
     class FakePlaces
     class FakeGuides
+    class FakePhotos
     class GuardedGeocoder {
         +search(q)
         +lookup(osm_ref)
@@ -156,6 +163,7 @@ classDiagram
         +geocoder GeocodingProvider
         +places PlacesProvider
         +guides GuideSourceProvider
+        +photos PhotoProvider
     }
     class livedata_factory {
         <<module>>
@@ -174,6 +182,9 @@ classDiagram
     GuideSourceProvider <|.. MediaWikiGuides
     GuideSourceProvider <|.. FakeGuides
     GuideSourceProvider <|.. GuardedGuides
+    PhotoProvider <|.. WikimediaPhotos
+    PhotoProvider <|.. FakePhotos
+    LiveProviders --> PhotoProvider
     GuardedGeocoder --> GeocodingProvider : inner
     GuardedPlaces --> PlacesProvider : inner
     GuardedGuides --> GuideSourceProvider : inner
@@ -183,7 +194,7 @@ classDiagram
     livedata_factory ..> LiveProviders : LIVE_DATA_PROVIDER = LIVE or FAKE
 ```
 
-The data classes in `app/livedata/providers/base.py` are `BBox`, `GeoCandidate`, `GeoPlace`, `OsmElement` and `WikiSection`. The errors are `LiveDataError`, `LiveDataUnavailable`, `LiveDataRateLimited` and `LiveDataTimeout`. The fakes are refused outside `APP_ENV` local and test (`_build_fake` raises `ConfigError`).
+The data classes in `app/livedata/providers/base.py` are `BBox`, `GeoCandidate`, `GeoPlace`, `OsmElement`, `WikiSection`, `PlaceImage` and `PhotoResult` (the last two from IMD-230). `OverpassPlaces` retries the main endpoint and then each backup endpoint once (IMD-226). `WikimediaPhotos` (`providers/wiki.py`) is not wrapped by a guard: `places/photos.py` gives it a 30 s budget and logs any failure. The errors are `LiveDataError`, `LiveDataUnavailable`, `LiveDataRateLimited` and `LiveDataTimeout`. The fakes are refused outside `APP_ENV` local and test (`_build_fake` raises `ConfigError`).
 
 ### 2.3 Other interfaces
 
@@ -422,6 +433,11 @@ classDiagram
         +run_import()
         +reap_imports_forever()
     }
+    class photos {
+        <<module places/photos.py, IMD-230>>
+        +attach_photos(destination_id, provider) PhotoCounts
+        +main(argv)
+    }
     class import_pipeline {
         <<module>>
         +read_destination()
@@ -442,6 +458,8 @@ classDiagram
         +claim_live_import()
         +finish_live_import()
         +insert_live_destination()
+        +photo_candidates()
+        +set_place_images()
     }
     class Destination_orm["Destination (ORM)"]
     class Place
@@ -460,6 +478,8 @@ classDiagram
     live_router ..> live_service
     live_service ..> live_jobs
     live_jobs ..> places_service
+    live_jobs ..> photos
+    photos ..> places_repository
     places_service ..> places_repository
     import_pipeline ..> quality_gate
     places_repository ..> Destination_orm
@@ -528,12 +548,14 @@ classDiagram
         <<module>>
         +retrieve_candidates()
         +semantic_retrieval()
+        +live_notability()
         +ranked_shortlist()
         +apply_filters()
     }
     class ranking {
         <<module>>
         +build_context() RankingContext
+        +live_notability() int
         +score() ScoreParts
         +rank()
         +rank_shortlist() Shortlist
@@ -917,6 +939,14 @@ classDiagram
         price_label
         hours_label
         is_active
+        osm_wikidata
+        osm_wikipedia
+        guide_mentioned
+        image_url
+        image_credit
+        image_license
+        image_license_url
+        image_source_url
     }
     class DataSource {
         id
@@ -1073,6 +1103,13 @@ classDiagram
         +LiveAttribution(attribution)
         +Citations(sources)
     }
+    class place_photo_tsx {
+        <<module components/place-photo.tsx, IMD-230>>
+        +usableImage(image)
+        +PlacePhoto(place)
+        +PhotoCredit(image)
+        +PhotoRow(place)
+    }
     class shell_tsx {
         <<module components/shell.tsx>>
         +AuthGate(children)
@@ -1111,6 +1148,9 @@ classDiagram
     SummaryPage ..> api_ts
     ExplorePage ..> api_ts
     GeneratePage ..> shell_tsx : useTrip
+    ItineraryPage ..> place_photo_tsx : PlacePhoto
+    ExplorePage ..> place_photo_tsx : PlacePhoto, PhotoCredit
+    SummaryPage ..> place_photo_tsx : PhotoRow
     ItineraryPage ..> shell_tsx : useTrip
 ```
 
@@ -1148,4 +1188,17 @@ stateDiagram-v2
 ```
 
 Unit tests: `apps/demo-web/tests/unit/import-progress.test.ts` (6 tests) cover the delays, the terminal states and each view.
+
+## 7. Object-design changes from `77e52ba` to `7b3658d` (RUN-138)
+
+| Change | Classes and functions | Decision and commit |
+| --- | --- | --- |
+| Second Gemini model and the optional Groq adapter | `GeminiProvider` (fallback model inside the adapter), `GroqProvider`, `factory.get_groq_provider`, `pipeline.try_groq` (§2.1) | IMD-222 (`1bcdf30`), IMD-223 (`fb351ed`, `0facab1`, `2fd97d9`) |
+| Overpass retry budget and backup endpoint | `OverpassPlaces` (`livedata/providers/osm.py`), settings `OVERPASS_RETRY_BUDGET_S`, `OVERPASS_FALLBACK_URLS`, `OVERPASS_FALLBACK_TIMEOUT_S` | IMD-226 (`18f65ef`) |
+| OpenStreetMap fee and charge tags as labelled prices | normaliser in `livedata/normalise.py`; demo-web `lib/price-label.ts` `priceText`, `OSM_PRICE_SOURCE` | IMD-227 (`215176a`, `1fc8d64`) |
+| A day with no activities is flagged and repaired; the rule-based planner fills every day | `validation/rules.py` (missing-day rule), `generation/fallback_planner.py`, `generation/grouping.py` | D-F1, D-F2 (`2d2567d`, `78eadc6`, `c3232f8`, `c9131cc`) |
+| Notable landmarks and lakes | `ranking.live_notability`, `ranking._reserved`, `retrieval.live_notability`, `normalise.osm_wikidata`; `Place.guide_mentioned` | IMD-229 (`67fc3c8`, `48939cb`, `b8d9ba8`) |
+| Place photos | `PhotoProvider`, `WikimediaPhotos`, `FakePhotos`, `PhotoResult`, `PlaceImage` (dataclass and Pydantic schema), `places/photos.py` `attach_photos`, `PhotoCounts`; repository `photo_candidates`, `set_place_images`; demo-web `PlacePhoto`, `PhotoCredit`, `PhotoRow`, `usableImage` | IMD-230 (`ddeb401`, `4b43ed4`, `f44e444`, `bc4775d`) |
+
+The class diagram of the photo and notability classes is in [Sprint 8](02-sprints/sprint-8.md#final-state-diagrams-run-138).
 

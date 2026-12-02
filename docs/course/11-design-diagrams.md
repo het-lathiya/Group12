@@ -6,6 +6,7 @@
 | Owner | Manal Patel |
 | Built from | `apps/api/app/` and `apps/web/` at `77e52ba`; status values from migrations `0003`, `0004` and `0008` |
 | Related | [03 System design](03-system-design.md) (sequence diagrams), [04 Object design](04-object-design.md) |
+| Final refresh | RUN-138, 2 December 2026, `main` at `7b3658d`: §2 adds the IMD-229 and IMD-230 steps of a live import, and the new §7 shows the AI provider chain of IMD-222 and IMD-223 as it is in `generation/pipeline.py` and `ai/providers/gemini.py`. Activity §1 and the state diagrams §3 to §6 were checked against the code at `7b3658d` and still match (migrations `0009` and `0010` change no status value). The screens of §1 are those of `apps/web`; the final frontend `apps/demo-web` runs the same API steps (its pages are in [13 UI/UX](13-ui-ux.md)) |
 
 Activity diagrams are drawn as Mermaid flowcharts. Rounded nodes are start and end points, and diamonds are decisions.
 
@@ -82,10 +83,15 @@ flowchart TD
     ok1 -- "no: timeout, 429, error" --> failed[import failed with a reason]
     ok1 -- yes --> norm[normalise, dedupe, cap]
     norm --> gate{evaluate_gate: at least LIVE_MIN_USABLE_PLACES usable?}
+    norm -.-> notes[normalise also keeps OSM wikidata and wikipedia links and named lakes, IMD-229]
     gate -- no --> insuff[insufficient_data with nearby_city]
-    gate -- yes --> store[store_live_places in one transaction]
+    gate -- yes --> store[store_live_places in one transaction, with guide_mentioned from the raw See/Do text]
     store --> guides[index_live_destination: MediaWiki guides into rag_chunks]
-    guides --> complete[complete_live_import: is_active true, expires_at set]
+    guides --> photos[attach_photos: Commons photos for up to 60 linked places, 30 s budget]
+    photos --> pok{Photo step finished in time?}
+    pok -- "no: timeout or provider error" --> plog[Logged and skipped, places keep no photo] --> emb
+    pok -- yes --> pstore[set_place_images with credit and licence] --> emb
+    emb[embed_destinations within the budget, the rest stays queued] --> complete[complete_live_import: is_active true, expires_at set]
     watch[ImportProgress polls API-78]
     complete --> watch
     failed --> watch
@@ -97,7 +103,7 @@ flowchart TD
     trip --> e([Trip created; generation as in section 1])
 ```
 
-If the guide source fails, the places are still stored and the import completes without guide documents (IMD-218). A failed refresh of an active live destination keeps its earlier places (IMD-217).
+If the guide source fails, the places are still stored and the import completes without guide documents (IMD-218). A photo failure never fails an import (IMD-230). Before `fetch` gives up, Overpass is retried for up to 120 s and then each backup endpoint is tried once (IMD-226). A failed refresh of an active live destination keeps its earlier places (IMD-217).
 
 ## 3. State: generation job (`ai_generations.status`)
 
@@ -186,3 +192,45 @@ stateDiagram-v2
 ```
 
 A live destination stays `is_active = false` until its first import is `completed`. Before that, API-16 answers 404 for it.
+
+## 7. Activity: the AI provider chain of one generation (IMD-222, IMD-223)
+
+Source: `generation/pipeline.py` (the provider step, `try_groq`, `GROQ_TRIGGERS`, `end_with`, `outcomes.resolve`) and `ai/providers/gemini.py` (the fallback model). Every step uses the same request: the same versioned prompt (v5, IMD-224), the same io validation, at most one repair call overall and one generation counted against the daily cap.
+
+```mermaid
+flowchart TD
+    s([Generation job running]) --> rb{mode rule_based requested?}
+    rb -- yes --> rbp[run_fallback: plan_rule_based] --> val
+    rb -- no --> br{Gemini breaker open?}
+    br -- "yes, not config_error" --> gq
+    br -- "yes, config_error" --> endw
+    br -- no --> g1[GeminiProvider: GEMINI_MODEL_ID with bounded retries]
+    g1 --> g1ok{Answer?}
+    g1ok -- "parsed io output" --> acc
+    g1ok -- invalid output --> rep1[end_invalid_output: one repair call, else rule-based] --> val
+    g1ok -- "429 or 503 after retries" --> fb{GEMINI_FALLBACK_MODEL_ID set, not a repair, time left?}
+    fb -- yes --> g2[One call with the fallback model]
+    g2 --> g2ok{Answer?}
+    g2ok -- yes --> acc[accept_result: record the model actually used]
+    g2ok -- no --> trig
+    fb -- no --> trig
+    g1ok -- "timeout or quota" --> trig
+    trig{Error in GROQ_TRIGGERS: unavailable, rate-limited, quota, timeout?}
+    trig -- no --> endw
+    trig -- yes --> gq{GROQ_API_KEY and GROQ_MODEL_ID set, allowance left?}
+    gq -- no --> endw
+    gq -- yes --> groq[try_groq: GroqProvider, same prompt]
+    groq --> gqok{Usable output?}
+    gqok -- yes --> acc
+    gqok -- no --> endw
+    endw[end_with: outcomes.resolve error]
+    endw --> kind{Quota exhausted or configuration error?}
+    kind -- yes --> failed[Status failed, the page offers a rule-based plan]
+    kind -- no --> rbp2[Labelled rule-based plan, outcome fallback_rule_based] --> val
+    acc --> val[Validate, recalculate times and costs in code, repair once if needed, save in one transaction]
+    val --> e([completed: model, model_repaired or fallback_rule_based])
+    failed --> e2([failed])
+```
+
+What the recorded runs show for this chain ([live-final-2026-12-01.md](../test-reports/live-final-2026-12-01.md)): Gemini answered all 7 live generations of RUN-129. The fallback model was not configured, so its branch was not exercised. Groq `openai/gpt-oss-20b` returned schema-invalid output on all 4 calls of RUN-132, so those runs ended in the labelled rule-based plan. The rule-based plan filled every day after the D-F2 fix.
+
