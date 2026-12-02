@@ -5,12 +5,22 @@
 | Course document | 01 of the IT314 set ([index](README.md)), IMD-221 |
 | Owner | Nidhi Chauhan |
 | Built from | `docs/spec/IMPLEMENTATION_SPEC.md` §2.1 to §2.6, [Amendment A1 §9](../spec/AMENDMENT_A1_AWS_RAG.md), [Amendment A2 §13](../spec/AMENDMENT_A2_ANY_CITY.md), [TASK_REGISTER.md](../spec/TASK_REGISTER.md), [TRACEABILITY_MATRIX.md](../spec/TRACEABILITY_MATRIX.md) and the card status table in [sprint-7.md](../progress/sprint-7.md), at `77e52ba` |
+| Final refresh | RUN-138, 2 December 2026, against `main` at `7b3658d`: the any-city (live) rows of §2, the new §3A (final-state stories with the decision or test that proves each), the actors and use cases of §4 and the Sprint 8 rows of §5. Sources added: [DECISION_REGISTER.md](../spec/DECISION_REGISTER.md) IMD-222 to IMD-230, [live-final-2026-12-01.md](../test-reports/live-final-2026-12-01.md) (RUN-129 and its RUN-132 re-check) and the `apps/demo-web` code |
 | How it was made | The tables in sections 2, 3, 5 and 6 were extracted by script from those files, so IDs, titles and acceptance criteria are quoted, not retyped. The use cases in section 4 group the requirements by actor goal |
 | Related | [srs.md](../srs.md) (the full SRS of IMP-707), [12 Not implemented](12-not-implemented.md) |
 
 ## 1. Scope and catalogue
 
-A signed-in traveller describes a trip and gets a day-wise, costed, editable itinerary. Gemini proposes the plan from a shortlist of curated places. The backend validates every place ID, recalculates every time, travel gap and price in code, labels every estimate, and saves the plan with its warnings. When Gemini fails, a rule-based planner makes a labelled plan. Retrieval-augmented generation (A1) and any-city mode (A2, behind a switch) extend the MVP.
+A signed-in traveller describes a trip and gets a day-wise, costed, editable itinerary. Gemini proposes the plan from a shortlist of places: curated places, or, in any-city mode, places imported live from OpenStreetMap. The backend validates every place ID, recalculates every time, travel gap and price in code, labels every estimate, and saves the plan with its warnings. Retrieval-augmented generation (A1) and any-city mode (A2, behind the switch `any_city_mode`) extend the MVP.
+
+**Final state at `7b3658d` (2 December 2026).**
+
+- The AI chain is Gemini (`GEMINI_MODEL_ID`) → the Gemini fallback model (`GEMINI_FALLBACK_MODEL_ID`, once after a 429 or 503, IMD-222) → optional Groq (IMD-223) → a labelled rule-based plan (IMD-33).
+- Live places get photos from Wikimedia Commons, with the credit shown, when OpenStreetMap links them to Wikidata or Wikipedia (IMD-230).
+- Notable landmarks and lakes are reserved in a live city's shortlist (IMD-229).
+- OpenStreetMap `fee` and `charge` tags may give a labelled live price (IMD-227).
+- The deployed frontend is `apps/demo-web`, named TripBook (IMD-225).
+- Live prices from booking or price services, booking and payments stay excluded (IMD-46).
 
 The release has 38 catalogue items in specification §2.1: F-items numbered between F-01 and F-54, plus C-02 and C-07 to C-12. A1 adds C-13 (RAG) and A2 adds C-14 (any-city mode). Release codes: MVP = must ship, MVP-S = should ship (nine MVP-S items have cut-list switches, cut order 1 to 9), EXT = extension (all cut, IMD-65), R2, T1, PP and Stage 2 = outside the release.
 
@@ -198,15 +208,15 @@ The release has 38 catalogue items in specification §2.1: F-items numbered betw
 
 ### LIVE — Any-city mode (Amendment A2 §13.1, catalogue item C-14)
 
-A2 gives these requirements no acceptance-criterion column; their acceptance is ACC-20 to ACC-23 (A2 §13.3, [acceptance/any-city.md](../acceptance/any-city.md)). Cards IMP-721 to IMP-733 are on `main`; ACC-20 to ACC-23 are "pending" at `77e52ba`.
+A2 gives these requirements no acceptance-criterion column; their acceptance is ACC-20 to ACC-23 (A2 §13.3, [acceptance/any-city.md](../acceptance/any-city.md)). Cards IMP-721 to IMP-733 are on `main`. At `7b3658d` ACC-20 to ACC-23 are still "pending" in that record: no staging result is in the repository. The local live run RUN-129 and its RUN-132 re-check ([live-final-2026-12-01.md](../test-reports/live-final-2026-12-01.md)) used real providers on one workstation. They are system tests, not staging acceptance.
 
-| ID | Requirement (A2 wording) | Status |
-| --- | --- | --- |
-| FR-141 | City search: a signed-in user searches a city name and sees up to 8 settlements (API-76) | built behind `any_city_mode`; acceptance pending |
-| FR-142 | Live destination: choosing a settlement creates or reuses a live destination and imports its places in the background, with visible progress and a "not enough data" outcome naming a larger nearby city (API-77, API-78) | built behind `any_city_mode`; acceptance pending |
-| FR-143 | Tier and attribution: every live destination, place and item shows the live tier, its source and the licence attribution (API-79) | built behind `any_city_mode`; acceptance pending |
-| FR-144 | Unknown values: live places have no price and no opening hours; the app shows "Price unknown" and "Hours unknown" and never takes either from the model or from guide text | built behind `any_city_mode`; acceptance pending |
-| FR-145 | Live guide corpus: Wikivoyage (and Wikipedia) sections enter the RAG store with licence and attribution, without prices, hours or travel times | built behind `any_city_mode`; acceptance pending |
+| ID | Requirement (A2 wording) | Status at `7b3658d` | Proving ID |
+| --- | --- | --- | --- |
+| FR-141 | City search: a signed-in user searches a city name and sees up to 8 settlements (API-76) | implemented behind `any_city_mode`; local live pass; staging acceptance not recorded | IMP-725, IMP-728; demo-web `CitySearch` (IMD-225, `b737fc0`); RUN-129 C1 (Pushkar search 200 in 1.1 s) |
+| FR-142 | Live destination: choosing a settlement creates or reuses a live destination and imports its places in the background, with visible progress and a "not enough data" outcome naming a larger nearby city (API-77, API-78) | implemented; local live pass; staging acceptance not recorded | IMP-725, IMD-226 (Overpass retries and backup endpoint); RUN-129 C1 (Pushkar completed in 71 s) and C2 (Mandawa `insufficient_data`, nearby Sikar) |
+| FR-143 | Tier and attribution: every live destination, place and item shows the live tier, its source and the licence attribution (API-79) | implemented; local live pass | IMP-729; demo-web `SourceBadge`, `LiveAttribution`; RUN-129 C1 (Data sources footer) |
+| FR-144 | Unknown values: live places have no price and no opening hours; the app shows "Price unknown" and "Hours unknown" and never takes either from the model or from guide text | implemented, narrowed by IMD-227: an OpenStreetMap `fee=no` or single `charge` amount is shown as "OpenStreetMap (not checked)"; the OSM-price path was not exercised by a live city | IMD-227 (`215176a`, `1fc8d64`); RUN-129 C1 ("Price unknown" on every item); RUN-132 D-F4 |
+| FR-145 | Live guide corpus: Wikivoyage (and Wikipedia) sections enter the RAG store with licence and attribution, without prices, hours or travel times | implemented; guide citations depend on the model (RUN-129: 1, RUN-132: 0) | IMP-726, IMD-224 (prompt v5); RUN-129 C1 (118/118 chunks embedded) |
 
 ### Extension requirements (specification §2.5): all cut (IMD-65)
 
@@ -281,13 +291,42 @@ Targets stay "proposed" until measured (specification §2.3).
 | NFR-048 | Observability | Automated testing in CI | Green pipeline required to merge | MVP | IMP-102, IMP-199, IMP-216 (+4) | TC-343 |
 | NFR-049 | Cost control | AWS spend guardrail | Budget alerts at USD 25 and 50 before staging is shared; one task per staging service; production services exist only from Sprint 8 | MVP | IMP-217, IMP-801 | TC-435 |
 | NFR-050 | Performance | Retrieval overhead | Retrieval adds at most 2 s at the 95th percentile to a generation on staging (proposed; replace with the measured value) | MVP | IMP-315, IMP-399 | TC-459 |
-| NFR-051 | Any-city | Import time | a live import of a city with up to 300 places completes within 120 s at the 95th percentile on staging (proposed; replaced with the measured value) | A2 | IMP-725, IMP-731 | not recorded |
-| NFR-052 | Any-city | Provider etiquette | at most 1 Nominatim request per second per process, identifying User-Agent on every call, cached search results, no type-ahead | A2 | IMP-725, IMP-731 | not recorded |
+| NFR-051 | Any-city | Import time | a live import of a city with up to 300 places completes within 120 s at the 95th percentile on staging (proposed; replaced with the measured value) | A2 | IMP-725, IMP-731 | staging: not recorded; local single runs (RUN-129): Pushkar 71 s to `completed`, Mandawa 111 s to `insufficient_data` |
+| NFR-052 | Any-city | Provider etiquette | at most 1 Nominatim request per second per process, identifying User-Agent on every call, cached search results, no type-ahead | A2 | IMP-725, IMP-731 | [security-any-city.md](../test-reports/security-any-city.md) (IMP-731 etiquette review); deployed behaviour not recorded |
 
+
+## 3A. Final-state user stories (RUN-138)
+
+The specification traces stories by ID only (§5). The work below was decided after the story catalogue was frozen, so it has decision IDs (IMD) and no US ID. The IDs **FS-01 to FS-14 are assigned in this document only**. Each sentence restates the decision in story form; the decision, commit or test named in the last column is the binding reference.
+
+Status words:
+
+- **implemented**: the code is on `main` and a test or a recorded run shows it.
+- **partial**: some of the story is shown and some is not, as stated.
+- **not implemented**: nothing on `main` does it.
+
+"Live" evidence means the local real-provider runs RUN-129 and RUN-132 ([live-final-2026-12-01.md](../test-reports/live-final-2026-12-01.md)). No staging or production result is in the repository.
+
+| ID | Story | Status | Proving ID and evidence |
+| --- | --- | --- | --- |
+| FS-01 | As a traveller, I want to search any city, town or village and see whether it is curated or live data, so that I can plan outside the curated list | implemented (switch ON); staging acceptance not recorded | FR-141; IMP-725, IMP-728; demo-web `components/anycity.tsx` `CitySearch` (`b737fc0`); `apps/demo-web/e2e/any-city.spec.ts`; RUN-129 C1 |
+| FS-02 | As a traveller, I want to see the import progress of a new city and, when it has too few places, the name of a larger nearby city | implemented | FR-142; `ImportProgress`, `lib/import-progress.ts`; RUN-129 C2 (Mandawa → Sikar) |
+| FS-03 | As a traveller, I want every live place and stop to show "Live data", its OpenStreetMap source and the licence attribution | implemented | FR-143; IMP-729; RUN-129 C1, `07-itinerary-live-badges-footer.png` |
+| FS-04 | As a traveller, I want a live place to show "Price unknown" unless OpenStreetMap gives a free entry or a single charge, which is labelled "OpenStreetMap (not checked)" | partial: code and unit tests done; no live city in RUN-129 had a usable fee tag, so the OSM-price path is not verified live | FR-144, IMD-227; `apps/demo-web/tests/unit/price-label.test.ts`; RUN-129 C1 |
+| FS-05 | As a traveller, I want live-city plans grounded in Wikivoyage and Wikipedia passages, with the sources shown | implemented; a citation is the model's choice (RUN-129: 1 guide citation, RUN-132: 0) | FR-145, IMD-224; demo-web `Citations` |
+| FS-06 | As a traveller, I want to see a real photo of a live place with its author and licence, never a guessed or stock photo of another place | partial: live places with an OSM `wikidata` or `wikipedia` link get Commons photos; curated places have no such link, so they have no photos; no live import with photos is recorded in the repository | IMD-230; migration `0010_place_images`; `app/places/photos.py` `attach_photos`; demo-web `components/place-photo.tsx` `PhotoCredit`; `apps/api/tests/unit/livedata/test_photos.py`; `apps/demo-web/tests/unit/place-photo.test.tsx` (`ecfecca`); `f906679` |
+| FS-07 | As a traveller, I want a live city's best-known landmarks and lakes in my plan, not only small places that match my interests | implemented in ranking and import; the live re-check of Udaipur after the fix is not recorded | IMD-229; `generation/ranking.py` `live_notability` (`48939cb`, `b8d9ba8`); lakes in `livedata/normalise.py` (`67fc3c8`) |
+| FS-08 | As a traveller, I want a plan even when Gemini is busy, through a second Gemini model, then Groq, then a labelled rule-based plan | partial: Gemini and the rule-based plan pass live; the Gemini fallback model was not configured in RUN-129 or RUN-132; Groq `openai/gpt-oss-20b` failed the schema on every live call in RUN-132, so the chain ended in the labelled rule-based plan | IMD-222, IMD-223; `tests/unit/generation/test_provider_chain.py`; RUN-129 D1 to D4, RUN-132 |
+| FS-09 | As a traveller, I want every day of my trip to have activities, and a warning if one is empty | implemented | D-F1 and D-F2 fixes (`2d2567d`, `78eadc6`, `c3232f8`, `c9131cc`); `tests/unit/validation/test_empty_day.py`, `tests/unit/generation/test_fallback_day_coverage.py`; RUN-132 (`[(1,3),(2,2),(3,2)]`) |
+| FS-10 | As a traveller, I want a city import to survive a busy map server | implemented; the backup endpoint has not been seen answering in a recorded live run | IMD-226 (`18f65ef`); RUN-129 external list (Overpass 502s retried) |
+| FS-11 | As a traveller using the final frontend, I want the Must features that the reference app had: must-visit places, step-free access, archived filter, drafts, Open latest, price and distance filters, place details, confirm before removing, stop duration, transport allowance and travel notes | implemented with component tests; no browser or live test of these changes is recorded | FR-009, FR-010, FR-012 to FR-014, FR-017, FR-018, FR-061, FR-063, FR-072, FR-094; `76205e4`; `apps/demo-web/tests/unit/must-requirements.test.tsx` |
+| FS-12 | As a keyboard or screen-reader user, I want the explore page's map pins and "Near here" control to be readable and correctly named | implemented | `cad31bb`, `7b3658d`; E2E run [46884091633](https://github.com/het-lathiya/Group12/actions/runs/46884091633) job `demo-web` success (smoke test with the explore axe check) |
+| FS-13 | As a visitor, I want landing destination cards that start the any-city search for that city, with accurate pictures | implemented | `d5f9b29`, `0e94161`; `apps/demo-web/tests/unit/landing-cards.test.tsx`; smoke test "landing Jaipur card → sign in → new trip searches Jaipur" |
+| FS-14 | As a traveller, I want to book flights or hotels and see live prices in the app | not implemented, by decision | IMD-46 (excluded) |
 
 ## 4. Use cases
 
-The specification and registers define **no UC IDs**. The numbers UC-01 to UC-15 are assigned in this document only. Each use case groups the functional requirements an actor uses for one goal, and the FR IDs are the binding reference.
+The specification and registers define **no UC IDs**. The numbers UC-01 to UC-16 are assigned in this document only. Screen names are those of the deployed frontend `apps/demo-web` (IMD-225) where it has the same component (`CitySearch`, `ImportProgress`, `Citations`, `TripMap`); otherwise they are the `apps/web` reference names. Each use case groups the functional requirements an actor uses for one goal, and the FR IDs are the binding reference.
 
 ### 4.1 Actors
 
@@ -297,9 +336,12 @@ The specification and registers define **no UC IDs**. The numbers UC-01 to UC-15
 | Traveller | Primary | Signed-in user; owns trips, itineraries and versions |
 | Team member (evaluator) | Primary | Runs `make eval` and `make rag-index` from the repository |
 | Supabase Auth | Secondary system | Sign-up, sign-in and sessions; the API checks tokens with JWKS |
-| Gemini (through `ModelProvider`) | Secondary system | Proposes itineraries and embeds texts; the rule-based planner replaces it on failure |
+| Gemini (through `ModelProvider`) | Secondary system | Proposes itineraries (primary model, then the fallback model of IMD-222) and embeds texts |
+| Groq (through `ModelProvider`) | Secondary system | Optional third step of the chain (IMD-223); generation only, never embeddings |
+| Rule-based planner | Internal | `generation/fallback_planner.py`; the labelled last resort when no model answer is usable |
 | OpenRouteService | Secondary system | Travel times; a distance estimate replaces it on failure |
-| Live-data services (Nominatim, Overpass, MediaWiki) | Secondary system | Any-city mode only (A2) |
+| Live-data services (Nominatim, Overpass with a backup endpoint, MediaWiki) | Secondary system | Any-city mode only (A2, IMD-226) |
+| Wikimedia Commons | Secondary system | Place photos and their licence data for live places (IMD-230) |
 
 ### 4.2 Use case list
 
@@ -318,8 +360,9 @@ The specification and registers define **no UC IDs**. The numbers UC-01 to UC-15
 | UC-11 | View places and routes on a map | Traveller | FR-078 to FR-080 | `MapPanel` on the itinerary page |
 | UC-12 | Print a summary and manage versions | Traveller | FR-094, FR-095 | `/trips/{id}/summary`, `/trips/{id}/versions`; API-35 to API-38 |
 | UC-13 | See the sources behind AI-written notes | Traveller | FR-136 to FR-139 | `ItemSources` on the itinerary page; API-24 |
-| UC-14 | Plan a trip in any city (switch ON) | Traveller | FR-141 to FR-145 | `CitySearch`, `ImportProgress`; API-76 to API-79 |
+| UC-14 | Plan a trip in any city (switch ON) | Traveller | FR-141 to FR-145, FS-01 to FS-07 | `CitySearch`, `ImportProgress`; API-76 to API-79 |
 | UC-15 | Evaluate generation and retrieval quality | Team member | FR-118 to FR-120, FR-140 | `make eval`; `app/evaluation/run.py` |
+| UC-16 | See photos of live places with their credits | Traveller | FS-06 (IMD-230) | demo-web `PlacePhoto`, `PhotoCredit` on explore and itinerary; optional `image` object on place and itinerary item responses |
 
 Platform requirements FR-114, FR-115 and FR-123 to FR-126 apply to all use cases and are not drawn separately.
 
@@ -336,6 +379,8 @@ flowchart LR
     gemini([Gemini via ModelProvider])
     ors([OpenRouteService])
     live([Nominatim, Overpass, MediaWiki])
+    groq([Groq, optional])
+    commons([Wikimedia Commons])
     subgraph system[AI Travel Planner]
         uc01((UC-01 Register, sign in, sign out))
         uc02((UC-02 Maintain profile))
@@ -352,6 +397,7 @@ flowchart LR
         uc13((UC-13 Sources of AI notes))
         uc14((UC-14 Plan in any city))
         uc15((UC-15 Evaluate quality))
+        uc16((UC-16 Place photos and credits))
     end
     visitor --- uc01
     traveller --- uc02
@@ -368,6 +414,10 @@ flowchart LR
     traveller --- uc13
     traveller --- uc14
     member --- uc15
+    traveller --- uc16
+    uc06 --- groq
+    uc16 --- commons
+    uc14 --- commons
     uc01 --- auth
     uc06 --- gemini
     uc09 --- gemini
@@ -572,6 +622,8 @@ Story IDs and their cards come from the "Traces to" line of each card in [TASK_R
 | US-150 | IMP-802 | Fix severe defects found in rehearsal (regression-tested) | not started |
 
 Cards IMP-721 to IMP-733 (any-city mode, A2) trace to FR-141 to FR-145 and NFR-051, NFR-052 and carry no story ID.
+
+At `7b3658d` the [Sprint 8 index](../progress/sprint-8.md) still records IMP-801 to IMP-804 and IMP-899 as not completed: SG-8 has not run, and no production tag, production smoke or demo sign-off is in the repository. The work that the Sprint 8 week did deliver is listed as FS-01 to FS-13 in §3A.
 
 ## 6. Completeness check against TRACEABILITY_MATRIX
 
