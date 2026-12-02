@@ -1,6 +1,7 @@
 "use client";
 
 import { PriceUnknown, safeUrl } from "@/components/anycity";
+import { PhotoCredit, usableImage } from "@/components/place-photo";
 import { ErrorBox, Skeleton } from "@/components/states";
 import { api, fmtDate, type PlaceDetail } from "@/lib/api";
 import { priceText } from "@/lib/price-label";
@@ -33,8 +34,16 @@ export function PlaceDetails({ id, live }: { id: string; live: boolean }) {
   const p = place.data;
   const imported = p.verification_status === "imported_osm";
   const url = safeUrl(p.source.url);
+  const photo = usableImage(p.image);
   return (
     <div className="mt-3 rounded-lg bg-canvas p-3 text-xs text-body">
+      {photo && (
+        <figure className="mb-3">
+          {/* eslint-disable-next-line @next/next/no-img-element -- images are unoptimised (static export) */}
+          <img src={photo.url} alt={p.name} width={640} height={427} loading="lazy" className="h-40 w-full rounded-lg object-cover" />
+          <figcaption><PhotoCredit image={photo} className="mt-1 text-slate-600" /></figcaption>
+        </figure>
+      )}
       {p.description && <p className="mb-3">{p.description}</p>}
       <dl className="space-y-2 break-words">
         <div><dt className="font-bold text-slate">Opening hours</dt><dd><Hours place={p} live={live} /></dd></div>

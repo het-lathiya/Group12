@@ -7,6 +7,7 @@ import { LiveAttribution, PriceUnknown, SourceBadge, useLiveDestination } from "
 import { CountUp, useToast } from "@/components/fx";
 import { useTrip } from "@/components/shell";
 import { Empty, ErrorBox, LoadingCards } from "@/components/states";
+import { PhotoRow } from "@/components/place-photo";
 import { Icon } from "@/components/ui";
 import { api, ApiError, destinationPhoto, fmtDate, fmtTime, formatApiError, legIcon, legText, money } from "@/lib/api";
 import { useLoad } from "@/lib/session";
@@ -78,7 +79,7 @@ export default function Summary() {
                 <p className="font-semibold">{d.theme ?? fmtDate(d.date)}</p>
                 <p className="text-xs text-slate-600">{fmtDate(d.date)} • {money(d.day_cost.max, d.day_cost.currency)} max</p>
                 <ol className="mt-2 space-y-1">
-                  {d.items.map((x, i) => <li key={x.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-body">{i > 0 && x.travel_from_previous && <span className="flex basis-full items-center gap-1 text-xs text-slate-600"><Icon name={legIcon[x.travel_from_previous.mode]} className="!text-[14px]" />{legText(x.travel_from_previous)}</span>}<span className="w-20 shrink-0 text-xs font-semibold text-coral-deep">{fmtTime(x.start_time)}</span>{x.place.name}{live && <SourceBadge live />}{live && (!x.cost || x.cost.label === "unavailable") && <PriceUnknown />}</li>)}
+                  {d.items.map((x, i) => <li key={x.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-body">{i > 0 && x.travel_from_previous && <span className="flex basis-full items-center gap-1 text-xs text-slate-600"><Icon name={legIcon[x.travel_from_previous.mode]} className="!text-[14px]" />{legText(x.travel_from_previous)}</span>}<span className="w-20 shrink-0 text-xs font-semibold text-coral-deep">{fmtTime(x.start_time)}</span>{x.place.name}{live && <SourceBadge live />}{live && (!x.cost || x.cost.label === "unavailable") && <PriceUnknown />}<PhotoRow place={x.place} className="basis-full sm:pl-[5.75rem]" /></li>)}
                 </ol>
               </div>
             </div>

@@ -8,7 +8,8 @@ import { TripMap } from "@/components/map";
 import { useTrip } from "@/components/shell";
 import { ErrorBox, Skeleton } from "@/components/states";
 import { Icon } from "@/components/ui";
-import { api, ApiError, categoryIcon, formatApiError, placePhoto, type Place } from "@/lib/api";
+import { PlacePhoto } from "@/components/place-photo";
+import { api, ApiError, categoryIcon, formatApiError, type Place } from "@/lib/api";
 import { priceText } from "@/lib/price-label";
 import { useLoad } from "@/lib/session";
 import { PlaceDetails } from "./place-details";
@@ -196,8 +197,7 @@ export default function Explore() {
                 <motion.article key={p.id} layout initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95 }} transition={{ delay: Math.min(i, 8) * 0.03 }}
                   tabIndex={0} aria-current={isSelected ? "true" : undefined} onClick={() => setSel(p)} onKeyDown={(e) => { if ((e.key === "Enter" || e.key === " ") && e.target === e.currentTarget) { e.preventDefault(); setSel(p); } }} whileHover={{ y: -4 }} className={`card cursor-pointer overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-deep focus-visible:ring-offset-2 ${isSelected ? "ring-2 ring-coral/40" : ""}`}>
                   <div className="group relative h-36 overflow-hidden">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={placePhoto(p.category)} alt="" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110" />
+                    <PlacePhoto place={p} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110" />
                     <motion.button type="button" whileTap={{ scale: 1.4 }} onClick={(e) => { e.stopPropagation(); toggle(p); }} className="glass absolute right-2 top-2 grid h-11 w-11 place-items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-deep focus-visible:ring-offset-2 sm:h-9 sm:w-9" aria-label={`Save ${p.name}`} aria-pressed={isSaved}>
                       <Icon name="bookmark" fill={isSaved} className={`!text-[18px] sm:!text-[16px] ${isSaved ? "text-coral-deep" : "text-slate-700"}`} aria-hidden="true" />
                     </motion.button>

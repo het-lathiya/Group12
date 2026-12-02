@@ -9,6 +9,7 @@ import { TripMap } from "@/components/map";
 import { useTrip } from "@/components/shell";
 import { Empty, ErrorBox, LoadingCards } from "@/components/states";
 import { Icon } from "@/components/ui";
+import { PlacePhoto } from "@/components/place-photo";
 import { api, ApiError, categoryIcon, fmtDate, fmtTime, formatApiError, legIcon, legText, placePhoto, range, type Day, type EditResult, type Finding, type Item, type Itinerary as It, type Place } from "@/lib/api";
 import { priceText } from "@/lib/price-label";
 import { useLoad } from "@/lib/session";
@@ -300,8 +301,7 @@ function StopCard({ x, i, color, cur, live, busy, active, expanded, findings, on
           <Icon name="drag_indicator" aria-hidden="true" />
         </button>
         <div className="group relative h-40 shrink-0 overflow-hidden rounded-xl sm:h-32 sm:w-44">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={placePhoto(x.place.category)} alt="" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110" />
+          <PlacePhoto place={x.place} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110" />
           <span className="absolute bottom-2 left-2 grid h-6 w-6 place-items-center rounded-full text-[11px] font-bold text-white" style={{ background: color }}>{i + 1}</span>
           {x.must_visit && <span className="absolute left-2 top-2 rounded-md bg-slate/80 px-1.5 py-0.5 text-[10px] font-bold text-white backdrop-blur">★ Must visit</span>}
           {x.is_locked && <span aria-label="Locked stop" className="glass absolute right-2 top-2 grid h-7 w-7 place-items-center rounded-full text-slate"><Icon name="lock" className="!text-[14px]" aria-hidden="true" /></span>}
@@ -418,8 +418,7 @@ function Picks({ picks, loading, busy, days, onAdd, cityName, live }: { picks: P
           <motion.article key={p.id} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: (i % 4) * 0.06 }}
             whileHover={{ y: -6 }} className="card w-64 shrink-0 snap-start overflow-hidden">
             <div className="group relative h-36 overflow-hidden">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={placePhoto(p.category)} alt="" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110" />
+              <PlacePhoto place={p} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110" />
               <span className="absolute left-2 top-2 rounded-md bg-coral-deep px-2 py-0.5 text-[10px] font-bold capitalize text-white">{p.category}</span>
               {p.verification_status === "curated_checked" && <span className="badge-mint absolute right-2 top-2 !bg-white">✓ Curated</span>}
             </div>

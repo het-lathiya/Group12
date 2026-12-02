@@ -55,11 +55,12 @@ export type Category = "sight" | "museum" | "nature" | "food" | "shopping" | "en
 export type SourceLabel = "curated" | "estimate" | "unavailable";
 export type TravelLeg = { distance_m: number; minutes: number; mode: "walking" | "local_transport" | "car"; source: string };
 export type SourceRef = { title: string; source_name: string; url: string | null; kind: "place" | "guide"; licence?: string | null; attribution_text?: string | null };
+export type PlaceImage = { url: string; credit: string; license: string; license_url: string | null; source_url: string };
 export type Item = {
   id: string; position: number; start_time: string; end_time: string; duration_min: number;
   slot_type: "activity" | "meal" | "rest"; is_locked: boolean; must_visit: boolean;
   note: string | null; note_origin: string; origin: string;
-  place: { id: string; name: string; category: Category; lat: number; lon: number; hours_label: SourceLabel };
+  place: { id: string; name: string; category: Category; lat: number; lon: number; hours_label: SourceLabel; image?: PlaceImage | null };
   cost: { currency: string; min: string; max: string; label: SourceLabel } | null;
   travel_from_previous: TravelLeg | null; sources: SourceRef[];
 };
@@ -86,7 +87,7 @@ export type Place = {
   id: string; name: string; category: Category; lat: number; lon: number; typical_duration_min: number;
   price: { currency: string; min: string; max: string | null; label: SourceLabel } | null; price_label: SourceLabel;
   tags: string[]; verification_status: string; source_name?: string | null; suitability: { step_free: boolean | null; child_friendly: boolean | null; indoor: boolean | null };
-  distance_m?: number | null;
+  distance_m?: number | null; image?: PlaceImage | null;
 };
 export type PlaceDetail = Place & {
   description: string | null; address: string | null; hours_label: SourceLabel; hours_checked_on: string | null;
