@@ -243,7 +243,7 @@ export default function Explore() {
       </div>
       <aside aria-label="Places map" className="card h-[420px] overflow-hidden p-0 lg:sticky lg:top-20 lg:h-[calc(100vh-7rem)]">
         <div className="relative h-full">
-          <TripMap route={false} pins={list.map((p) => ({ id: p.id, lat: p.lat, lon: p.lon, color: savedIds.has(p.id) ? "#b52603" : "#ff5a36" }))} selected={current?.id} onSelect={(id) => setSel(list.find((x) => x.id === id) ?? null)} />
+          <TripMap route={false} pins={list.map((p) => ({ id: p.id, lat: p.lat, lon: p.lon, color: savedIds.has(p.id) ? "#b52603" : "#475569" }))} selected={current?.id} onSelect={(id) => setSel(list.find((x) => x.id === id) ?? null)} />
           {current && (
             <AnimatePresence mode="wait">
               <motion.div key={current.id} initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="glass absolute left-3 right-14 top-3 rounded-xl p-3 shadow-lg">
