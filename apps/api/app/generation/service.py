@@ -189,7 +189,11 @@ async def get_generation(
     row = await repository.get_for_user(session, generation_id, user_id)
     # Reaping refreshes this same row object in the session.
     await repository.fail_stale(
-        session, jobs.STALE_AFTER, generation_id=generation_id, validation_summary=jobs.TIMED_OUT
+        session,
+        jobs.STALE_AFTER,
+        generation_id=generation_id,
+        validation_summary=jobs.TIMED_OUT,
+        exclude=jobs.in_progress,
     )
     return await _to_out(session, row)
 

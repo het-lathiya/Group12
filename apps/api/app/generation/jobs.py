@@ -33,23 +33,31 @@ TIMED_OUT: Final = {"timed_out": True}
 
 _slots = asyncio.Semaphore(MAX_CONCURRENT_JOBS)
 _tasks: set[asyncio.Task[None]] = set()  # strong references, so a running task is not collected
+# Generations this process is still waiting on or running. Their age counts from the request, so a
+# job queued behind the two slots passes STALE_AFTER while alive; the reaper must leave it alone and
+# only fail rows whose job was lost (a restart). The 120 s timeout still ends each running job.
+in_progress: set[UUID] = set()
 
 
 async def run(
     generation_id: UUID, provider: ModelProvider, sessions: Sessions = transaction
 ) -> None:
-    async with _slots:
-        try:
-            async with asyncio.timeout(PIPELINE_TIMEOUT_S):
-                await pipeline.run(generation_id, provider, sessions)
-        except TimeoutError:
-            if await _fail_internal(generation_id, sessions, TIMED_OUT):
-                logger.error(
-                    "generation %s timed out after %d s", generation_id, PIPELINE_TIMEOUT_S
-                )
-        except Exception:
-            logger.exception("generation %s failed with an unexpected error", generation_id)
-            await _fail_internal(generation_id, sessions, None)
+    in_progress.add(generation_id)
+    try:
+        async with _slots:
+            try:
+                async with asyncio.timeout(PIPELINE_TIMEOUT_S):
+                    await pipeline.run(generation_id, provider, sessions)
+            except TimeoutError:
+                if await _fail_internal(generation_id, sessions, TIMED_OUT):
+                    logger.error(
+                        "generation %s timed out after %d s", generation_id, PIPELINE_TIMEOUT_S
+                    )
+            except Exception:
+                logger.exception("generation %s failed with an unexpected error", generation_id)
+                await _fail_internal(generation_id, sessions, None)
+    finally:
+        in_progress.discard(generation_id)
 
 
 async def _fail_internal(
@@ -93,7 +101,7 @@ async def reap_forever() -> None:
         try:
             async with transaction() as session:
                 count = await repository.fail_stale(
-                    session, STALE_AFTER, validation_summary=TIMED_OUT
+                    session, STALE_AFTER, validation_summary=TIMED_OUT, exclude=in_progress
                 )
             if count:
                 logger.warning("reaper failed %d stale generations", count)

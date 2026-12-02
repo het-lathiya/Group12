@@ -1111,6 +1111,28 @@ async def test_tc_309_the_reaper_closes_a_job_left_running_and_keeps_the_plan(
 
 
 @pytest.mark.asyncio
+async def test_reaper_spares_an_old_generation_still_queued_in_this_process(
+    db_session: AsyncSession, auth_user: AuthUser, trip: str
+) -> None:
+    # A job waiting behind the two slots is older than STALE_AFTER but its task is alive.
+    generation_id = await queued_row(db_session, auth_user, trip)
+    await db_session.execute(
+        update(AiGeneration)
+        .where(AiGeneration.id == generation_id)
+        .values(created_at=func.now() - jobs.STALE_AFTER - timedelta(seconds=1))
+    )
+
+    spared = await repository.fail_stale(
+        db_session, jobs.STALE_AFTER, validation_summary=jobs.TIMED_OUT, exclude={generation_id}
+    )
+    reaped = await repository.fail_stale(
+        db_session, jobs.STALE_AFTER, validation_summary=jobs.TIMED_OUT
+    )
+
+    assert (spared, reaped) == (0, 1)
+
+
+@pytest.mark.asyncio
 async def test_api_23_reaps_a_stale_active_generation(
     api_client: httpx.AsyncClient,
     db_session: AsyncSession,

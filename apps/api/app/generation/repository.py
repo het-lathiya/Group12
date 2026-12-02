@@ -9,7 +9,7 @@ Never stored here: prompt text, the raw model response, traveller notes, e-mail 
 AC3). ``cost_estimate_usd`` and ``cost_basis`` stay null until a dated cost basis exists.
 """
 
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from datetime import datetime, timedelta
 from typing import Any
 from uuid import UUID
@@ -256,10 +256,12 @@ async def fail_stale(
     *,
     generation_id: UUID | None = None,
     validation_summary: Mapping[str, Any] | None = None,
+    exclude: Collection[UUID] = (),
 ) -> int:
     """The reaper (§6.4): active rows older than ``max_age`` become failed with ``internal``.
 
-    ``generation_id`` limits it to one row (API-23); rows locked by a running job are skipped.
+    ``generation_id`` limits it to one row (API-23); rows locked by a running job are skipped, and
+    so are the ``exclude`` IDs (jobs still queued or running in this process).
     Returns how many rows it failed.
     """
     query = (
@@ -272,6 +274,8 @@ async def fail_stale(
     )
     if generation_id is not None:
         query = query.where(AiGeneration.id == generation_id)
+    if exclude:
+        query = query.where(AiGeneration.id.not_in(list(exclude)))
     stale = list((await session.scalars(query)).all())
     for stale_id in stale:
         await fail(session, stale_id, "internal", validation_summary=validation_summary)
