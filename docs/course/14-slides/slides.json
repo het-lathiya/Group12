@@ -1,54 +1,64 @@
 {
-  "source_main": "e9424c9be352dc67c53d273ec4503c029f2f7fd6",
+  "source_main": "7b3658db70e834d6a92f82dd21f07cdee514789c",
   "assignments": [
     [
       "Nidhi · group leader",
+      "AI/ML",
       "Providers, pipeline, repair",
       "IMP-110 / 305 / 502"
     ],
     [
-      "Kirtan",
-      "CI, deployment, limits",
+      "Kirtan · integration",
+      "DevOps",
+      "CI, AWS deploy, rate limits",
       "IMP-102 / 217 / 511"
     ],
     [
       "Manal",
-      "Trips, budget, validation",
+      "Backend",
+      "Trips, budget, validator rules",
       "IMP-203 / 308 / 404"
     ],
     [
       "Het",
+      "Backend",
       "Auth, generation jobs, edits",
       "IMP-108 / 210 / 407"
     ],
     [
       "Junaid",
-      "Routing, validation, security QA",
+      "Backend + testing",
+      "Routing, checks, security QA",
       "IMP-307 / 501 / 702"
     ],
     [
       "Malhar",
-      "Migrations, place data, fallback",
+      "Database",
+      "Migrations, place import, fallback",
       "IMP-106 / 205 / 402"
     ],
     [
       "Jeel",
-      "ORM, retrieval, versions",
+      "Database",
+      "ORM, places API, retrieval, versions",
       "IMP-106 / 315 / 610"
     ],
     [
       "Manya",
+      "AI/ML",
       "Prompts, constraints, evaluation",
       "IMP-111 / 406 / 514"
     ],
     [
       "Manasvi",
+      "Frontend",
       "Trip wizard, itinerary, map",
       "IMP-212 / 309 / 508"
     ],
     [
       "Krrish",
-      "Sign-in, keyboard, browser QA",
+      "Frontend + testing",
+      "Sign-in, keyboard, E2E, a11y",
       "IMP-109 / 513 / 701"
     ]
   ],
@@ -56,120 +66,126 @@
     {
       "title": "Title",
       "kind": "title",
+      "target_seconds": 15,
       "lines": [
-        "AI Travel Planner",
+        "AI Travel Planner · TripBook",
         "Day-wise. Costed. Editable.",
-        "Group 12 · IT314 Software Engineering",
-        "Autumn 2026-27"
+        "Group 12 · IT314 Software Engineering · Autumn 2026-27"
       ],
-      "notes": "Target: 15 seconds, planned only. Introduce a signed-in traveller describing a trip and receiving a day-wise, costed, editable itinerary. Sources: docs/course/01-requirements.md; docs/srs.md §1. Course order under RUN-113: five minutes of slides S1–S10, ten minutes live app, one minute Git repository demo, then viva; all ten members present. Stage 2 is conditional and not done. Presenter, hand-offs and measured rehearsal time: [after staging].",
-      "target_seconds": 15
+      "notes": "Target: 15 seconds, planned only. A signed-in traveller describes a trip and gets a day-wise, costed, editable itinerary; TripBook is the product name shown in apps/demo-web (app/layout.tsx). Members in the order of the specification team table; full names from the git history of main. Course order (RUN-113): five minutes of slides S1–S10, ten minutes live app, one minute Git repository demo, then viva; all ten members present. Sources: docs/course/01-requirements.md; docs/srs.md §1; docs/spec/IMPLEMENTATION_SPEC.md team table."
     },
     {
       "title": "Group leader and detailed task assignment",
       "kind": "assignments",
+      "target_seconds": 40,
       "lines": [
-        "Nidhi is the course group leader."
+        "Group leader: Nidhi Chauhan · integration lead: Kirtan Chaudhari"
       ],
-      "notes": "Target: 45 seconds, planned only. Course group leader: Nidhi, as assigned by RUN-102. Product responsibilities and the detailed card/part assignment come from docs/spec/IMPLEMENTATION_SPEC.md team roles and docs/spec/TASK_REGISTER.md Owners and parts; the contribution document is the detailed ledger. Assignments: Nidhi · group leader — Providers, pipeline, repair — IMP-110 / 305 / 502; Kirtan — CI, deployment, limits — IMP-102 / 217 / 511; Manal — Trips, budget, validation — IMP-203 / 308 / 404; Het — Auth, generation jobs, edits — IMP-108 / 210 / 407; Junaid — Routing, validation, security QA — IMP-307 / 501 / 702; Malhar — Migrations, place data, fallback — IMP-106 / 205 / 402; Jeel — ORM, retrieval, versions — IMP-106 / 315 / 610; Manya — Prompts, constraints, evaluation — IMP-111 / 406 / 514; Manasvi — Trip wizard, itinerary, map — IMP-212 / 309 / 508; Krrish — Sign-in, keyboard, browser QA — IMP-109 / 513 / 701. Integration lead Kirtan and course group leader Nidhi are distinct roles. These are owned work areas, not a measured marks allocation.",
-      "target_seconds": 45
+      "notes": "Target: 40 seconds, planned only. Group leader: Nidhi (RUN-102). Integration lead: Kirtan (CLAUDE.md §12). Role and area per member from the specification team table (docs/spec/IMPLEMENTATION_SPEC.md, members and roles); the three cards per member are cards each member leads or owns in docs/spec/TASK_REGISTER.md 'Owners and parts' (IMP-106 is Malhar's migrations part and Jeel's ORM part). Plan: 403 points over 119 cards, 39–41 per member (A1 §10.5). The detailed ledger with commits and pull requests is docs/course/15-contribution.md. These are owned work areas, not a marks allocation."
     },
     {
       "title": "Objectives",
       "kind": "bullets",
+      "target_seconds": 25,
       "lines": [
-        "Plan days around traveller preferences",
-        "Check time, travel and cost in code",
-        "Keep edits, labels and sources visible"
+        "Turn a short trip brief into a day-wise plan",
+        "Code checks every place, time, travel gap and price",
+        "Traveller stays in control: edit, lock, undo, versions",
+        "Every estimate labelled; AI notes show their sources",
+        "Any city, from open data, when no curated data exists"
       ],
-      "notes": "Target: 25 seconds, planned only. Objectives: capture preferences and constraints (FR-007–010), generate and validate an itinerary (FR-024–059), and retain traveller control through edits, budget labels and citations (FR-060–076, FR-136–139). Source: docs/course/01-requirements.md; docs/spec/IMPLEMENTATION_SPEC.md §1.6. Booking, payments and live prices are excluded by IMD-46.",
-      "target_seconds": 25
+      "notes": "Target: 25 seconds, planned only. Preferences and constraints FR-007–010; generation and validation FR-024–059; edits, budget labels and citations FR-060–076, FR-136–139 (docs/course/01-requirements.md; specification §1.6). Any-city mode: Amendment A2, IMD-210, IMD-216 (every country supported), IMD-220 (product direction). Excluded by IMD-46: booking, payments and live prices."
     },
     {
       "title": "Milestones",
       "kind": "milestones",
+      "target_seconds": 35,
       "lines": [
-        "SG-1 – SG-4 · 2–14 Nov 2026 · skeleton → Gemini + reliability",
-        "SG-5 / SG-6 · 15 / 16 Nov · edits + feature freeze",
-        "SG-7 · 22 Nov provisional · pre-close 29 Nov NOT PASSED",
-        "23–30 Nov · any-city, live tests + fixes, Groq, v5, final frontend",
-        "SG-8 · not run · release/demo [after deploy]"
+        "Sprints 1–6 · SG-1 to SG-6 passed with listed gaps (2–16 Nov)",
+        "Sprint 7 · SG-7 pre-close 29 Nov: not passed (staging items open)",
+        "23–30 Nov · any-city, live tests + fixes, Groq, prompt v5, new UI",
+        "1 Dec · v1.0.0-rc2 tagged · staging + production deploys green",
+        "Sprint 8 · SG-8 not run · rc1, rc3 and v1.0.0 not tagged"
       ],
-      "notes": "Target: 35 seconds, planned only. Actual recorded gate dates, not planned sprint deadlines: SG-1 2 November 2026; SG-2 6 November; SG-3 7 November; SG-4 14 November; SG-5 15 November; SG-6 16 November. SG-1–SG-6 passed with listed gaps. SG-7: provisional record 22 November; RUN-114B pre-close on 29 November is NOT PASSED (staging acceptance, release tag and human sessions open). Work to 30 November, from merged pull requests: any-city mode IMP-721–IMP-733 (23–25 November, PRs #294–#301); live local checks and D1–D7/N1–N4 fixes (28–29 November, PRs #307–#315); Gemini backup model IMD-222 and Groq second provider IMD-223 (28 November, PRs #304, #311, #324); prompt v5 guide citations active, IMD-224 (30 November, PR #322); final frontend apps/demo-web, IMD-225 (30 November, PRs #325–#327); Wikivoyage source-conflict fix (30 November, PR #328). SG-8 has not run; date/result [after deploy]. Source: docs/progress/gates.md and the merged pull-request list. Do not present the planned deployment as a completed gate.",
-      "target_seconds": 35
+      "notes": "Target: 35 seconds, planned only. Gate dates from docs/progress/gates.md: SG-1 2 Nov, SG-2 6 Nov, SG-3 7 Nov, SG-4 14 Nov, SG-5 15 Nov, SG-6 16 Nov, all 'pass with listed gaps'. SG-7: provisional record 22 Nov; RUN-114B pre-close 29 Nov NOT PASSED (staging acceptance, release tag, human sessions open). SG-8: 'not run'. Work 23–30 Nov from merged pull requests: any-city IMP-721–733 (PRs #294–#301); live checks and D1–D7/N1–N4 fixes (PRs #307–#315); Gemini backup IMD-222 and Groq IMD-223 (PRs #304, #311, #324); prompt v5 IMD-224 (PR #322); final frontend apps/demo-web IMD-225 (PRs #325–#327). Releases: the only release tag in the repository is v1.0.0-rc2 on 77192e5 (1 December 2026). Deploy staging run 46712947439 from tag v1.0.0-rc2 succeeded on 1 December; Deploy production runs 46717996569 and 46723100341 succeeded on 1 December on the same commit (an earlier production run, 46482759727 on 30 November, failed). No v1.0.0-rc1, v1.0.0-rc3 or v1.0.0 tag exists; a deploy is not a closed gate."
     },
     {
       "title": "Use case diagram / user story backlog by sprint",
       "kind": "diagram",
+      "target_seconds": 35,
       "lines": [
         "Traveller: create → generate → edit → review",
-        "Sprints 1–2: accounts + trips",
-        "Sprints 3–4: planning + validation",
-        "Sprints 5–6: edits + versions",
-        "Sprints 7–8: regression + release work"
+        "Sprints 1–2: accounts, trips, places, AWS staging",
+        "Sprints 3–4: AI plan, RAG, budget, validation, edits",
+        "Sprints 5–6: repair, map, limits, versions",
+        "Sprints 7–8: regression, any-city, release"
       ],
-      "notes": "Target: 40 seconds, planned only. The PNG is rendered without editing the Mermaid flowchart in docs/course/01-requirements.md §4.3. Its UC IDs are local to that course document, not specification IDs. The full diagram is supplied as use-cases.png for zooming. The backlog by sprint is in the same source §5; original user-story sentences are not recorded, so do not invent them. Trace selected goals through FR IDs and the source sprint tables. Any-city production availability depends on its switch and staging acceptance: [after staging]. Local provider evidence is presented on S7; it does not close the staging gate. On-slide diagram: traveller-goal excerpt using only the same source node definitions and edges; use-cases.png preserves the complete diagram.",
-      "target_seconds": 40
+      "notes": "Target: 35 seconds, planned only. The diagram is rendered from the Mermaid flowchart in docs/course/01-requirements.md §4.3, without editing it; UC IDs are local to that document. use-cases.png keeps the complete diagram for zooming; the slide shows the traveller-goal excerpt. Backlog by sprint: same document §5, story IDs and cards from the TASK_REGISTER 'Traces to' lines; story sentences are not recorded in the repository, so none are quoted. Examples: Sprint 2 IMP-203 trips API, IMP-217 AWS staging; Sprint 3 IMP-305 pipeline, IMP-308 budget, IMP-315 retrieval; Sprint 4 IMP-402 fallback, IMP-404 validator, IMP-407 edits; Sprint 5 IMP-502 repair, IMP-508 map, IMP-511 limits; Sprint 6 IMP-610 versions; Sprint 7 any-city IMP-721–733."
     },
     {
       "title": "Lessons learnt",
       "kind": "bullets",
       "target_seconds": 30,
       "lines": [
-        "Validate the measurement setup",
-        "Re-run a known mutant with a clean control",
-        "Run real-provider checks before release"
+        "Test with real providers early, not only with MOCK",
+        "Check the measurement before trusting the score",
+        "Fix flaky tests the day they appear",
+        "Shared public APIs need retries and a backup",
+        "Freeze the frontend early"
       ],
-      "notes": "Target: 30 seconds, planned only. The initial mutation setup selected invalid external test node IDs and appeared to kill mutants; a direct mutant/control check exposed that error. Only corrected local runs are reported. Sources: [mutation part](https://github.com/het-lathiya/Group12/blob/dcf18e1e454f2b0e196c311731858db4e9ddbf7a/docs/progress/parts/RUN-099-course-mutation.md) and [API mutation summary](https://github.com/het-lathiya/Group12/blob/dcf18e1e454f2b0e196c311731858db4e9ddbf7a/docs/test-reports/course/mutation-api-summary.txt). The live check found the obsolete ORS endpoint and provider quota/capacity failures that offline tests did not reproduce: [RUN-104](https://github.com/het-lathiya/Group12/blob/dcf18e1e454f2b0e196c311731858db4e9ddbf7a/docs/test-reports/live-local-2026-11-28.md). These are lessons inferred from recorded corrections, not participant feedback. Rehearsal and TC-397 human review: [after staging]."
+      "notes": "Target: 30 seconds, planned only. Lessons inferred from recorded corrections, not participant feedback. Real providers: the first live run (RUN-104, 28 Nov) found the obsolete ORS endpoint (HTTP 410) and embedding-quota stalls that offline tests could not show (https://github.com/het-lathiya/Group12/blob/7b3658db70e834d6a92f82dd21f07cdee514789c/docs/test-reports/live-local-2026-11-28.md). Measurement: the first mutation setup selected invalid test node IDs and looked like it killed mutants; a mutant/control check exposed it (https://github.com/het-lathiya/Group12/blob/7b3658db70e834d6a92f82dd21f07cdee514789c/docs/progress/parts/RUN-099-course-mutation.md). Flaky tests: fixes 6d9da1b (5 Nov), 50bc411 (30 Nov, toast timers) and ba049b0 (2 Dec, regenerate wait) reached main. Public APIs: Overpass 502 'at capacity' led to IMD-226 (retry budget and backup endpoint). Frontend: IMD-225 switched the deployed frontend on 30 Nov (see S8)."
     },
     {
       "title": "Achievements",
       "kind": "bullets",
-      "target_seconds": 35,
+      "target_seconds": 40,
       "lines": [
-        "Final frontend: any-city, axe clean, 5 E2E + 18 unit tests",
-        "Prompt v5 guide citations in 3/3 live plans",
-        "Live plans in 5 cities · line coverage 93.71% / 88.62%",
-        "Gemini → backup Gemini → Groq → labelled rules",
-        "Fixed from live tests: ORS URL, guide source, cache deadlock"
+        "Any-city live tier: OpenStreetMap + Wikivoyage",
+        "RAG with guide citations (pgvector, prompt v5)",
+        "AI chain: Gemini → backup → Groq → labelled rules",
+        "Place photos from Wikimedia Commons, with credits",
+        "AWS staging + production deployed · CI, E2E, axe",
+        "Lines 93.71% API, 88.62% web · mutation 92% / 93%"
       ],
-      "notes": "Target: 35 seconds, planned only. Final frontend (IMD-225): apps/demo-web is the team's design, now with any-city search, import progress, live-data source badges, Price unknown, guide citations and the Data sources footer (PR #327). Its CI job runs 18 Vitest unit tests (API client, import state machine, switch rule) and 5 Playwright tests in 2 spec files, with axe failing the run on serious or critical findings on the landing page, dashboard, trips/new and itinerary; the demo-web and e2e jobs passed on PR #327. apps/web stays the tested reference. Prompt v5 (IMD-224): RUN-111b on 30 November, Pushkar, gemini-3.5-flash-lite: 3/3 valid and usable, guide citations in 3/3 plans, 0 invented IDs: [v5 evaluation](https://github.com/het-lathiya/Group12/blob/e9424c9be352dc67c53d273ec4503c029f2f7fd6/docs/test-reports/prompt-v5-eval-2026-11-29.md). One city only. Live workstation plans: RUN-104 Jaipur, Udaipur, Mumbai; RUN-107 Jaipur, Pushkar, Kyoto; all filled 3/3 days: [RUN-104](https://github.com/het-lathiya/Group12/blob/e9424c9be352dc67c53d273ec4503c029f2f7fd6/docs/test-reports/live-local-2026-11-28.md), [RUN-107](https://github.com/het-lathiya/Group12/blob/e9424c9be352dc67c53d273ec4503c029f2f7fd6/docs/test-reports/live-local-2026-11-28b.md). Coverage is a historical CI snapshot at b3248cf: API lines 93.71%, web lines 88.62% ([coverage run](https://github.com/het-lathiya/Group12/actions/runs/46124142747)); scoped LOCAL mutation API 92.22%, web 93.18% ([API mutation](https://github.com/het-lathiya/Group12/blob/e9424c9be352dc67c53d273ec4503c029f2f7fd6/docs/test-reports/course/mutation-api-summary.txt)). Provider chain (IMD-222, IMD-223): Gemini primary → Gemini backup model → optional Groq → labelled rule-based plan, implemented and tested offline; the Groq live probe was intermittent (one valid reproduction, one HTTP 400): [Groq contract record](https://github.com/het-lathiya/Group12/blob/e9424c9be352dc67c53d273ec4503c029f2f7fd6/docs/progress/parts/IMD-223-groq-contract.md). Fixes found by live tests: current ORS endpoint (D5, PR #308; RUN-107 29 routing legs, 0 fallbacks); a live import no longer conflicts with a curated Wikivoyage guide source (PR #328); a deadlocked route-cache write is skipped instead of failing the generation (commit 8e6a9f6). No staging acceptance or production reliability claim."
+      "notes": "Target: 40 seconds, planned only. Any-city: Amendment A2, IMD-210/216; RUN-129 (1 Dec) imported Pushkar live in 71 s, 87 usable places, 118/118 guide chunks embedded (https://github.com/het-lathiya/Group12/blob/7b3658db70e834d6a92f82dd21f07cdee514789c/docs/test-reports/live-final-2026-12-01.md). RAG: pgvector in the same database (IMD-105); prompt v5 active (IMD-224): RUN-111b gave guide citations in 3/3 live Pushkar plans with 0 invented IDs; citing stays the model's choice (RUN-132 re-check: 0). AI chain: IMD-222 and IMD-223; Groq and the labelled rule-based plan were exercised live in RUN-129/RUN-132. Photos: IMD-230, Commons only, licences CC0/PD/CC BY/CC BY-SA with credit shown, migration 0010. AWS ECS: Deploy staging 46712947439 and Deploy production 46723100341 succeeded on 1 Dec (77192e5); CI runs the same checks on pull requests as on main (4b9621e); demo-web E2E with axe. Coverage: CI snapshot at b3248cf, API lines 93.71%, web lines 88.62% (docs/course/05-unit-testing.md). Mutation: bounded LOCAL runs, API 92.22%, web 93.18% (docs/course/08-mutation-testing.md)."
     },
     {
       "title": "Mistakes",
       "kind": "bullets",
-      "target_seconds": 30,
+      "target_seconds": 35,
       "lines": [
-        "Live test exposed obsolete ORS endpoint (HTTP 410)",
-        "Embedding quota + Overpass capacity stalled imports",
-        "Next.js advisory stopped local web startup",
-        "Frontend switched on 30 Nov, days before the demo",
-        "Design colours failed contrast (axe); darkened to AA"
+        "Flaky tests reached main (timers, regenerate wait)",
+        "Overpass overload: 502 'at capacity' stalled imports",
+        "Groq gpt-oss-20b: schema_violation on all 4 calls",
+        "Frontend switched on 30 Nov, after the freeze",
+        "Live provider tests only started on 28 Nov",
+        "SG-7 not passed: staging acceptance still open"
       ],
-      "notes": "Target: 30 seconds, planned only. Actual failures, not an invented retrospective. ORS: every routing call in RUN-104 returned HTTP 410 (D5); fixed in PR #308. Embedding: RUN-104 D3 left city chunks unembedded; RUN-107 Kyoto was still 320/399 at its daily quota. Overpass: capacity errors blocked Bundi and Lisbon. Next.js: 16.4.3 was blocked by an advisory (D1, PR #309). Late frontend switch: IMD-225 (30 November) made apps/demo-web the deployed frontend after the planned freeze; its any-city screens and tests landed the same day (PRs #325–#327). Risk: a smaller test suite than apps/web (5 E2E tests against 14 spec files) and features it does not have, listed in docs/course/12-not-implemented.md. Mitigation: deploy switch WEB_APP_DIR, staging before production, rollback by unsetting the variable ([deployment guide](https://github.com/het-lathiya/Group12/blob/e9424c9be352dc67c53d273ec4503c029f2f7fd6/docs/guides/deployment.md)). Contrast: axe found the design's coral, mint and muted colours below WCAG AA; they were darkened to 4.5:1 in apps/demo-web/app/globals.css (PR #327). Record links: [RUN-104 defects](https://github.com/het-lathiya/Group12/blob/e9424c9be352dc67c53d273ec4503c029f2f7fd6/docs/test-reports/live-local-2026-11-28.md); [RUN-107 re-check](https://github.com/het-lathiya/Group12/blob/e9424c9be352dc67c53d273ec4503c029f2f7fd6/docs/test-reports/live-local-2026-11-28b.md). Production results [after deploy]."
+      "notes": "Target: 35 seconds, planned only. Recorded failures, not an invented retrospective. Flaky tests: 50bc411 and ba049b0 fixed tests that failed intermittently on main. Overpass: RUN-104/RUN-107 capacity errors blocked Bundi and Lisbon; RUN-129 still saw four 502s, which the IMD-226 retries absorbed. Groq: in the RUN-132 re-check (https://github.com/het-lathiya/Group12/blob/7b3658db70e834d6a92f82dd21f07cdee514789c/docs/test-reports/live-final-2026-12-01.md) openai/gpt-oss-20b returned schema-invalid output on all 4 calls and each plan ended as a labelled rule-based plan; RUN-129 had one schema_violation then a repair. Late frontend switch: IMD-225 made apps/demo-web the deployed frontend on 30 Nov, with a smaller test suite than apps/web; gaps listed in docs/course/12-not-implemented.md; rollback by unsetting WEB_APP_DIR. Late live tests: RUN-104 on 28 Nov found ORS HTTP 410 and embedding quota stalls. SG-7: docs/progress/gates.md, pre-close 29 Nov not passed."
     },
     {
       "title": "Rating of software artefacts (0–5)",
       "kind": "ratings",
       "target_seconds": 25,
       "lines": [
-        "Requirements · [team to fill]",
-        "Design · [team to fill]",
-        "Code · [team to fill]",
-        "Tests · [team to fill]",
-        "Documentation · [team to fill]"
+        "Requirements · to be filled by the team",
+        "Design · to be filled by the team",
+        "Code · to be filled by the team",
+        "Testing · to be filled by the team",
+        "Deployment · to be filled by the team",
+        "Documentation · to be filled by the team"
       ],
-      "notes": "Target: 25 seconds, planned only. Source: RUN-102 course rules, captured in docs/course/14-slides/README.md. The scale is the course scale; no rating has been assigned. The team must rate the actual artefacts together and record the agreed values. Coverage, commit counts and proposed thresholds do not automatically determine these ratings."
+      "notes": "Target: 25 seconds, planned only. Course scale 0–5 per artefact (RUN-102). The team has not supplied ratings; each value stays 'to be filled by the team' until agreed together. Coverage, commit counts and thresholds do not set these ratings."
     },
     {
       "title": "Overall project rating (out of 10)",
       "kind": "rating",
       "target_seconds": 20,
       "lines": [
-        "[team to fill]",
-        "Agree the rating together; sign the contribution sheet."
+        "to be filled by the team",
+        "One overall rating out of 10, agreed by all ten members"
       ],
-      "notes": "Target: 20 seconds, planned only. Source: RUN-102 course rules, captured in docs/course/14-slides/README.md. Leave the overall rating blank until agreed by the team. docs/course/15-contribution.md carries the proposed marks placeholder and unsigned signature lines. Release/staging evidence and a timed rehearsal: [after staging]. Stage 2 is conditional and not done; no trained-model result is claimed (docs/final-report.md, Stage 2 position)."
+      "notes": "Target: 20 seconds, planned only. Course scale out of 10 (RUN-102). No value supplied by the team. docs/course/15-contribution.md carries the unsigned contribution sheet. Stage 2 (trained model) is conditional and not done; no trained-model result is claimed."
     }
   ],
   "testing_evidence": {
@@ -187,5 +203,17 @@
       "API_TOTAL killed=569 survived=28 timeout=0 no_coverage=20 error=0 not_run=0 score=92.22%",
       "WEB_TOTAL killed=41 survived=1 timeout=0 no_coverage=2 error=0 not_run=0 score=93.18%"
     ]
-  }
+  },
+  "members": [
+    "Nidhi Chauhan (group leader)",
+    "Kirtan Chaudhari",
+    "Manal Patel",
+    "Het Lathiya",
+    "Mohammad Junaid Kureshi",
+    "Malhar Mer",
+    "Jeel Fefar",
+    "Manya Rana",
+    "Manasvi Rathore",
+    "Krrish Kamani"
+  ]
 }
