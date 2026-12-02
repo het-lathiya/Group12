@@ -1,10 +1,33 @@
 # Mutation testing
 
-RUN-099 · IMD-221 · owner: Manya. These are **local, bounded experiments**, not CI mutation runs.
+RUN-099 · IMD-221 · owner: Manya; final re-run RUN-138 (2 December 2026, `7b3658d`). These are **local, bounded experiments**, not CI mutation runs.
 [PR #302](https://github.com/het-lathiya/Group12/pull/302) contains the setup, regression tests and
 raw evidence. The application source is unchanged from `77e52ba`; the final results include the
 unit-test additions in this part. [The coverage run](https://github.com/het-lathiya/Group12/actions/runs/46124142747)
 is a separate pre-mutation baseline and does not execute mutation testing.
+
+## Final re-run (RUN-138, 2 December 2026, `7b3658d`)
+
+| Target | What happened | Result used in this document |
+| --- | --- | --- |
+| `make mutation-web` | Re-run at `7b3658d` from 16:32:02 to 16:33:01 UTC; Stryker reported "Done in 57 seconds", inside the 15-minute limit; exit 0 | **Re-measured:** 41 killed, 0 timeout, 1 survived, 2 no coverage, 0 errors; score **93.18%** (covered 97.62%) |
+| `make mutation-api` | Run with `timeout 25m`. It stopped at its first step: `/bin/bash: uv: command not found`, `make: *** [Makefile:210: mutation-api] Error 127`. `uv` is not installed on the operator's machine, and `mutmut` is not in the API virtual environment that `make setup` builds | **Carried over:** the RUN-099 score of **92.22%**, measured on the application source of `77e52ba` and recorded on 28 November 2026 (`b40b00a`). Not re-measured |
+
+Exact web result lines of the re-run:
+
+```text
+All files     |  93.18 |   97.62 |       41 |         0 |          1 |        2 |        0 |
+ auth         |  88.46 |   95.83 |       23 |         0 |          1 |        2 |        0 |
+  redirect.ts |  88.46 |   95.83 |       23 |         0 |          1 |        2 |        0 |
+ format.ts    | 100.00 |  100.00 |       18 |         0 |          0 |        0 |        0 |
+Final mutation score of 93.18 is greater than or equal to break threshold 0
+```
+
+The web score is the same as RUN-099. `lib/auth/redirect.ts` and `lib/format.ts` did not change between `77e52ba` and `7b3658d`. Their tests changed only in `b40b00a`, the RUN-099 regression tests that the earlier score already included. The surviving mutant is still the origin-mismatch guard (`if (url.origin !== BASE)` → `if (false)`), and its body is still the no-coverage mutant, as analysed below.
+
+**Scope note.** The mutation scope is still the reference app `apps/web` (`WEB_DIR` in the Makefile) and three pure API modules. The final frontend `apps/demo-web` has no mutation set-up. Its quality evidence is unit coverage ([05](05-unit-testing.md)) and Playwright with axe ([07](07-gui-testing.md)). The API modules in scope (`trips/domain.py`, `budget/engine.py`, `routing/estimate.py`) have not changed since `77e52ba`: `git diff --stat 77e52ba 7b3658d` on those three paths prints nothing. So the carried-over API score still describes the current source of those modules, although it was not re-measured.
+
+The sections below are the RUN-099 record, kept as history.
 
 ## Tools and deliberately limited scope
 
