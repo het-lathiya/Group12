@@ -6,6 +6,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useProfile } from "@/components/shell";
 import { fmtDate, money, type Trip } from "@/lib/api";
+import { displayName as accountName, initials as initialsOf } from "@/lib/initials";
 import { useSession } from "@/lib/session";
 
 export function Icon({ name, className = "", fill = false }: { name: string; className?: string; fill?: boolean }) {
@@ -133,8 +134,8 @@ export function AccountMenu({ onOpen }: { onOpen?: () => void }) {
   }, [menu]);
 
   const email = profile?.email ?? user?.email ?? "";
-  const displayName = profile?.display_name || (user?.user_metadata?.display_name as string | undefined) || "";
-  const initials = (displayName || email.split("@")[0] || "?").slice(0, 2).toUpperCase();
+  const displayName = accountName(profile?.display_name, user?.user_metadata);
+  const initials = initialsOf(displayName, email);
 
   return (
           <div ref={menuRef} className="relative">

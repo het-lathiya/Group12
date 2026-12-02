@@ -7,13 +7,14 @@ import { useProfile } from "@/components/shell";
 import { ErrorBox, LoadingCards } from "@/components/states";
 import { Icon } from "@/components/ui";
 import { api, formatApiError, supabase } from "@/lib/api";
+import { displayName, initials as initialsOf } from "@/lib/initials";
 import { useLoad, useSession } from "@/lib/session";
 
 type ProfileDraft = { name: string; country: string; currency: string };
 
 export default function Profile() {
   const toast = useToast();
-  const { signOut } = useSession();
+  const { signOut, user } = useSession();
   const { setProfile } = useProfile();
   const me = useLoad(() => api.me(), []);
   const [draft, setDraft] = useState<ProfileDraft | null>(null);
@@ -32,7 +33,9 @@ export default function Profile() {
   const currency = draft ? draft.currency : (me.data.preferred_currency ?? "INR");
   const update = (patch: Partial<ProfileDraft>) => setDraft({ name, country, currency, ...patch });
 
-  const initials = (name || me.data.email || "?").slice(0, 2).toUpperCase();
+  // The saved name, like the header, so both avatars change together when the profile is saved.
+  const savedName = displayName(me.data.display_name, user?.user_metadata);
+  const initials = initialsOf(savedName, me.data.email ?? user?.email);
 
   const validateCountry = (val: string): boolean => {
     const clean = val.trim().toUpperCase();
@@ -110,7 +113,7 @@ export default function Profile() {
       <motion.section initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="card mt-6 flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:gap-5 md:p-6">
         <div className="flex min-w-0 flex-1 items-center gap-4 sm:gap-5">
           <motion.span whileHover={{ rotate: 8, scale: 1.05 }} aria-hidden="true" className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-slate text-xl font-bold text-white">{initials}</motion.span>
-          <div className="min-w-0 flex-1"><p className="truncate text-lg font-bold text-slate">{me.data.display_name ?? "No name yet"}</p><p className="truncate text-sm text-muted" title={me.data.email ?? undefined}>{me.data.email}</p></div>
+          <div className="min-w-0 flex-1"><p className="truncate text-lg font-bold text-slate">{savedName || "No name yet"}</p><p className="truncate text-sm text-muted" title={me.data.email ?? undefined}>{me.data.email}</p></div>
         </div>
         {me.data.ai_notice_ack_at && <span className="badge-mint ml-20 shrink-0 self-start sm:ml-0 sm:self-auto"><Icon name="verified" className="!text-[13px]" />AI notice accepted</span>}
       </motion.section>
