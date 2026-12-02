@@ -81,7 +81,7 @@
       "lines": [
         "Group leader: Nidhi Chauhan · integration lead: Kirtan Chaudhari"
       ],
-      "notes": "Target: 40 seconds, planned only. Group leader: Nidhi (RUN-102). Integration lead: Kirtan (CLAUDE.md §12). Role and area per member from the specification team table (docs/spec/IMPLEMENTATION_SPEC.md, members and roles); the three cards per member are cards each member leads or owns in docs/spec/TASK_REGISTER.md 'Owners and parts' (IMP-106 is Malhar's migrations part and Jeel's ORM part). Plan: 403 points over 119 cards, 39–41 per member (A1 §10.5). The detailed ledger with commits and pull requests is docs/course/15-contribution.md. These are owned work areas, not a marks allocation."
+      "notes": "Target: 40 seconds, planned only. Group leader: Nidhi (RUN-102). Integration lead: Kirtan (specification §7, migration heads; §12 working rules). Role and area per member from the specification team table (docs/spec/IMPLEMENTATION_SPEC.md, members and roles); the three cards per member are cards each member leads or owns in docs/spec/TASK_REGISTER.md 'Owners and parts' (IMP-106 is Malhar's migrations part and Jeel's ORM part). Plan: 403 points over 119 cards, 39–41 per member (A1 §10.5). The detailed ledger with commits and pull requests is docs/course/15-contribution.md. These are owned work areas, not a marks allocation."
     },
     {
       "title": "Objectives",
