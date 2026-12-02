@@ -13,7 +13,11 @@ const WORKER = new URL("../node_modules/maplibre-gl/dist/maplibre-gl-worker.mjs"
 const OSM_CREDIT = '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a>';
 const LINE = "visit-order";
 
-type Props = { pins: Pin[]; selected?: string; onSelect?: (id: string) => void; route?: boolean };
+type Props = {
+  pins: Pin[]; selected?: string; onSelect?: (id: string) => void; route?: boolean;
+  /** Wheel zoom needs Ctrl/Cmd and touch panning two fingers, so the page around the map still scrolls. */
+  cooperativeGestures?: boolean;
+};
 
 function fitPins(map: MapLibreMap, pins: Pin[]) {
   if (!pins.length) return;
@@ -58,20 +62,21 @@ function BrowserMap(props: Props) {
   return <LiveMap {...props} onFail={() => setFailed(true)} />;
 }
 
-function LiveMap({ pins, selected, onSelect, route = true, onFail }: Props & { onFail: () => void }) {
+function LiveMap({ pins, selected, onSelect, route = true, cooperativeGestures = false, onFail }: Props & { onFail: () => void }) {
   const container = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<MapLibreMap | null>(null);
   const markers = useRef(new Map<string, HTMLButtonElement>());
   const fail = useEffectEvent(onFail);
   const select = useEffectEvent((id: string) => onSelect?.(id));
   const coordinates = useMemo(() => pins.map((pin) => [pin.lon, pin.lat]), [pins]);
+  const cooperative = useRef(cooperativeGestures);
 
   useEffect(() => {
     if (!container.current) return;
     let instance: MapLibreMap;
     try {
       setWorkerUrl(WORKER);
-      instance = new MapLibreMap({ container: container.current, style: STYLE, attributionControl: { compact: false, customAttribution: OSM_CREDIT } });
+      instance = new MapLibreMap({ container: container.current, style: STYLE, attributionControl: { compact: false, customAttribution: OSM_CREDIT }, cooperativeGestures: cooperative.current });
       instance.addControl(new NavigationControl({ showCompass: false }), "top-right");
       instance.on("error", () => fail());
       instance.once("load", () => {
@@ -109,6 +114,8 @@ function LiveMap({ pins, selected, onSelect, route = true, onFail }: Props & { o
     markers.current.forEach((button, id) => {
       button.setAttribute("aria-current", String(id === selected));
       button.style.outline = id === selected ? "3px solid #0f172a" : "";
+      // Stops a few metres apart overlap; the selected one is drawn on top.
+      button.style.zIndex = id === selected ? "1" : "";
     });
     const pin = pins.find((candidate) => candidate.id === selected);
     if (map && pin) map.panTo([pin.lon, pin.lat], { duration: 0 });

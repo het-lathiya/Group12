@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion, Reveal, RotatingWord, Tilt, useTypewriter } from "@/components/fx";
 import { TripMap } from "@/components/map";
 import { AccountMenu, Footer, Icon, Logo } from "@/components/ui";
@@ -210,10 +210,14 @@ export default function Home() {
   );
 }
 
+/**
+ * Static example stops on a real map: drag, +/−, pinch, Ctrl/Cmd + wheel and "Fit all" work; a marker
+ * and its list row select each other. The pins keep one identity, so a re-render never resets the view.
+ */
 function HeroDemo() {
   const stops = days[1].stops;
   const [sel, setSel] = useState(0);
-  useEffect(() => { const t = setInterval(() => setSel((s) => (s + 1) % stops.length), 2600); return () => clearInterval(t); }, [stops.length]);
+  const pins = useMemo(() => stops.map((s, i) => ({ id: s.id, lat: s.lat, lon: s.lon, label: `${i + 1}. ${s.name}` })), [stops]);
   return (
     <motion.div initial={{ opacity: 0, x: 40 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.3, duration: 0.7 }} className="relative">
       <div className="card overflow-hidden p-3 shadow-[0_30px_60px_-20px_rgba(15,23,42,0.25)]">
@@ -222,12 +226,12 @@ function HeroDemo() {
           <span className="ml-2 text-xs font-semibold text-muted">Illustrative preview • Jaipur</span>
         </div>
         <div className="h-64 overflow-hidden rounded-xl md:h-72">
-          <TripMap pins={stops.map((s) => ({ id: s.id, lat: s.lat, lon: s.lon }))} selected={stops[sel].id} onSelect={(id) => setSel(stops.findIndex((s) => s.id === id))} />
+          <TripMap pins={pins} selected={stops[sel].id} cooperativeGestures onSelect={(id) => { const i = stops.findIndex((s) => s.id === id); if (i >= 0) setSel(i); }} />
         </div>
         <p className="mt-3 text-xs text-muted">Example stops and times; your generated draft depends on available data. Lines show visit order, not turn-by-turn directions.</p>
-        <div className="mt-3 space-y-2">
+        <div role="group" aria-label="Example stops" className="mt-3 space-y-2">
           {stops.map((s, i) => (
-            <motion.button key={s.id} onClick={() => setSel(i)} animate={{ backgroundColor: i === sel ? "#fff1ec" : "#ffffff" }} className="flex w-full items-center gap-3 rounded-xl p-2 text-left">
+            <motion.button key={s.id} type="button" aria-pressed={i === sel} onClick={() => setSel(i)} animate={{ backgroundColor: i === sel ? "#fff1ec" : "#ffffff" }} className="flex w-full items-center gap-3 rounded-xl p-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral">
               <span className={`grid h-6 w-6 place-items-center rounded-full text-[11px] font-bold text-white ${i === sel ? "bg-coral-deep" : "bg-coral"}`}>{i + 1}</span>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={placePhoto(s.category === "Lunch" ? "food" : "sight")} alt="" className="h-9 w-9 rounded-lg bg-canvas object-contain p-1" />
@@ -237,10 +241,10 @@ function HeroDemo() {
           ))}
         </div>
       </div>
-      <motion.div animate={{ y: [0, -10, 0] }} transition={{ duration: 4, repeat: Infinity }} className="glass absolute -left-6 top-24 hidden rounded-2xl p-3 shadow-xl md:block">
+      <motion.div animate={{ y: [0, -10, 0] }} transition={{ duration: 4, repeat: Infinity }} className="glass pointer-events-none absolute -left-6 top-24 hidden rounded-2xl p-3 shadow-xl md:block">
         <p className="text-[11px] font-bold text-mint">Cost estimates</p><p className="text-sm font-bold">Known prices and unknowns</p>
       </motion.div>
-      <motion.div animate={{ y: [0, 10, 0] }} transition={{ duration: 5, repeat: Infinity }} className="glass absolute -right-4 bottom-28 hidden rounded-2xl p-3 shadow-xl md:block">
+      <motion.div animate={{ y: [0, 10, 0] }} transition={{ duration: 5, repeat: Infinity }} className="glass pointer-events-none absolute -right-4 bottom-28 hidden rounded-2xl p-3 shadow-xl md:block">
         <p className="flex items-center gap-1 text-[11px] font-bold text-coral"><Icon name="fact_check" className="!text-[14px]" />Review your draft</p><p className="text-sm font-bold">Check sources and warnings</p>
       </motion.div>
     </motion.div>
