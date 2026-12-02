@@ -6,6 +6,7 @@
 | Owner | Jeel Fefar |
 | Sources | TASK_REGISTER "Sprint 8", [Amendment A2 §12](../../spec/AMENDMENT_A2_ANY_CITY.md), the part records `IMP-72*`, `IMP-73*`, `IMP-80*` in [docs/progress/parts/](../../progress/parts/), [gates.md SG-8](../../progress/gates.md), [acceptance/any-city.md](../../acceptance/any-city.md), the source snapshot `7f43f4c` (29 November 2026, RUN-114B) |
 | State | Refreshed on 29 November 2026; [Sprint 8 index](../../progress/sprint-8.md) exists; SG-7 is pre-close/not passed and SG-8 has not run. This refresh adds 0 points until gate closure. |
+| Final refresh | RUN-138, 2 December 2026, `main` at `7b3658d`: [work merged 30 November to 2 December](#work-merged-30-november-to-2-december-run-123-to-run-137) and the sprint's required [final-state diagrams](#final-state-diagrams-run-138). Mermaid only: no rendered PNG, because `@mermaid-js/mermaid-cli` is not installed on the operator's machine and was not downloaded in this run |
 
 ## Goal
 
@@ -221,7 +222,7 @@ GroqProvider is the new adapter. The optional chain is covered by the linked rec
 Also in the Sprint 8 week:
 
 - Migration `0008_live_destinations` (IMP-721) and `0009_groq_provider` (IMD-223).
-- Prompt templates `itinerary_generate/v4` (IMP-727) and `/v5` (IMD-224) exist and are inactive; v2 stays active.
+- Prompt templates `itinerary_generate/v4` (IMP-727, inactive) and `/v5` (IMD-224). On 29 November v5 was inactive; it became the code default on 30 November after the RUN-111b live gate (IMD-224), with v2 kept for rollback.
 - On the web side: `CitySearch`, `ImportProgress`, `TierBadge` and `LiveAttribution` (IMP-728, IMP-729), plus OpenStreetMap source badges in the existing `SourceBadge` (IMP-309).
 - The E2E spec `live-city.spec.ts` (IMP-730).
 
@@ -289,4 +290,157 @@ sequenceDiagram
 ```
 
 Every request carries the Supabase bearer token from `lib/api.ts`. The CI job `demo-web` runs this flow against the MOCK API with `LIVE_DATA_PROVIDER=FAKE` (`e2e/any-city.spec.ts`).
+
+## Work merged 30 November to 2 December (RUN-123 to RUN-137)
+
+From `git log` on `main` between `e9424c9` and `7b3658d`. Each row names the decision or record that proves it.
+
+| Date | Work | Proof |
+| --- | --- | --- |
+| 30 Nov | OpenStreetMap `fee` and `charge` tags as labelled live prices | IMD-227; `215176a` (budget), `1fc8d64` (demo-web) |
+| 30 Nov | Overpass retry budget of 120 s, then a time-boxed backup endpoint | IMD-226; `18f65ef` |
+| 30 Nov | demo-web unit tests, smoke E2E with axe, CI job `demo-web` | `c3c1678`, `eea68a3`, `a118b15` |
+| 1 Dec | Full live system test on real keys (RUN-129), defects D-F1 to D-F7 | [live-final-2026-12-01.md](../../test-reports/live-final-2026-12-01.md) |
+| 1 Dec | Fixes: a day with no activities is flagged and repaired; the rule-based planner fills every day; demo-web price wording, labels and contrast | `2d2567d`, `78eadc6`, `c3232f8`, `c9131cc`, `e7b9ecc`, `3977247` |
+| 1 Dec | Re-check after the fixes (RUN-132): D-F1 to D-F7 fixed; Groq still fails the schema live | same report, section "Re-check after fixes (RUN-132)" |
+| 2 Dec | The 11 Must requirement gaps of demo-web closed | `76205e4`; [12 §7](../12-not-implemented.md) |
+| 2 Dec | Notable landmarks and lakes in live cities | IMD-229; `67fc3c8`, `48939cb`, `b8d9ba8` |
+| 2 Dec | Place photos from Wikimedia Commons with credits; migration `0010_place_images` | IMD-230; `ddeb401`, `4b43ed4`, `520a7d1`, `f44e444`, `ecfecca`, `bc4775d` |
+| 2 Dec | Landing destination cards start the any-city search; explore page axe fixes | `d5f9b29`, `0e94161`, `cad31bb`, `7b3658d` |
+
+**Production release.** The repository has a production workflow (`.github/workflows/deploy-production.yml`) and its templates. It records no production deployment, release tag, production smoke or SG-8 result at `7b3658d`. The [Sprint 8 index](../../progress/sprint-8.md) and [gates.md](../../progress/gates.md) still say SG-8 "not run". So this document makes no claim that the release is live; that result is **not verified in repo**.
+
+## Final-state diagrams (RUN-138)
+
+The course asks for one sequence diagram and one class diagram per sprint. For Sprint 8 they show the work that was added last: place photos (IMD-230) and notability (IMD-229). The earlier diagrams in this file stay as the history of the Sprint 8 week. Every name is a real class, function or file at `7b3658d`.
+
+### Sequence diagram: photos and notability, from import to the itinerary page
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant LJ as places/live_jobs.py _import
+    participant NM as livedata/normalise.py
+    participant PS as places/service.py
+    participant PH as places/photos.py attach_photos
+    participant WP as WikimediaPhotos (livedata/providers/wiki.py)
+    participant PR as places/repository.py
+    participant RT as generation/retrieval.py
+    participant RK as generation/ranking.py
+    participant IP as demo-web itinerary page
+    LJ->>NM: normalise(elements): osm_wikidata, osm_wikipedia, named lakes as nature (IMD-229)
+    LJ->>LJ: names in the raw Wikivoyage See/Do text → mentioned
+    LJ->>PS: store_live_places(places, mentioned) (guide_mentioned stored)
+    LJ->>PH: attach_photos(destination_id, photos)
+    PH->>PR: photo_candidates(limit 60, missing_only)
+    PH->>WP: fetch(wikipedia titles, wikidata ids), 30 s budget
+    WP-->>PH: PhotoResult(images, found, dropped): CC0, PD, CC BY, CC BY-SA only
+    PH->>PR: set_place_images(images)
+    Note over PH,WP: a timeout or provider error is logged and skipped, the import still completes
+    RT->>RT: live_notability(session, destination, candidates)
+    RT->>RK: ranking.live_notability: wikidata +3, wikipedia +2, website +1, address +1, guide mention +3
+    RT->>RK: build_context(notability), rank_shortlist
+    RK-->>RT: shortlist led by min(2 × days, 8) reserved notable non-food places
+    IP->>IP: GET /trips/{id}/itinerary (API-24): item.place.image
+    IP-->>IP: PlacePhoto, and PhotoCredit "Photo: credit, licence · Wikimedia Commons"
+```
+
+A curated place has no stored OpenStreetMap link, so `photo_candidates` never returns it and it shows its category picture. Places imported before migration `0010` get links only from a forced re-import, then `python -m app.places.photos --destination <slug|id>` (IMD-230).
+
+### Class diagram: photos and notability
+
+```mermaid
+classDiagram
+    class PhotoProvider {
+        <<interface livedata/providers/base.py>>
+        +fetch(wikipedia, wikidata) PhotoResult
+    }
+    class WikimediaPhotos {
+        +fetch(wikipedia, wikidata) PhotoResult
+    }
+    class FakePhotos {
+        <<local and test only>>
+        +fetch(wikipedia, wikidata) PhotoResult
+    }
+    class PhotoResult {
+        +images dict
+        +found int
+        +dropped int
+    }
+    class PlaceImageData {
+        <<livedata/providers/base.py PlaceImage>>
+        +url str
+        +credit str
+        +license str
+        +license_url str
+        +source_url str
+    }
+    class LiveProviders {
+        +photos PhotoProvider
+    }
+    class photos_module {
+        <<module places/photos.py>>
+        +PHOTO_LIMIT = 60
+        +PHOTO_BUDGET_S = 30.0
+        +attach_photos(destination_id, provider) PhotoCounts
+        +main(argv)
+    }
+    class PhotoCounts {
+        +candidates int
+        +found int
+        +kept int
+        +dropped int
+        +failed str
+    }
+    class places_repository {
+        <<module places/repository.py>>
+        +photo_candidates(session, destination_id, limit, missing_only)
+        +set_place_images(session, images) int
+    }
+    class Place {
+        <<ORM, migration 0010>>
+        +osm_wikidata
+        +osm_wikipedia
+        +guide_mentioned
+        +image_url
+        +image_credit
+        +image_license
+        +image_license_url
+        +image_source_url
+    }
+    class PlaceImageSchema {
+        <<places/schemas.py PlaceImage>>
+        +url
+        +credit
+        +license
+        +license_url
+        +source_url
+        +from_row(row)
+    }
+    class ranking {
+        <<module generation/ranking.py>>
+        +live_notability(...) int
+        +build_context(..., notability)
+        +rank_shortlist(candidates, ctx) Shortlist
+    }
+    class place_photo_tsx {
+        <<module demo-web components/place-photo.tsx>>
+        +usableImage(image)
+        +PlacePhoto()
+        +PhotoCredit()
+        +PhotoRow()
+    }
+    PhotoProvider <|.. WikimediaPhotos
+    PhotoProvider <|.. FakePhotos
+    PhotoProvider ..> PhotoResult
+    PhotoResult --> PlaceImageData
+    LiveProviders --> PhotoProvider
+    photos_module ..> PhotoProvider
+    photos_module ..> places_repository
+    photos_module ..> PhotoCounts
+    places_repository ..> Place
+    PlaceImageSchema ..> Place : from_row
+    ranking ..> Place : wikidata, wikipedia, guide_mentioned
+    place_photo_tsx ..> PlaceImageSchema : JSON image
+```
 
