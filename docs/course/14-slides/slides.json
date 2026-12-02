@@ -145,9 +145,9 @@
         "AI chain: Gemini → backup → Groq → labelled rules",
         "Place photos from Wikimedia Commons, with credits",
         "AWS staging + production deployed · CI, E2E, axe",
-        "Lines 93.71% API, 88.62% web · mutation 92% / 93%"
+        "Lines 93.60% API, 79.58% demo-web · mutation 92% / 93%"
       ],
-      "notes": "Target: 40 seconds, planned only. Any-city: Amendment A2, IMD-210/216; RUN-129 (1 Dec) imported Pushkar live in 71 s, 87 usable places, 118/118 guide chunks embedded (https://github.com/het-lathiya/Group12/blob/7b3658db70e834d6a92f82dd21f07cdee514789c/docs/test-reports/live-final-2026-12-01.md). RAG: pgvector in the same database (IMD-105); prompt v5 active (IMD-224): RUN-111b gave guide citations in 3/3 live Pushkar plans with 0 invented IDs; citing stays the model's choice (RUN-132 re-check: 0). AI chain: IMD-222 and IMD-223; Groq and the labelled rule-based plan were exercised live in RUN-129/RUN-132. Photos: IMD-230, Commons only, licences CC0/PD/CC BY/CC BY-SA with credit shown, migration 0010. AWS ECS: Deploy staging 46712947439 and Deploy production 46723100341 succeeded on 1 Dec (77192e5); CI runs the same checks on pull requests as on main (4b9621e); demo-web E2E with axe. Coverage: CI snapshot at b3248cf, API lines 93.71%, web lines 88.62% (docs/course/05-unit-testing.md). Mutation: bounded LOCAL runs, API 92.22%, web 93.18% (docs/course/08-mutation-testing.md)."
+      "notes": "Target: 40 seconds, planned only. Any-city: Amendment A2, IMD-210/216; RUN-129 (1 Dec) imported Pushkar live in 71 s, 87 usable places, 118/118 guide chunks embedded (https://github.com/het-lathiya/Group12/blob/7b3658db70e834d6a92f82dd21f07cdee514789c/docs/test-reports/live-final-2026-12-01.md). RAG: pgvector in the same database (IMD-105); prompt v5 active (IMD-224): RUN-111b gave guide citations in 3/3 live Pushkar plans with 0 invented IDs; citing stays the model's choice (RUN-132 re-check: 0). AI chain: IMD-222 and IMD-223; Groq and the labelled rule-based plan were exercised live in RUN-129/RUN-132. Photos: IMD-230, Commons only, licences CC0/PD/CC BY/CC BY-SA with credit shown, migration 0010. AWS ECS: Deploy staging 46712947439 and Deploy production 46723100341 succeeded on 1 Dec (77192e5); CI runs the same checks on pull requests as on main (4b9621e); demo-web E2E with axe. Coverage: API re-measured locally at 7b3658d (RUN-138): lines 93.60% (10189/10886), branches 83.99% (1873/2230); demo-web lines 79.58% (1290/1621) in RUN-141 (docs/course/05-unit-testing.md, docs/progress/parts/RUN-141-demo-web-final.md). Mutation: bounded LOCAL runs, web (apps/web) 93.18% re-measured at 7b3658d; API 92.22% carried over from 77e52ba, recorded 28 Nov (docs/course/08-mutation-testing.md)."
     },
     {
       "title": "Mistakes",
@@ -189,17 +189,16 @@
     }
   ],
   "testing_evidence": {
-    "git_ref": "b40b00a54011a5d2120341cd2d2d5569c4b6d0d9",
-    "coverage_run": "https://github.com/het-lathiya/Group12/actions/runs/46124142747",
-    "api_line": "93.71%",
-    "api_branch": "83.59%",
-    "web_line": "88.62%",
-    "web_branch": "84.54%",
+    "git_ref": "7b3658db70e834d6a92f82dd21f07cdee514789c",
+    "coverage_run": "local re-runs: RUN-138 at 7b3658d (API, web mutation) and RUN-141 (demo-web); docs/progress/parts/RUN-138-course-final.md, docs/progress/parts/RUN-141-demo-web-final.md",
+    "api_line": "93.60%",
+    "api_branch": "83.99%",
+    "demo_web_line": "79.58%",
     "api_mutation": "92.22%",
     "web_mutation": "93.18%",
     "result_lines": [
-      "API_TOTAL lines=9212/9830 (93.71%); branches=1620/1938 (83.59%)",
-      "WEB_TOTAL lines=1542/1740 (88.62%); branches=1487/1759 (84.54%)",
+      "API_TOTAL lines=10189/10886 (93.60%); branches=1873/2230 (83.99%)",
+      "Lines        : 79.58% ( 1290/1621 )",
       "API_TOTAL killed=569 survived=28 timeout=0 no_coverage=20 error=0 not_run=0 score=92.22%",
       "WEB_TOTAL killed=41 survived=1 timeout=0 no_coverage=2 error=0 not_run=0 score=93.18%"
     ]
