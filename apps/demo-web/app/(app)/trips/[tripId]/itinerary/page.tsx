@@ -5,7 +5,7 @@ import { AnimatePresence, motion, Reorder, useDragControls } from "motion/react"
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Citations, LiveAttribution, PriceUnknown, SourceBadge, useLiveDestination } from "@/components/anycity";
 import { useToast } from "@/components/fx";
-import { TripMap } from "@/components/map";
+import { type MapHandle, TripMap } from "@/components/map";
 import { useTrip } from "@/components/shell";
 import { Empty, ErrorBox, LoadingCards } from "@/components/states";
 import { Icon } from "@/components/ui";
@@ -31,6 +31,10 @@ export default function ItineraryPage() {
   const [open, setOpen] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [regen, setRegen] = useState<number | null>(null);
+  // Focus: the stop to bring into view once its day is open and on the map, and the card to flash.
+  const [focusing, setFocusing] = useState<{ id: string; wait: boolean } | null>(null);
+  const [flash, setFlash] = useState<string | null>(null);
+  const mapRef = useRef<MapHandle>(null);
 
   const mounted = useRef(true);
   const revRef = useRef(0);
@@ -58,6 +62,37 @@ export default function ItineraryPage() {
     [all, filter],
   );
   const inPlan = new Set(all.map((x) => x.place.id));
+
+  /** Map "Focus" and plan-check links: open the stop's day, show it on the map, then scroll to its card. */
+  const focusStop = (id: string) => {
+    const stop = all.find((s) => s.id === id);
+    if (!stop) return;
+    setSel(id);
+    if (filter !== 0 && filter !== stop.day) setFilter(stop.day);
+    const wasCollapsed = collapsed.includes(stop.day);
+    if (wasCollapsed) setCollapsed((c) => c.filter((x) => x !== stop.day));
+    setFocusing({ id, wait: wasCollapsed });
+  };
+  const scrollToStop = (id: string) => { setSel(id); document.getElementById("stop-" + id)?.scrollIntoView({ behavior: "smooth", block: "center" }); };
+
+  // Runs after the render that opened the day and changed the map filter, so the card and marker exist.
+  useEffect(() => {
+    if (!focusing) return;
+    mapRef.current?.focus(focusing.id);
+    const t = setTimeout(() => {
+      const card = document.getElementById("stop-" + focusing.id);
+      card?.scrollIntoView({ behavior: "smooth", block: "center" });
+      card?.querySelector<HTMLElement>("article")?.focus({ preventScroll: true });
+      setFlash(focusing.id);
+      setFocusing(null);
+    }, focusing.wait ? 320 : 0);
+    return () => clearTimeout(t);
+  }, [focusing]);
+  useEffect(() => {
+    if (!flash) return;
+    const t = setTimeout(() => setFlash(null), 1600);
+    return () => clearTimeout(t);
+  }, [flash]);
   const picks = (places.data?.items ?? []).filter((p) => !inPlan.has(p.id) && p.category !== "stay").slice(0, 12);
 
   const apply = (r: EditResult) => {
@@ -182,7 +217,9 @@ export default function ItineraryPage() {
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-      <div className="min-w-0 space-y-8">
+      {/* The left column holds everything that scrolls, including the picks strip, so nothing from it can
+          pass under or over the sticky right column; `isolate` keeps dragged cards inside this column. */}
+      <div className="relative isolate min-w-0 space-y-8">
         {/* totals strip */}
         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="card flex flex-wrap items-center gap-x-6 gap-y-3 p-4 text-sm">
           <div className="flex items-center gap-2"><Icon name="place" className="text-coral" /><b>{all.length}</b> stops</div>
@@ -218,7 +255,7 @@ export default function ItineraryPage() {
                   <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.3 }} className="overflow-hidden">
                     <Reorder.Group axis="y" values={day.items} onReorder={(v) => onVisualReorder(day.day_number, v)} className={`relative ml-3.5 mt-4 space-y-3 border-l-2 border-dashed border-line pl-5 sm:pl-6 md:ml-2 ${regen === day.day_number ? "pointer-events-none opacity-50" : ""}`}>
                       {day.items.map((x, i) => (
-                        <StopCard key={x.id} x={x} i={i} color={color} cur={cur} live={live} busy={busy || regen !== null} active={selected?.id === x.id} expanded={open === x.id}
+                        <StopCard key={x.id} x={x} i={i} color={color} cur={cur} live={live} busy={busy || regen !== null} active={selected?.id === x.id} flash={flash === x.id} expanded={open === x.id}
                           findings={data.findings.filter((f) => f.item_id === x.id)}
                           onDragStart={() => { dragRef.current = { dayN: day.day_number, item: x, origIndex: i, latest: day.items }; }}
                           onDragEnd={commitDrag}
@@ -232,10 +269,14 @@ export default function ItineraryPage() {
             </section>
           );
         })}
+
+        {/* PICKS from the destination's places API */}
+        <Picks picks={picks} loading={!trip || places.loading} busy={busy || regen !== null} days={days} onAdd={add} cityName={trip?.destination.name ?? ""} live={live} />
+        <LiveAttribution attribution={attribution} />
       </div>
 
-      {/* RIGHT */}
-      <aside aria-label="Map and plan checks" className="min-w-0 space-y-5 lg:sticky lg:top-20 lg:self-start">
+      {/* RIGHT: a solid, stacked sticky column */}
+      <aside aria-label="Map and plan checks" className="relative z-10 min-w-0 space-y-5 bg-canvas lg:sticky lg:top-20 lg:self-start">
         <div className="card overflow-hidden p-3">
           <div role="group" aria-label="Filter map by day" className="flex flex-wrap gap-1.5">
             {[{ label: "All Days", value: 0 }, ...days.map((d) => ({ label: `Day ${d.day_number}`, value: d.day_number }))].map((opt) => (
@@ -246,7 +287,7 @@ export default function ItineraryPage() {
             ))}
           </div>
           <div className="relative mt-3 h-72 overflow-hidden rounded-xl md:h-80">
-            <TripMap pins={pins} selected={selected?.id} onSelect={(id) => { setSel(id); document.getElementById("stop-" + id)?.scrollIntoView({ behavior: "smooth", block: "center" }); }} />
+            <TripMap ref={mapRef} pins={pins} selected={selected?.id} onSelect={scrollToStop} />
             {selected && (
               <AnimatePresence mode="wait">
                 <motion.div key={selected.id} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 10 }} className="glass absolute inset-x-3 bottom-3 flex items-center gap-3 rounded-xl p-2 shadow-lg sm:right-14">
@@ -257,25 +298,21 @@ export default function ItineraryPage() {
                     <p className="truncate text-sm font-bold">{selected.place.name}</p>
                     <p className="truncate text-[11px] text-slate-600">{fmtTime(selected.start_time)} – {fmtTime(selected.end_time)}</p>
                   </div>
-                  <button type="button" onClick={() => document.getElementById("stop-" + selected.id)?.scrollIntoView({ behavior: "smooth", block: "center" })} className="min-h-[44px] shrink-0 rounded-lg bg-coral-deep px-3 py-1.5 text-xs font-bold text-white hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-deep focus-visible:ring-offset-2 sm:min-h-[36px]">Focus</button>
+                  <button type="button" onClick={() => focusStop(selected.id)} aria-label={`Focus ${selected.place.name}`} className="min-h-[44px] shrink-0 rounded-lg bg-coral-deep px-3 py-1.5 text-xs font-bold text-white hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-deep focus-visible:ring-offset-2 sm:min-h-[36px]">Focus</button>
                 </motion.div>
               </AnimatePresence>
             )}
           </div>
         </div>
 
-        <PlanChecks data={data} onRegenerate={regenerateDay} busyDay={regen} disabled={busy} onJump={(id) => { if (id) { setSel(id); document.getElementById("stop-" + id)?.scrollIntoView({ behavior: "smooth", block: "center" }); } }} />
+        <PlanChecks data={data} onRegenerate={regenerateDay} busyDay={regen} disabled={busy} onJump={(id) => { if (id) focusStop(id); }} />
       </aside>
-
-      {/* PICKS from the destination's places API */}
-      <Picks picks={picks} loading={!trip || places.loading} busy={busy || regen !== null} days={days} onAdd={add} cityName={trip?.destination.name ?? ""} live={live} />
-      <LiveAttribution attribution={attribution} />
     </div>
   );
 }
 
-function StopCard({ x, i, color, cur, live, busy, active, expanded, findings, onDragStart, onDragEnd, onSelect, onToggle, onRemove }: {
-  x: Item; i: number; color: string; cur: string; live: boolean; busy: boolean; active: boolean; expanded: boolean; findings: Finding[];
+function StopCard({ x, i, color, cur, live, busy, active, flash, expanded, findings, onDragStart, onDragEnd, onSelect, onToggle, onRemove }: {
+  x: Item; i: number; color: string; cur: string; live: boolean; busy: boolean; active: boolean; flash: boolean; expanded: boolean; findings: Finding[];
   onDragStart: () => void; onDragEnd: () => void; onSelect: () => void; onToggle: () => void; onRemove: () => void;
 }) {
   const controls = useDragControls();
@@ -291,8 +328,8 @@ function StopCard({ x, i, color, cur, live, busy, active, expanded, findings, on
           <Icon name={legIcon[leg.mode]} className="!text-[16px]" />{legText(leg)}
         </p>
       )}
-      <motion.article tabIndex={0} aria-current={active ? "true" : undefined} onClick={onSelect} onKeyDown={(e) => { if ((e.key === "Enter" || e.key === " ") && e.target === e.currentTarget) { e.preventDefault(); onSelect(); } }} whileHover={{ y: -2 }} layout="position"
-        className={`card relative flex cursor-pointer flex-col gap-4 p-3 transition-shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral sm:flex-row ${active ? "ring-2 ring-coral/50" : ""}`}>
+      <motion.article tabIndex={0} aria-current={active ? "true" : undefined} data-flash={flash ? "true" : undefined} onClick={onSelect} onKeyDown={(e) => { if ((e.key === "Enter" || e.key === " ") && e.target === e.currentTarget) { e.preventDefault(); onSelect(); } }} whileHover={{ y: -2 }} layout="position"
+        className={`card relative flex cursor-pointer flex-col gap-4 p-3 transition-shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral sm:flex-row ${flash ? "bg-coral-wash ring-4 ring-coral" : active ? "ring-2 ring-coral/50" : ""}`}>
         <span aria-hidden="true" className="absolute -left-[30px] top-6 grid h-4 w-4 place-items-center rounded-full ring-4 ring-canvas sm:-left-[34px]" style={{ background: color }}>
           {active && <span className="absolute h-4 w-4 animate-ping rounded-full" style={{ background: color, opacity: 0.4 }} />}
         </span>
@@ -395,7 +432,7 @@ function Picks({ picks, loading, busy, days, onAdd, cityName, live }: { picks: P
   const scroll = (dir: number) => row.current?.scrollBy({ left: dir * 300, behavior: "smooth" });
   if (!loading && picks.length === 0) return null;
   return (
-    <section aria-label={`Recommended places in ${cityName || "destination"}`} className="min-w-0 lg:col-span-2">
+    <section aria-label={`Recommended places in ${cityName || "destination"}`} className="min-w-0">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="label flex items-center gap-1 text-coral-deep"><Icon name={live ? "public" : "auto_awesome"} className="!text-[14px]" aria-hidden="true" />{live ? "More places from OpenStreetMap" : "Curated places not in your plan"}</p>

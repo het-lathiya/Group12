@@ -3,9 +3,11 @@
 import "maplibre-gl/dist/maplibre-gl.css";
 
 import { type GeoJSONSource, LngLatBounds, Map as MapLibreMap, Marker, NavigationControl, setWorkerUrl } from "maplibre-gl";
-import { useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { type Ref, useEffect, useEffectEvent, useImperativeHandle, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
 export type Pin = { id: string; lat: number; lon: number; label?: string; color?: string };
+/** `focus` pans and zooms to a stop's marker and briefly highlights it. */
+export type MapHandle = { focus: (id: string) => void };
 
 // Match apps/web/lib/map.ts and MapPanel's contributor credit; style attributions stay enabled.
 const STYLE = "https://tiles.openfreemap.org/styles/liberty";
@@ -17,6 +19,7 @@ type Props = {
   pins: Pin[]; selected?: string; onSelect?: (id: string) => void; route?: boolean;
   /** Wheel zoom needs Ctrl/Cmd and touch panning two fingers, so the page around the map still scrolls. */
   cooperativeGestures?: boolean;
+  ref?: Ref<MapHandle>;
 };
 
 function fitPins(map: MapLibreMap, pins: Pin[]) {
@@ -62,7 +65,7 @@ function BrowserMap(props: Props) {
   return <LiveMap {...props} onFail={() => setFailed(true)} />;
 }
 
-function LiveMap({ pins, selected, onSelect, route = true, cooperativeGestures = false, onFail }: Props & { onFail: () => void }) {
+function LiveMap({ pins, selected, onSelect, route = true, cooperativeGestures = false, ref, onFail }: Props & { onFail: () => void }) {
   const container = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<MapLibreMap | null>(null);
   const markers = useRef(new Map<string, HTMLButtonElement>());
@@ -109,6 +112,19 @@ function LiveMap({ pins, selected, onSelect, route = true, cooperativeGestures =
     fitPins(map, pins);
     return () => { added.forEach((marker) => marker.remove()); owned.clear(); };
   }, [map, pins, coordinates, route]);
+
+  useImperativeHandle(ref, () => ({
+    focus(id: string) {
+      const pin = pins.find((candidate) => candidate.id === id);
+      if (!map || !pin) return;
+      map.flyTo({ center: [pin.lon, pin.lat], zoom: Math.max(map.getZoom(), 15), duration: 600 });
+      const button = markers.current.get(id);
+      if (!button) return;
+      button.style.boxShadow = "0 0 0 6px rgba(201, 56, 22, 0.45)";
+      button.style.zIndex = "2";
+      setTimeout(() => { button.style.boxShadow = ""; button.style.zIndex = button.getAttribute("aria-current") === "true" ? "1" : ""; }, 1600);
+    },
+  }), [map, pins]);
 
   useEffect(() => {
     markers.current.forEach((button, id) => {
