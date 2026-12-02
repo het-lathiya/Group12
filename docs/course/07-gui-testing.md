@@ -1,8 +1,62 @@
 # GUI testing
 
-RUN-122B · IMD-225 · owner: Krrish. The final frontend is `apps/demo-web`; `apps/web` remains the
+RUN-122B · IMD-225 · owner: Krrish; final refresh RUN-138 (2 December 2026, `7b3658d`). The final frontend is `apps/demo-web`; `apps/web` remains the
 tested reference. Browser results below were retrieved from the cited E2E jobs during this run.
 No local full E2E run or hosted manual session was performed for this evidence update.
+
+## Final state (RUN-138, 2 December 2026, `7b3658d`)
+
+### Playwright and axe on the final commit
+
+The demo-web job of [E2E 46884091633](https://github.com/het-lathiya/Group12/actions/runs/46884091633/job/143470529529) ran on `7b3658d` and concluded `success`. It used a production build, the local auth and database stack, `AI_PROVIDER=MOCK`, `LIVE_DATA_PROVIDER=FAKE` and any-city ON. The test titles and the result line were copied from the job log in RUN-138:
+
+```text
+✓ e2e/any-city.spec.ts:12:3 › @live any-city mode › search → import → completed → selected, then live labels and attribution on the itinerary (17.0s)
+✓ e2e/any-city.spec.ts:46:3 › @live any-city mode › a city with too few places suggests a nearby city (5.3s)
+✓ e2e/smoke.spec.ts:6:1 › GET /health/ready is proxied to the API and is ready (30ms)
+✓ e2e/smoke.spec.ts:12:1 › landing and sign-up pages have no serious or critical axe violations (9.0s)
+✓ e2e/smoke.spec.ts:21:1 › sign in → dashboard → new trip with a curated city → generate → itinerary (13.9s)
+✓ e2e/smoke.spec.ts:76:1 › landing Jaipur card → sign in → new trip searches Jaipur (3.8s)
+6 passed (32.2s)
+```
+
+The curated smoke test (`smoke.spec.ts:21`) goes on from the itinerary to `/explore/`. There it replaces one place's API response with a SAMPLE image and checks three things: the photo is visible, the credit "Photo: Sample Photographer (MOCK), CC BY-SA 4.0" appears on hover, and the credit links to its Wikimedia Commons file page. Then it runs axe. This is the GUI test of IMD-230; it uses a mocked image, not a real Commons call.
+
+| Page or state scanned by `expectNoSeriousA11y` | Spec |
+| --- | --- |
+| `/` landing and `/sign-up/` | `smoke.spec.ts:12` |
+| `/dashboard/`, `/trips/new/` (curated), `/trips/<id>/itinerary/`, `/trips/<id>/explore/` | `smoke.spec.ts:21` |
+| `/trips/new/` after the Jaipur landing card | `smoke.spec.ts:76` |
+| `/trips/new/` after a live import, live itinerary | `any-city.spec.ts:12` |
+
+**RUN-136 explore fixes.** Axe found two serious problems on the explore page, which the explore scan above now guards:
+
+- `cad31bb`: unsaved map pins were white text on `#ff5a36` (3.1:1). They are now slate `#475569` (7.6:1).
+- `7b3658d`: `label-content-name-mismatch` on "Near here". The accessible name is now "Near here: sort by distance from <place>".
+
+`apps/demo-web/tests/unit/must-requirements.test.tsx` checks the new name. The E2E run above, on `7b3658d`, includes both fixes.
+
+### Browser checks with real providers (RUN-129, RUN-132)
+
+[live-final-2026-12-01.md](../test-reports/live-final-2026-12-01.md), section G, ran Playwright and axe against a production build of `apps/demo-web` with the real API:
+
+- **axe serious or critical:** 0 on 10 of 11 pages. Sign-up had 1 `color-contrast` finding (D-F6). It was fixed in `e7b9ecc` and re-checked as 0 in RUN-132.
+- **Keyboard:** new trip has 25 tab stops and itinerary 30, each with 0 unlabelled and 0 without visible focus.
+- **Mobile 375 px:** new trip and itinerary have `scrollWidth` 375 and `clientWidth` 375, so there is no horizontal scroll.
+- **UI journey:** a Pushkar search showed "Ready: 87 places from OpenStreetMap", then Create & generate opened the itinerary 7.2 s after the click.
+- **Labels after the fixes (RUN-132):** "More places from OpenStreetMap" replaced "Curated places not in your plan" (D-F3), "Free / unknown" appears 0 times (D-F4), neutral category pictures replaced stock photos (D-F5), and the "Live • staging API" badge is gone (D-F7).
+
+Screenshots of these runs are listed in [13 UI/UX §6.7](13-ui-ux.md#67-screenshots-of-tripbook).
+
+### What is still not verified
+
+- **Not checked in RUN-129:** the explore page, the edit page, the profile page and a stop with a real Commons photo. RUN-129 predates the photo feature.
+- **No recorded session:** screen-reader, real-device (IMP-703) and usability sessions (IMP-611, IMP-704).
+- **Not verified in repo:** any production-only GUI result.
+
+The manual checklist below therefore stays open, except where the rows above give a recorded result.
+
+The sections below are the RUN-122B record, kept as history.
 
 ## Final frontend Playwright coverage
 
