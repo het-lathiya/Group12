@@ -798,7 +798,7 @@ New count: 11 pass (rows 1, 2, 7, 8, 9, 10, 11, 12, 13, 15 and 17), 2 fail (rows
 
 | # | SG-8 criterion (execution guide) | Result | Evidence |
 | --- | --- | --- | --- |
-| 1 | Production deployment on AWS with GEMINI (CHK-24) | pass | [Deploy production 46978361621](https://github.com/het-lathiya/Group12/actions/runs/46978361621), all steps success, `deploying 46b07576cea3c84cc4ccbd711a8d073aeb8754a8`; `api.production.json.tmpl` sets `AI_PROVIDER` to `GEMINI`. A live GEMINI generation on production is not recorded |
+| 1 | Production deployment on AWS with GEMINI (CHK-24) | pass | [Deploy production 46978361621](https://github.com/het-lathiya/Group12/actions/runs/46978361621), all steps success, `deploying 46b07576cea3c84cc4ccbd711a8d073aeb8754a8` (the run's `headSha` `bda83b7` is the `main` revision it was started from; the deployed commit is `46b0757`, and `46b0757..bda83b7` changes only `docs/`); `api.production.json.tmpl` sets `AI_PROVIDER` to `GEMINI`. A live GEMINI generation on production is not recorded |
 | 2 | RAG index built and retrieval report committed (CHK-25) | pass | Production release task: `rag-index: documents=118 chunks=189 embedded=0 inactive=0 warnings=0 errors=0`; retrieval reports in [eval/reports/](../../eval/reports/README.md) (latest `20261129T060021Z-retrieval-mock.md`) |
 | 3 | Deployed smoke tests | pass | Staging 46973906089 `5 passed in 1.43s`, then production 46978361621 `5 passed in 1.77s` |
 | 4 | Demo rehearsed | not verifiable | [rehearsal-log.md](../demo/rehearsal-log.md): "No rehearsal has been recorded" |
