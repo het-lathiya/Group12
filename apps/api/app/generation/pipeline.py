@@ -652,12 +652,16 @@ async def try_other_keys(
             )
             return None
         except (ProviderError, TimeoutError) as exc:
-            error = exc if isinstance(exc, ProviderError) else ProviderTimeout()
-            breaker.record_failure(error)
+            failure = exc if isinstance(exc, ProviderError) else ProviderTimeout()
+            breaker.record_failure(failure)
             logger.warning(
-                "generation %s next key failed: %s", job.generation_id, error.failure_reason
+                "generation %s next key failed: %s", job.generation_id, failure.failure_reason
             )
-            if not isinstance(error, KEY_ERRORS):
+            # A refused key says nothing about the service: keep an earlier rate limit or quota
+            # error, so the generation can still reach Groq.
+            if not isinstance(failure, ProviderAuthError) or isinstance(error, ProviderAuthError):
+                error = failure
+            if not isinstance(failure, KEY_ERRORS):
                 break
         else:
             if result.fallback_from is None:

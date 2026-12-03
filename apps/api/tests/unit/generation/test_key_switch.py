@@ -106,3 +106,20 @@ def test_with_no_other_key_the_path_is_unchanged(monkeypatch: pytest.MonkeyPatch
 
     assert journal.failed == "config_error"
     assert groq_calls.requests == []
+
+
+def test_a_refused_second_key_still_lets_a_rate_limit_reach_groq(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    journal = Journal(monkeypatch, sample_request())
+    first, _ = gemini("rate_limited_429")
+    second, second_sent = gemini("permission_denied_403")
+    keys(monkeypatch, second)
+    groq_calls = groq(monkeypatch)
+
+    journal.run(first)
+
+    assert second_sent  # the second key was asked and refused
+    assert len(groq_calls.requests) == 1  # the first key's rate limit still sends it to Groq
+    assert journal.recorded_provider == "GROQ"
+    assert journal.failed is None
