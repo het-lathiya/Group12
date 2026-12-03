@@ -1,6 +1,6 @@
 {
-  "source_main": "cfff672ee365e8160e17ece1395c722f7ad9fbe2",
-  "captured_at": "2026-12-03T14:04:43.556883+05:30",
+  "source_main": "af77e8f77ba18bf8640b670766babd6741f49496",
+  "captured_at": "2026-12-03T15:30:35.704936+05:30",
   "roles": {
     "Manal": "Backend Engineer (Core API and Budget)",
     "Het": "Backend Engineer (Auth, Generation Jobs and Itinerary Editing)",
@@ -3128,63 +3128,81 @@
     "Junaid": 0
   },
   "authors": {
-    "Kirtan": {
-      "count": 91,
-      "name": "chaudhari kirtan sandipbhai",
-      "email": "chaudharikirtan03@gmail.com"
-    },
     "Nidhi": {
-      "count": 90,
+      "count": 95,
       "name": "Nidhi Chauhan",
       "email": "202401128@dau.ac.in"
     },
+    "Kirtan": {
+      "count": 94,
+      "name": "chaudhari kirtan sandipbhai",
+      "email": "chaudharikirtan03@gmail.com"
+    },
     "Krrish": {
-      "count": 77,
+      "count": 78,
       "name": "Krrish Kamani",
       "email": "krrishkamani51@gmail.com"
     },
+    "Manal": {
+      "count": 76,
+      "name": "Manal Patel",
+      "email": "manalvg2557@gmail.com"
+    },
     "Het": {
-      "count": 72,
+      "count": 73,
       "name": "Het Lathiya",
       "email": "lathiyahet3942@gmail.com"
     },
     "Manasvi": {
-      "count": 68,
+      "count": 69,
       "name": "Manasvi Rathore",
       "email": "202301108@dau.ac.in"
     },
-    "Manal": {
-      "count": 62,
-      "name": "Manal Patel",
-      "email": "manalvg2557@gmail.com"
-    },
     "Jeel": {
-      "count": 57,
+      "count": 58,
       "name": "Jeel Fefar",
       "email": "jeelfefar487@gmail.com"
     },
     "Malhar": {
-      "count": 56,
+      "count": 58,
       "name": "Malhar Mer",
       "email": "mermalhar32@gmail.com"
     },
     "Manya": {
-      "count": 52,
+      "count": 53,
       "name": "Manya Rana",
       "email": "manyarana06@gmail.com"
     },
     "Junaid": {
-      "count": 44,
+      "count": 46,
       "name": "Mohammad Junaid Kureshi",
       "email": "junaid29707@gmail.com"
     }
   },
-  "shortlog": "    91\tchaudhari kirtan sandipbhai <chaudharikirtan03@gmail.com>\n    90\tNidhi Chauhan <202401128@dau.ac.in>\n    77\tKrrish Kamani <krrishkamani51@gmail.com>\n    72\tHet Lathiya <lathiyahet3942@gmail.com>\n    68\tManasvi Rathore <202301108@dau.ac.in>\n    62\tManal Patel <manalvg2557@gmail.com>\n    57\tJeel Fefar <jeelfefar487@gmail.com>\n    56\tMalhar Mer <mermalhar32@gmail.com>\n    52\tManya Rana <manyarana06@gmail.com>\n    44\tMohammad Junaid Kureshi <junaid29707@gmail.com>\n",
+  "shortlog": "    95\tNidhi Chauhan <202401128@dau.ac.in>\n    94\tchaudhari kirtan sandipbhai <chaudharikirtan03@gmail.com>\n    78\tKrrish Kamani <krrishkamani51@gmail.com>\n    76\tManal Patel <manalvg2557@gmail.com>\n    73\tHet Lathiya <lathiyahet3942@gmail.com>\n    69\tManasvi Rathore <202301108@dau.ac.in>\n    58\tJeel Fefar <jeelfefar487@gmail.com>\n    58\tMalhar Mer <mermalhar32@gmail.com>\n    53\tManya Rana <manyarana06@gmail.com>\n    46\tMohammad Junaid Kureshi <junaid29707@gmail.com>\n",
   "merged_pr_query": [
+    {
+      "number": 357,
+      "url": "https://github.com/het-lathiya/Group12/pull/357",
+      "author": "manalPatel2557",
+      "reviews": []
+    },
+    {
+      "number": 356,
+      "url": "https://github.com/het-lathiya/Group12/pull/356",
+      "author": "Nidhi9864",
+      "reviews": []
+    },
     {
       "number": 355,
       "url": "https://github.com/het-lathiya/Group12/pull/355",
       "author": "manalPatel2557",
+      "reviews": []
+    },
+    {
+      "number": 354,
+      "url": "https://github.com/het-lathiya/Group12/pull/354",
+      "author": "Nidhi9864",
       "reviews": []
     },
     {
@@ -4070,12 +4088,11 @@
     "Krrish": "07-gui-testing.md; 09-non-functional-testing.md (main, PR #302); 07-gui-testing.md and 09-non-functional-testing.md final-state sections (RUN-138)"
   },
   "refresh": {
-    "run": "RUN-140B.1b",
+    "run": "RUN-140C",
     "as_of": "2026-12-03",
     "status": "final document for submission",
     "unverified": "not verified",
     "marks": "equal split agreed by the team on 3 December 2026",
-    "signatures": "blank, signed by hand",
     "previous": {
       "run": "RUN-140A",
       "source_main": "46b07576cea3c84cc4ccbd711a8d073aeb8754a8"
@@ -8238,6 +8255,77 @@
       ]
     },
     {
+      "number": 354,
+      "url": "https://github.com/het-lathiya/Group12/pull/354",
+      "owners": [
+        "Nidhi",
+        "Kirtan",
+        "Het",
+        "Junaid",
+        "Malhar",
+        "Jeel",
+        "Manya"
+      ],
+      "commits": [
+        {
+          "sha": "38fbf7ddd44ab4a683748990f690494f7eaf4345",
+          "owner": "Kirtan"
+        },
+        {
+          "sha": "ee648264a1f99941f1be712ba66a58971d912aa6",
+          "owner": "Junaid"
+        },
+        {
+          "sha": "56ea8dd9d11d1fefb3bd59f53d13ebd0132fa10d",
+          "owner": "Manya"
+        },
+        {
+          "sha": "2bce435e1947530898fd5ca1ae36b6a06334ba65",
+          "owner": "Jeel"
+        },
+        {
+          "sha": "25c8a93b7d9b67b0fd17e5e81a33431763c82813",
+          "owner": "Malhar"
+        },
+        {
+          "sha": "e9d9091f9e78c2e9a77cb29cf860f005db60a024",
+          "owner": "Het"
+        },
+        {
+          "sha": "02d8cab7949732296efdb4e5d69d060c953a4f86",
+          "owner": "Nidhi"
+        },
+        {
+          "sha": "3ae76c71b877f726f5caa13e43e84be51c694162",
+          "owner": "Kirtan"
+        },
+        {
+          "sha": "a8ddaec6e2e0cb04b667dbb16e89b3aa0b70e301",
+          "owner": "Nidhi"
+        },
+        {
+          "sha": "651336887942a7299f9018df90160dbd65b0dcc2",
+          "owner": "Malhar"
+        },
+        {
+          "sha": "98bbc9745352b68d544b47a044a37cae860bba4f",
+          "owner": "Kirtan"
+        },
+        {
+          "sha": "5e803053931f6c8d139026429be9693a86c6d20a",
+          "owner": "Junaid"
+        },
+        {
+          "sha": "58090c69202a968e3789de4dac06390068115a85",
+          "owner": "Nidhi"
+        },
+        {
+          "sha": "6d813b804b9f269d1a44a90f53f21f28347497e3",
+          "owner": "Nidhi"
+        }
+      ]
+    },
+    {
       "number": 355,
       "url": "https://github.com/het-lathiya/Group12/pull/355",
       "owners": [
@@ -8285,11 +8373,99 @@
           "owner": "Manal"
         }
       ]
+    },
+    {
+      "number": 356,
+      "url": "https://github.com/het-lathiya/Group12/pull/356",
+      "owners": [
+        "Nidhi",
+        "Manasvi",
+        "Krrish"
+      ],
+      "commits": [
+        {
+          "sha": "a1db2e6134fb5dc9c698cc25a4c1e6f203add432",
+          "owner": "Manasvi"
+        },
+        {
+          "sha": "2e6d639f6c56c64b9c72ec0ba7de86e694665c20",
+          "owner": "Krrish"
+        },
+        {
+          "sha": "6b9fa2e21ccb723b9696ddb54b12c08b2ea3136e",
+          "owner": "Nidhi"
+        }
+      ]
+    },
+    {
+      "number": 357,
+      "url": "https://github.com/het-lathiya/Group12/pull/357",
+      "owners": [
+        "Manal"
+      ],
+      "commits": [
+        {
+          "sha": "eaac9d9d5ffe895b8be392e822b3db8c2a504c9e",
+          "owner": "Manal"
+        },
+        {
+          "sha": "aecb171ad6e2a1384b9eb9563eefc1874a0d2970",
+          "owner": "Manal"
+        },
+        {
+          "sha": "355bdc7c3d478a0f720a8de0e4758e754d7ed479",
+          "owner": "Manal"
+        },
+        {
+          "sha": "e517634ed2c2649ea91155fce122cb992bf1fb7f",
+          "owner": "Manal"
+        },
+        {
+          "sha": "c82b7b99f508cbc9de57531989a111cfe0237caa",
+          "owner": "Manal"
+        },
+        {
+          "sha": "561155eb9cbd72c6bc52fbfe53e0f3086e00f3c2",
+          "owner": "Manal"
+        },
+        {
+          "sha": "d0f3a129726f3d08b61ac1d38af91c02e061b66b",
+          "owner": "Manal"
+        },
+        {
+          "sha": "1d9695cd06f1ef541cb103edb73bd9bbd6b35758",
+          "owner": "Manal"
+        },
+        {
+          "sha": "7cdc0d13236fbaceb156d3bcca7680bb13738578",
+          "owner": "Manal"
+        },
+        {
+          "sha": "38af52b3860af1fcd5f15672661e90acb70208ed",
+          "owner": "Manal"
+        },
+        {
+          "sha": "c3a4b90712e4475dd1b4d44bbb735453595022dc",
+          "owner": "Manal"
+        },
+        {
+          "sha": "26602ac4ab7ca6b694c34ac5a92fb3fe03626ee1",
+          "owner": "Manal"
+        },
+        {
+          "sha": "0b0fc95e82cf878300996eb92e64721489757de8",
+          "owner": "Manal"
+        },
+        {
+          "sha": "af77e8f77ba18bf8640b670766babd6741f49496",
+          "owner": "Manal"
+        }
+      ]
     }
   ],
   "member_pr_counts": {
     "Nidhi": {
-      "merged_prs_with_authored_commits": 47,
+      "merged_prs_with_authored_commits": 49,
       "merged_pr_numbers": [
         195,
         200,
@@ -8337,12 +8513,14 @@
         329,
         350,
         351,
-        352
+        352,
+        354,
+        356
       ],
-      "merged_prs_opened": 17
+      "merged_prs_opened": 19
     },
     "Kirtan": {
-      "merged_prs_with_authored_commits": 39,
+      "merged_prs_with_authored_commits": 40,
       "merged_pr_numbers": [
         1,
         3,
@@ -8382,12 +8560,13 @@
         323,
         326,
         345,
-        351
+        351,
+        354
       ],
       "merged_prs_opened": 0
     },
     "Manal": {
-      "merged_prs_with_authored_commits": 23,
+      "merged_prs_with_authored_commits": 24,
       "merged_pr_numbers": [
         190,
         204,
@@ -8411,12 +8590,13 @@
         346,
         350,
         353,
-        355
+        355,
+        357
       ],
-      "merged_prs_opened": 3
+      "merged_prs_opened": 4
     },
     "Het": {
-      "merged_prs_with_authored_commits": 39,
+      "merged_prs_with_authored_commits": 40,
       "merged_pr_numbers": [
         2,
         196,
@@ -8456,12 +8636,13 @@
         344,
         346,
         351,
-        352
+        352,
+        354
       ],
       "merged_prs_opened": 125
     },
     "Junaid": {
-      "merged_prs_with_authored_commits": 30,
+      "merged_prs_with_authored_commits": 31,
       "merged_pr_numbers": [
         200,
         211,
@@ -8492,12 +8673,13 @@
         330,
         339,
         350,
-        352
+        352,
+        354
       ],
       "merged_prs_opened": 0
     },
     "Malhar": {
-      "merged_prs_with_authored_commits": 26,
+      "merged_prs_with_authored_commits": 27,
       "merged_pr_numbers": [
         191,
         193,
@@ -8524,12 +8706,13 @@
         329,
         339,
         344,
-        350
+        350,
+        354
       ],
       "merged_prs_opened": 0
     },
     "Jeel": {
-      "merged_prs_with_authored_commits": 32,
+      "merged_prs_with_authored_commits": 33,
       "merged_pr_numbers": [
         193,
         197,
@@ -8562,12 +8745,13 @@
         346,
         348,
         350,
-        352
+        352,
+        354
       ],
       "merged_prs_opened": 0
     },
     "Manya": {
-      "merged_prs_with_authored_commits": 35,
+      "merged_prs_with_authored_commits": 36,
       "merged_pr_numbers": [
         198,
         208,
@@ -8603,12 +8787,13 @@
         346,
         348,
         350,
-        352
+        352,
+        354
       ],
       "merged_prs_opened": 0
     },
     "Manasvi": {
-      "merged_prs_with_authored_commits": 35,
+      "merged_prs_with_authored_commits": 36,
       "merged_pr_numbers": [
         192,
         234,
@@ -8644,12 +8829,13 @@
         343,
         346,
         350,
-        351
+        351,
+        356
       ],
       "merged_prs_opened": 0
     },
     "Krrish": {
-      "merged_prs_with_authored_commits": 38,
+      "merged_prs_with_authored_commits": 39,
       "merged_pr_numbers": [
         194,
         239,
@@ -8688,7 +8874,8 @@
         343,
         346,
         350,
-        351
+        351,
+        356
       ],
       "merged_prs_opened": 0
     }

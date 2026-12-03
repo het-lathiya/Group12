@@ -49,18 +49,18 @@ Commit counts are taken from the main branch of the repository on 3 December 202
 - **Tests:** unit and contract tests for the provider layer and the generation pipeline; recorded-response tests for the Gemini adapter.
 - **Coordination:** planned the weekly work, opened pull requests for the group and followed the sprint reviews.
 
-GitHub evidence: Commits on main: 90 · Merged pull requests with their commits: 47
+GitHub evidence: Commits on main: 95 · Merged pull requests with their commits: 49
 
 ### 3.2 Chaudhari Kirtan Sandipbhai
 
 **Role:** DevOps Engineer and Integration Lead.
 
 - **Features and modules:** repository structure, toolchain versions and the Makefile; the continuous integration workflow (lint, types, import rules, tests, secret scan and dependency audit); the readiness route and structured request logging; export of the OpenAPI contract and the typed web client; rate limits and daily generation caps; provider health in the readiness check.
-- **Deployment:** AWS staging set-up (RDS PostgreSQL, ECR, SSM Parameter Store and ECS Express Mode); production deployment with release tags and smoke tests; security headers and secret-scan review.
+- **Deployment:** AWS staging set-up (RDS PostgreSQL, ECR, SSM Parameter Store and ECS Express Mode); production deployment with release tags and smoke tests; CORS and response-header tests and the secret-scan review, including the scope of the CI secret scan.
 - **Documents and tests:** deployment guide; walking-skeleton end-to-end test; the code coverage workflow and the submission package script.
 - **Coordination:** kept the main branch green and led the sprint reviews of sprints 1, 2, 4, 5, 6 and 7.
 
-GitHub evidence: Commits on main: 91 · Merged pull requests with their commits: 39
+GitHub evidence: Commits on main: 94 · Merged pull requests with their commits: 40
 
 ### 3.3 Manal Patel
 
@@ -68,10 +68,11 @@ GitHub evidence: Commits on main: 91 · Merged pull requests with their commits:
 
 - **Features and modules:** the backend application skeleton with typed settings; the trips API (create, list and read with validation); the preferences and must-visit places API; budget calculation and the cost API, with money stored in minor units; the daily and category cost breakdown; transport allowance, stay budget and price source labels; budget conflict checks, budget alerts and a contingency buffer.
 - **More features:** rename, duplicate, archive and delete for trips; editing trip settings with a stale-plan flag; reopening unfinished trips and the latest saved itinerary; validator rules for overlapping stops and travel gaps; ingestion and indexing of place and guide documents for retrieval; final fixes to the sign-in return path, the per-user rate limit, the generation clean-up job and the daily import cap.
-- **Documents:** architecture and API documentation; object design document and design diagrams for the course; the final test results of the release in the course testing documents.
+- **Security:** a security audit of the whole system, with reports on architecture, authentication, the API, data, the AI features, dependencies, infrastructure, CI/CD, accessibility and performance; security response headers and a Content-Security-Policy for the API and both web applications, with tests.
+- **Documents:** architecture and API documentation; object design document and design diagrams for the course; the final re-measured test results of the release (coverage, system, GUI, mutation and non-functional tests) in the course testing documents.
 - **Tests:** unit tests for the budget and validation rules; API tests for the trip and cost routes.
 
-GitHub evidence: Commits on main: 62 · Merged pull requests with their commits: 23
+GitHub evidence: Commits on main: 76 · Merged pull requests with their commits: 24
 
 ### 3.4 Het Lathiya
 
@@ -82,7 +83,7 @@ GitHub evidence: Commits on main: 62 · Merged pull requests with their commits:
 - **Documents:** course document index and the system design document; API test configuration.
 - **Tests:** API and authorization tests for every editing route; fixes found during the security pass. As repository owner, Het Lathiya also opened most of the group's pull requests.
 
-GitHub evidence: Commits on main: 72 · Merged pull requests with their commits: 39
+GitHub evidence: Commits on main: 73 · Merged pull requests with their commits: 40
 
 ### 3.5 Mohammad Junaid Kureshi
 
@@ -92,7 +93,7 @@ GitHub evidence: Commits on main: 72 · Merged pull requests with their commits:
 - **Testing:** the two-user authorization suite for every owned route; injection test cases for model input; the provider contract test suite; the evaluation dataset of 15 trips; retrieval evaluation (recall, hit rate and citation validity); journey test fixtures.
 - **Documents:** test plan; unit testing and system testing documents for the course; sprint review records for sprints 7 and 8.
 
-GitHub evidence: Commits on main: 44 · Merged pull requests with their commits: 30
+GitHub evidence: Commits on main: 46 · Merged pull requests with their commits: 31
 
 ### 3.6 Malhar Mer
 
@@ -102,7 +103,7 @@ GitHub evidence: Commits on main: 44 · Merged pull requests with their commits:
 - **More features:** the rule-based fallback itinerary method; search and filter queries and the place detail API; food places and meal slots; restoring a saved itinerary version; the place picker used when adding a stop; the seed-data plan and the choice of demo destinations.
 - **Documents:** data model section of the software requirements specification; final report chapters on data and architecture; sprint 1 to 4 course documents; the list of features not implemented; the pre-demo checklist.
 
-GitHub evidence: Commits on main: 56 · Merged pull requests with their commits: 26
+GitHub evidence: Commits on main: 58 · Merged pull requests with their commits: 27
 
 ### 3.7 Jeel Fefar
 
@@ -112,7 +113,7 @@ GitHub evidence: Commits on main: 56 · Merged pull requests with their commits:
 - **More features:** browsing places with source labels; the place detail panel; saved places (wishlist); itinerary version snapshots and the versions page; saving warnings and suggested fixes with the plan; saved sample itineraries; curation of the first destination.
 - **Documents:** user guide; sprint 5 to 8 course documents; rendered design diagrams; the slide builder and the presentation slides; the pre-demo checklist.
 
-GitHub evidence: Commits on main: 57 · Merged pull requests with their commits: 32
+GitHub evidence: Commits on main: 58 · Merged pull requests with their commits: 33
 
 ### 3.8 Manya Rana
 
@@ -122,7 +123,7 @@ GitHub evidence: Commits on main: 57 · Merged pull requests with their commits:
 - **Evaluation:** the command-line evaluation harness and evaluation run records; recorded-response tests for the Gemini adapter.
 - **Documents:** Stage 2 readiness package; final report chapter on the AI design; mutation testing document; content of the presentation slides.
 
-GitHub evidence: Commits on main: 52 · Merged pull requests with their commits: 35
+GitHub evidence: Commits on main: 53 · Merged pull requests with their commits: 36
 
 ### 3.9 Manasvi Rathore
 
@@ -132,7 +133,7 @@ GitHub evidence: Commits on main: 52 · Merged pull requests with their commits:
 - **More features:** the costs page and cost breakdown; the map with numbered markers and a list fallback; the dashboard and trip cards; the place filter bar; the production web container image; screens of the final TripBook web application.
 - **Documents and tests:** UI and UX design document for the course; component tests for the screens listed above.
 
-GitHub evidence: Commits on main: 68 · Merged pull requests with their commits: 35
+GitHub evidence: Commits on main: 69 · Merged pull requests with their commits: 36
 
 ### 3.10 Krrish Kamani
 
@@ -142,41 +143,24 @@ GitHub evidence: Commits on main: 68 · Merged pull requests with their commits:
 - **Testing:** keyboard and screen-reader support; the end-to-end journey test on staging; the end-to-end regression suite for the primary scenarios; automated accessibility checks.
 - **Documents:** destination guide documents with sources for the first destination; GUI testing and non-functional testing documents for the course.
 
-GitHub evidence: Commits on main: 77 · Merged pull requests with their commits: 38
+GitHub evidence: Commits on main: 78 · Merged pull requests with their commits: 39
 
 ## 4. Summary
 
 | Name | Main contribution | Commits on main | Merged PRs |
 | --- | --- | --- | --- |
-| Nidhi Chauhan | Model provider layer, Gemini adapter and generation pipeline | 90 | 47 |
-| Chaudhari Kirtan Sandipbhai | CI, AWS deployment, rate limits and integration | 91 | 39 |
-| Manal Patel | Core trip API, budget calculation and cost API | 62 | 23 |
-| Het Lathiya | Sign-in verification, generation jobs and itinerary editing API | 72 | 39 |
-| Mohammad Junaid Kureshi | Routing, validation rules and security testing | 44 | 30 |
-| Malhar Mer | Migrations, place import and the rule-based fallback method | 56 | 26 |
-| Jeel Fefar | ORM, places API, ranking and hybrid retrieval | 57 | 32 |
-| Manya Rana | Model instruction templates, output validation and evaluation | 52 | 35 |
-| Manasvi Rathore | Web application screens, itinerary view and map | 68 | 35 |
-| Krrish Kamani | Sign-in screens, accessibility and end-to-end tests | 77 | 38 |
-| **Total** | | **669** | **145 (unique)** |
+| Nidhi Chauhan | Model provider layer, Gemini adapter and generation pipeline | 95 | 49 |
+| Chaudhari Kirtan Sandipbhai | CI, AWS deployment, rate limits and integration | 94 | 40 |
+| Manal Patel | Core trip API, budget and cost API, security audit and security headers | 76 | 24 |
+| Het Lathiya | Sign-in verification, generation jobs and itinerary editing API | 73 | 40 |
+| Mohammad Junaid Kureshi | Routing, validation rules and security testing | 46 | 31 |
+| Malhar Mer | Migrations, place import and the rule-based fallback method | 58 | 27 |
+| Jeel Fefar | ORM, places API, ranking and hybrid retrieval | 58 | 33 |
+| Manya Rana | Model instruction templates, output validation and evaluation | 53 | 36 |
+| Manasvi Rathore | Web application screens, itinerary view and map | 69 | 36 |
+| Krrish Kamani | Sign-in screens, accessibility and end-to-end tests | 78 | 39 |
+| **Total** | | **700** | **148 (unique)** |
 
 ## 5. Distribution of marks
 
-The group agrees that the marks should be distributed equally among all ten members. The equal split was agreed by the team on 3 December 2026.
-
-## 6. Declaration
-
-We, the members of Group 12, confirm that the contributions described in this document are accurate and that every member has agreed to it.
-
-| Name | Student ID | Signature | Date |
-| --- | --- | --- | --- |
-| Nidhi Chauhan (group leader) | 202401128 | | |
-| Chaudhari Kirtan Sandipbhai | 202401095 | | |
-| Manal Patel | 202401112 | | |
-| Het Lathiya | 202401104 | | |
-| Mohammad Junaid Kureshi | 202401102 | | |
-| Malhar Mer | 202401118 | | |
-| Jeel Fefar | 202401075 | | |
-| Manya Rana | 202401115 | | |
-| Manasvi Rathore | 202301108 | | |
-| Krrish Kamani | 202401101 | | |
+The group agrees that the marks should be distributed equally among all ten members.
