@@ -22,7 +22,7 @@ keeps it and `use-cases-focus.png` is the traveller-goal excerpt used on S5.
 
 `--html <path>` also exports a printable HTML view from the same content. Speaker notes stay in
 the PPTX. The build reloads the deck and checks: ten slides with the exact titles in order,
-speaker notes on every slide, a 300-second planned slot, the rating placeholders and an
+speaker notes on every slide, a 300-second planned slot, the rating values and an
 estimated text-overflow check for every text box (it prints the number of warnings).
 
 ## Slide order and sources
@@ -37,8 +37,8 @@ estimated text-overflow check for every text box (it prints the number of warnin
 | S6 | Lessons learnt | RUN-104 live run; RUN-099 mutation correction; flaky-test fixes 6d9da1b, 50bc411, ba049b0; IMD-226; IMD-225 |
 | S7 | Achievements | A2 / IMD-210; IMD-105, IMD-224 (v5 citations 3/3, RUN-111b); IMD-222/223; IMD-230 Commons photos; AWS deploy runs; coverage `05-unit-testing.md`, mutation `08-mutation-testing.md` |
 | S8 | Mistakes | Flaky tests on main; Overpass 502 (RUN-104/107/129); Groq `schema_violation` (RUN-132, [live-final](../../test-reports/live-final-2026-12-01.md)); late frontend switch IMD-225; late live tests; SG-7 not passed |
-| S9 | Rating of software artefacts (0–5) | Requirements, design, code, testing, deployment, documentation: **to be filled by the team** |
-| S10 | Overall project rating (out of 10) | **to be filled by the team** |
+| S9 | Rating of software artefacts (0–5) | Agreed by the team on 3 December 2026: requirements 4, design 4, code 4, testing 4, deployment 4, documentation 5 |
+| S10 | Overall project rating (out of 10) | **8/10**, agreed by the team on 3 December 2026 |
 
 S7 coverage (RUN-140A): API lines 93.60% and branches 83.99%, re-measured locally at `7b3658d`
 in [RUN-138](../../progress/parts/RUN-138-course-final.md); demo-web lines 79.58% from
@@ -54,7 +54,5 @@ Git repository demo, then viva; all ten members present** (RUN-113). The notes p
 
 The team must still fill or confirm:
 
-- The S9 artefact ratings and the S10 overall rating, agreed together (no values were supplied
-  for RUN-139).
 - Presenter, hand-offs and a timed rehearsal.
-- The contribution sheet's marks line and signatures (`15-contribution.md`).
+- The contribution sheet's signatures (`15-contribution.md`); the marks line is set to an equal split.
