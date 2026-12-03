@@ -44,6 +44,8 @@ COPY --from=build --chown=node:node /app/node_modules ./node_modules
 COPY --from=build --chown=node:node /app/.next ./.next
 COPY --from=build --chown=node:node /app/public ./public
 COPY --from=build --chown=node:node /app/next.config.ts ./next.config.ts
+# next.config.ts imports its security headers, so the runtime image needs that module too.
+COPY --from=build --chown=node:node /app/lib/security-headers.ts ./lib/security-headers.ts
 USER node
 EXPOSE 3000
 CMD ["npm", "run", "start", "--", "--hostname", "0.0.0.0"]
