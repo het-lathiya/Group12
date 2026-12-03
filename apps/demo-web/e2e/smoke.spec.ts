@@ -9,6 +9,18 @@ test("GET /health/ready is proxied to the API and is ready", async ({ request })
   expect(await res.json()).toMatchObject({ status: "ready" });
 });
 
+test("the tab icon is the TripBook logo, not the template favicon (RUN-145)", async ({ request }) => {
+  const html = await (await request.get("/")).text();
+  const icon = /<link rel="icon" href="([^"]+)"[^>]*type="image\/svg\+xml"/.exec(html);
+  expect(icon?.[1]).toMatch(/^\/icon\.svg(\?|$)/);
+  expect(html).not.toMatch(/favicon/i);
+  expect(html).toMatch(/<link rel="apple-touch-icon" href="\/apple-icon\.png[^"]*" sizes="180x180"/);
+  const res = await request.get(icon![1]);
+  expect(res.status()).toBe(200);
+  expect(res.headers()["content-type"]).toContain("image/svg+xml");
+  expect((await request.get("/favicon.ico")).status()).toBe(404);
+});
+
 test("landing and sign-up pages have no serious or critical axe violations", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("link", { name: /TripBook/ }).first()).toBeVisible();

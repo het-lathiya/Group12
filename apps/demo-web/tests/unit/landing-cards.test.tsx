@@ -73,6 +73,26 @@ describe("destination cards and hero chips", () => {
   });
 });
 
+describe("illustrative preview stop thumbnails (RUN-145)", () => {
+  it("every stop row shows its category illustration cropped to the icon tile", () => {
+    render(<Home />);
+    const rows = within(screen.getByRole("group", { name: "Example stops" })).getAllByRole("button");
+    expect(rows.map((row) => row.querySelector("p")?.textContent)).toEqual(["Amber Fort", "Panna Meena ka Kund", "1135 AD", "Nahargarh Fort Sunset"]);
+    for (const row of rows) {
+      const thumb = within(row).getByTestId("stop-thumb");
+      const img = thumb.querySelector("img")!;
+      expect(img.getAttribute("src")).toMatch(/^\/illustrations\/categories\/(sight|food)\.svg$/);
+      // Decorative: the stop name and category are the row's text, so alt is present and empty.
+      expect(img).toHaveAttribute("alt", "");
+      // Contained at full size the icon was ~4 px; the crop needs cover fit inside a clipped box.
+      expect(img).toHaveClass("object-cover");
+      expect(img).not.toHaveClass("object-contain");
+      expect(thumb).toHaveClass("overflow-hidden");
+    }
+    expect(within(rows[2]).getByTestId("stop-thumb").querySelector("img")).toHaveAttribute("src", "/illustrations/categories/food.svg");
+  });
+});
+
 describe("Udaipur and Varanasi Commons photos", () => {
   const credited = [
     { name: /Udaipur/, author: "Jakub Hałun", page: "https://commons.wikimedia.org/wiki/File:20191207_City_Palace,_Udaipur,_1422_7187.jpg" },
