@@ -17,6 +17,10 @@ environment), never from a file in the repository (TC-013), and no message holds
 ``breaker_for`` gives each provider its one ``CircuitBreaker`` (IMP-401); the Gemini adapter gets
 the same instance, so its health check reports the breaker's state.
 
+Key rotation: GEMINI_API_KEY and GROQ_API_KEY may each hold several comma-separated keys. Every
+key gets its own provider and breaker; ``get_provider`` gives the first key's provider (start-up,
+health, RAG indexing).
+
 ``startup_provider`` is the start-up step of ``app.main``: it checks that PROMPT_TEMPLATE_VERSION
 names an existing ``itinerary_generate`` template, builds the provider, calls ``health_check`` once
 and logs the metadata. ``get_model_provider`` is the FastAPI dependency the generation code uses.
@@ -28,6 +32,7 @@ from functools import cache
 from typing import Annotated, Final, get_args
 
 from fastapi import Depends, Request
+from pydantic import SecretStr
 
 from app.ai.breaker import CircuitBreaker
 from app.ai.errors import ProviderBadRequest, ProviderConfigError
@@ -77,11 +82,24 @@ def _build(  # ai_provider is a str: a value that bypassed Settings is refused b
 def get_provider(settings: Settings | None = None) -> ModelProvider:
     """The process's provider for these settings (built once, then reused)."""
     settings = settings or get_settings()
-    if settings.ai_provider == "GEMINI":
-        return _gemini(settings)
-    if settings.ai_provider == "GROQ":
-        return _groq(settings)
+    if settings.ai_provider in ("GEMINI", "GROQ"):
+        return _pool(settings, settings.ai_provider)[0]
     return _build(settings.ai_provider, settings.app_env, settings.mock_provider_scenario)
+
+
+def _per_key(settings: Settings, field: str) -> list[Settings]:
+    """One Settings per comma-separated key of ``field``; a single key gives [settings]."""
+    keys = [k.strip() for k in getattr(settings, field).get_secret_value().split(",")]
+    keys = [k for k in keys if k]
+    if len(keys) <= 1:
+        return [settings]
+    return [settings.model_copy(update={field: SecretStr(k)}) for k in keys]
+
+
+def _pool(settings: Settings, name: str) -> list[ModelProvider]:
+    if name == "GEMINI":
+        return [_gemini(s) for s in _per_key(settings, "gemini_api_key")]
+    return [_groq(s) for s in _per_key(settings, "groq_api_key")]
 
 
 def _gemini(settings: Settings) -> ModelProvider:
@@ -112,11 +130,12 @@ def get_groq_provider(settings: Settings | None = None) -> ModelProvider | None:
     key, model = settings.groq_api_key.get_secret_value().strip(), settings.groq_model_id.strip()
     if not key or not model or key.startswith("<") or model.startswith("<"):
         return None
-    return _groq(settings)
+    return _pool(settings, "GROQ")[0]
 
 
 def _groq(settings: Settings) -> ModelProvider:
-    embeddings = _gemini(settings)  # IMD-112: retrieval keeps Gemini and its lexical fallback
+    # IMD-112: retrieval keeps Gemini (its first key) and its lexical fallback
+    embeddings = _gemini(_per_key(settings, "gemini_api_key")[0])
     key = (
         settings.groq_api_key.get_secret_value(),
         settings.groq_model_id,
