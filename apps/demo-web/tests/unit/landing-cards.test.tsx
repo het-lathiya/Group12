@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import NewTrip from "@/app/(app)/trips/new/page";
 import Home from "@/app/page";
 import { autoPick } from "@/components/anycity";
+import { DestinationCard } from "@/components/destination-card";
 import { AuthGate } from "@/components/shell";
 import type { CityCandidate } from "@/lib/api";
 import { apiMock, resetApi } from "../helpers/api-mock";
@@ -61,15 +62,65 @@ describe("destination cards and hero chips", () => {
     fireEvent.click(screen.getByRole("button", { name: "A Mumbai weekend on a budget" }));
     expect(navigation.router.push).toHaveBeenLastCalledWith("/trips/new/?city=Mumbai&note=A+weekend+on+a+budget");
   });
-  it("uses only checked photos with accurate alt text, else a neutral visual", () => {
+  it("uses only checked photos with accurate alt text", () => {
     const { container } = render(<Home />);
     const cards = places(container);
     expect(cards.getByRole("img", { name: "Hawa Mahal in Jaipur" })).toBeInTheDocument();
     expect(cards.getByRole("img", { name: "Houseboat on the Kerala backwaters" })).toBeInTheDocument();
-    for (const name of [/Udaipur/, /Varanasi/]) expect(cards.getByRole("button", { name }).querySelector("img")).toBeNull();
     const srcs = [...container.querySelectorAll("img")].map((img) => img.getAttribute("src") ?? "");
     // The bedroom, the van and the Kerala canal shown as Panna Meena ka Kund are gone.
     for (const bad of ["1568495248636", "1561361513", "1590050752117"]) expect(srcs.some((s) => s.includes(bad))).toBe(false);
+  });
+});
+
+describe("Udaipur and Varanasi Commons photos", () => {
+  const credited = [
+    { name: /Udaipur/, author: "Jakub Hałun", page: "https://commons.wikimedia.org/wiki/File:20191207_City_Palace,_Udaipur,_1422_7187.jpg" },
+    { name: /Varanasi/, author: "Ravi Raj Gupta", page: "https://commons.wikimedia.org/wiki/File:Dashashwamedh_Ghat,_Ganga,_Varanasi.jpg" },
+  ];
+  it.each(credited)("the $name card shows a described Commons photo and its credit", ({ name, author, page }) => {
+    const { container } = render(<Home />);
+    const card = places(container).getByRole("button", { name });
+    const img = card.querySelector("img")!;
+    expect(img).not.toBeNull();
+    expect(img.getAttribute("alt")?.trim()).not.toBe("");
+    expect(img.getAttribute("src")).toMatch(/^https:\/\/upload\.wikimedia\.org\/wikipedia\/commons\/thumb\//);
+    const credit = within(card.parentElement!).getByRole("link", { name: new RegExp(`Photo: ${author}, CC BY-SA 4\\.0 · Wikimedia Commons`) });
+    expect(credit).toHaveAttribute("href", page);
+    expect(credit).toHaveAttribute("target", "_blank");
+    expect(credit).toHaveAttribute("rel", expect.stringContaining("noopener"));
+    // The caption is not inside the button and does not hold the city name.
+    expect(card).not.toContainElement(credit);
+    expect(credit).not.toHaveTextContent(/Udaipur|Varanasi/);
+  });
+  it("credits are shown only for credited photos", () => {
+    const { container } = render(<Home />);
+    expect(places(container).getAllByRole("link", { name: /Wikimedia Commons/ })).toHaveLength(2);
+  });
+});
+
+describe("destination card icon fallback", () => {
+  const base = { name: "Testcity", country: "Somewhere", city: "Testcity", icon: "sailing" };
+  it("shows the icon when there is no photo", () => {
+    render(<DestinationCard d={{ ...base, img: null, alt: "" }} onPlan={() => {}} />);
+    const card = screen.getByRole("button", { name: /Testcity/ });
+    expect(card.querySelector("img")).toBeNull();
+    expect(screen.getByTestId("destination-icon")).toBeInTheDocument();
+  });
+  it("swaps to the icon and drops the credit when the photo fails to load", () => {
+    const credit = { author: "A. Author", licence: "CC BY 4.0", page: "https://commons.wikimedia.org/wiki/File:Test.jpg" };
+    render(<DestinationCard d={{ ...base, img: "https://upload.wikimedia.org/wikipedia/commons/thumb/x/xx/Test.jpg/960px-Test.jpg", alt: "A test view", credit }} onPlan={() => {}} />);
+    expect(screen.getByRole("link", { name: /Photo: A. Author, CC BY 4.0/ })).toBeInTheDocument();
+    fireEvent.error(screen.getByRole("img", { name: "A test view" }));
+    expect(screen.queryByRole("img", { name: "A test view" })).not.toBeInTheDocument();
+    expect(screen.getByTestId("destination-icon")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Wikimedia Commons/ })).not.toBeInTheDocument();
+  });
+  it("still opens the planner", () => {
+    const onPlan = vi.fn();
+    render(<DestinationCard d={{ ...base, img: null, alt: "" }} onPlan={onPlan} />);
+    fireEvent.click(screen.getByRole("button", { name: /Testcity/ }));
+    expect(onPlan).toHaveBeenCalledOnce();
   });
 });
 
