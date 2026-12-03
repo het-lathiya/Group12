@@ -956,3 +956,40 @@ async def test_imd_230_backfill_skips_places_with_a_photo_unless_forced(
 
     assert missing.candidates == wikidata_only  # the stub has no photo for a Q-id alone
     assert (forced.candidates, forced.failed) == (linked, None)
+
+
+class StubFinder:
+    """Links the first place it is asked about; notes the names it was given."""
+
+    def __init__(self) -> None:
+        self.asked: list[str] = []
+
+    async def find(
+        self, places: list[tuple[str, float, float]]
+    ) -> dict[int, tuple[str | None, str | None]]:
+        self.asked = [name for name, _, _ in places]
+        return {0: ("en:Linked Place", "Q42")} if places else {}
+
+
+async def test_geoapify_links_are_stored_only_for_unlinked_places(
+    db_session: AsyncSession, sessions: Sessions
+) -> None:
+    destination_id = await queued(db_session)
+    no_photos = StubPhotos(error=LiveDataUnavailable("http 503"))
+    assert await run(destination_id, sessions, with_photos(no_photos)) == "completed"
+    before = await places_of(db_session, destination_id)
+    unlinked = {
+        p.name
+        for p in before
+        if not (p.osm_wikidata or p.osm_wikipedia) and p.category != "stay" and p.is_active
+    }
+
+    finder = StubFinder()
+    stored = await place_photos.link_places(destination_id, finder, sessions=sessions)
+
+    assert set(finder.asked) == unlinked  # linked places and stays are never looked up
+    assert stored == (1 if unlinked else 0)
+    if unlinked:
+        after = {p.name: p for p in await places_of(db_session, destination_id)}
+        first = after[finder.asked[0]]
+        assert (first.osm_wikipedia, first.osm_wikidata) == ("en:Linked Place", "Q42")
