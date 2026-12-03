@@ -102,12 +102,12 @@
       "target_seconds": 35,
       "lines": [
         "Sprints 1–6 · SG-1 to SG-6 passed with listed gaps (2–16 Nov)",
-        "Sprint 7 · SG-7 pre-close 29 Nov: not passed (staging items open)",
+        "Sprint 7 · SG-7 pre-close 29 Nov · still open 3 Dec",
         "23–30 Nov · any-city, live tests + fixes, Groq, prompt v5, new UI",
-        "1 Dec · v1.0.0-rc2 tagged · staging + production deploys green",
-        "Sprint 8 · SG-8 not run · rc1, rc3 and v1.0.0 not tagged"
+        "1–2 Dec · rc2, then rc3 · staging → production · smoke 5/5",
+        "3 Dec · v1.0.0 final tag due · SG-8 not closed"
       ],
-      "notes": "Target: 35 seconds, planned only. Gate dates from docs/progress/gates.md: SG-1 2 Nov, SG-2 6 Nov, SG-3 7 Nov, SG-4 14 Nov, SG-5 15 Nov, SG-6 16 Nov, all 'pass with listed gaps'. SG-7: provisional record 22 Nov; RUN-114B pre-close 29 Nov NOT PASSED (staging acceptance, release tag, human sessions open). SG-8: 'not run'. Work 23–30 Nov from merged pull requests: any-city IMP-721–733 (PRs #294–#301); live checks and D1–D7/N1–N4 fixes (PRs #307–#315); Gemini backup IMD-222 and Groq IMD-223 (PRs #304, #311, #324); prompt v5 IMD-224 (PR #322); final frontend apps/demo-web IMD-225 (PRs #325–#327). Releases: the only release tag in the repository is v1.0.0-rc2 on 77192e5 (1 December 2026). Deploy staging run 46712947439 from tag v1.0.0-rc2 succeeded on 1 December; Deploy production runs 46717996569 and 46723100341 succeeded on 1 December on the same commit (an earlier production run, 46482759727 on 30 November, failed). No v1.0.0-rc1, v1.0.0-rc3 or v1.0.0 tag exists; a deploy is not a closed gate."
+      "notes": "Target: 35 seconds, planned only. Gate dates from docs/progress/gates.md: SG-1 2 Nov, SG-2 6 Nov, SG-3 7 Nov, SG-4 14 Nov, SG-5 15 Nov, SG-6 16 Nov, all 'pass with listed gaps'. SG-7: provisional record 22 Nov; RUN-114B pre-close 29 Nov NOT PASSED (staging acceptance, release tag, human sessions open). SG-8: 'not run'. Work 23–30 Nov from merged pull requests: any-city IMP-721–733 (PRs #294–#301); live checks and D1–D7/N1–N4 fixes (PRs #307–#315); Gemini backup IMD-222 and Groq IMD-223 (PRs #304, #311, #324); prompt v5 IMD-224 (PR #322); final frontend apps/demo-web IMD-225 (PRs #325–#327). Releases: v1.0.0-rc2 on 77192e5 (1 December 2026): Deploy staging 46712947439, Deploy production 46717996569 and 46723100341 succeeded (an earlier production run, 46482759727 on 30 November, failed on the tag format). v1.0.0-rc3 on 46b0757 (2 December 2026): Deploy staging 46973906089 (5 passed in 1.43s), then Deploy production 46978361621 (5 passed in 1.77s), both with migration 0009 -> 0010. v1.0.0 is planned for 3 December; at the time of this record the remote holds only contract-v1, v1.0.0-rc2 and v1.0.0-rc3. SG-7 re-evaluated 3 Dec: 11 pass, 2 fail, 4 not verifiable; SG-8: 5 pass, 3 fail, 4 not verifiable; neither gate is closed. A deploy is not a closed gate."
     },
     {
       "title": "Use case diagram / user story backlog by sprint",
