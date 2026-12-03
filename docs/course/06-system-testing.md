@@ -1,9 +1,45 @@
 # System testing
 
-RUN-099 · IMD-221 · owner: Junaid; final refresh RUN-138 (2 December 2026, `7b3658d`). Cases follow the [traceability matrix](../spec/TRACEABILITY_MATRIX.md),
+RUN-099 · IMD-221 · owner: Junaid; final refresh RUN-138 (2 December 2026, `7b3658d`); latest results 3 December 2026 at `bda83b7` (first section below). Cases follow the [traceability matrix](../spec/TRACEABILITY_MATRIX.md),
 [specification §13](../spec/IMPLEMENTATION_SPEC.md) and [acceptance record](../acceptance/rc1.md).
 The application is exercised through its HTTP and browser interfaces. Inputs are partitioned by
 observable behavior; expected responses do not depend on inspecting an internal implementation.
+
+## Latest results (3 December 2026, `main` at `bda83b7`)
+
+`bda83b7` is the commit deployed to production ([Deploy production 46978361621](https://github.com/het-lathiya/Group12/actions/runs/46978361621), `success`).
+
+### CI and E2E on `bda83b7`
+
+[CI 46970724640](https://github.com/het-lathiya/Group12/actions/runs/46970724640) and [E2E 46970724690](https://github.com/het-lathiya/Group12/actions/runs/46970724690) ran on `bda83b7`. Every job concluded `success`; the staging job was skipped. Result lines read from the job logs:
+
+| Job | Result line |
+| --- | --- |
+| `unit`: `make test-unit` | `2153 passed, 1 warning in 25.83s` |
+| `unit`: `make test-contract` | `126 passed, 2 deselected, 1 warning in 21.00s` |
+| `api`: `make test-api` | `711 passed, 1 warning in 432.59s (0:07:12)` |
+| `api`: `make test-authz` | `91 passed, 14 skipped, 1 warning in 48.82s` |
+| `any-city`: any-city API and unit subsets | `90 passed, 621 deselected, 1 warning in 123.14s (0:02:03)`; `71 passed, 2082 deselected, 1 warning in 4.11s` |
+| CI `demo-web`: unit tests of the final frontend | `Test Files  17 passed (17)`; `Tests  270 passed (270)` |
+| E2E `demo-web`: final frontend smoke and any-city with axe | `9 passed (47.5s)` |
+| E2E `e2e`: reference `apps/web` journeys | journey `4 passed (52.4s)`; map `8 passed (25.2s)`; itinerary-edit `8 passed (1.1m)`; auth to keyboard group `12 passed (33.4s)`, `9 skipped` (cut extensions); floor journey `1 passed (18.4s)`; provider timeout and quota `1 passed (8.2s)` and `1 passed (8.7s)`, `1 skipped` each |
+| E2E `live`: any-city journey with FAKE live data | `4 passed (20.3s)` |
+
+The coverage workflow on the same commit ([Course reports 47054967151](https://github.com/het-lathiya/Group12/actions/runs/47054967151)) ran the API suites again: `711 passed`, `91 passed, 14 skipped`, `2151 passed, 2 deselected`, `126 passed, 2 deselected` ([05-unit-testing.md](05-unit-testing.md)).
+
+### Black-box smoke test on production
+
+`apps/api/tests/smoke` was run against the production API with `--base-url` set to the production API and `--web-origin` set to the production web origin, on 3 December 2026:
+
+```text
+5 passed in 0.79s
+```
+
+It checks, from outside: `GET /health` answers 200 with the provider name; `GET /health/ready` answers when present; a foreign origin gets no CORS allow header (preflight and simple request); the web origin gets its CORS allow header. A protected endpoint without a token (`GET /api/v1/trips`) answered `401` with the error envelope `UNAUTHENTICATED`, "Please sign in again.".
+
+### Acceptance (ACC) at `bda83b7`
+
+No staging acceptance run was recorded after 29 November 2026, so ACC-01 to ACC-23, TC-491 and staging smoke remain **not verified in repo**. Each scenario's latest automated evidence is the E2E table above (MOCK provider and FAKE live data). The production checks above are smoke checks, not the signed-in acceptance scenarios, which need a test account on the deployed site.
 
 ## Final state (RUN-138, 2 December 2026, `main` at `7b3658d`)
 
