@@ -26,6 +26,7 @@ from app.core.flags import is_enabled
 from app.core.health import router as health_router
 from app.core.logging import configure_logging
 from app.core.request_id import REQUEST_ID_HEADER, RequestIdMiddleware
+from app.core.security_headers import SecurityHeadersMiddleware
 from app.generation.jobs import reap_forever
 from app.generation.router import router as generation_router
 from app.itinerary.router import router as itinerary_router
@@ -88,6 +89,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_headers=CORS_HEADERS,
         allow_credentials=False,
     )
+    # Added after CORS, so preflight and error responses also carry the security headers.
+    app.add_middleware(SecurityHeadersMiddleware)
     # Added last, so it is the outermost of these and also tags CORS preflight responses.
     app.add_middleware(RequestIdMiddleware)
 
