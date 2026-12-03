@@ -162,6 +162,7 @@ async def test_costs_work_without_an_itinerary_from_traveller_inputs_only(
         "transport_allowance_per_day": "10.00",
         "stay_budget_per_night": "35.00",
         "contingency_pct": 10,
+        "intercity": None,
     }
 
 

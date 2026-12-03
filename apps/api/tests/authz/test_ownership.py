@@ -41,6 +41,8 @@ from app.ai.providers.mock import MockProvider
 from app.core.errors import EndpointNotImplemented
 from app.db.models import Destination, ItineraryItem, Place
 from app.generation import jobs
+from app.livedata.factory import get_fare_finder
+from app.livedata.providers.base import LiveDataUnavailable
 from app.main import create_app
 from app.places import seed
 
@@ -72,6 +74,13 @@ async def users(db_session: AsyncSession) -> tuple[AuthUser, AuthUser]:
     return await make_user(db_session, "a"), await make_user(db_session, "b")
 
 
+class FaresDown:
+    """Yaanmitra unavailable: no request leaves the process."""
+
+    async def find_place(self, query: str) -> None:
+        raise LiveDataUnavailable("stub")
+
+
 @pytest_asyncio.fixture
 async def client(api_app: FastAPI, db_session: AsyncSession) -> AsyncIterator[httpx.AsyncClient]:
     """The real app with the MOCK provider; API-22's jobs are queued on ``api_app.state``."""
@@ -79,6 +88,7 @@ async def client(api_app: FastAPI, db_session: AsyncSession) -> AsyncIterator[ht
     api_app.state.jobs = queue
     api_app.dependency_overrides[jobs.get_submit] = lambda: lambda g, p: queue.append((g, p))
     api_app.dependency_overrides[get_model_provider] = lambda: MockProvider("ok", app_env="test")
+    api_app.dependency_overrides[get_fare_finder] = lambda: FaresDown()
     async with client_for(api_app) as http:
         yield http
 

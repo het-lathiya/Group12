@@ -426,7 +426,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Compare intercity fares to my trip's destination */
+        /** API-80 Compare intercity fares to my trip's destination */
         get: operations["search_transport_api_v1_trips__trip_id__transport_get"];
         put?: never;
         post?: never;
@@ -444,10 +444,10 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Count one intercity fare in my trip's budget */
+        /** API-81 Count one intercity fare in my trip's budget */
         put: operations["choose_transport_api_v1_trips__trip_id__transport_choice_put"];
         post?: never;
-        /** Stop counting the intercity fare in my trip's budget */
+        /** API-82 Stop counting the intercity fare in my trip's budget */
         delete: operations["clear_transport_api_v1_trips__trip_id__transport_choice_delete"];
         options?: never;
         head?: never;

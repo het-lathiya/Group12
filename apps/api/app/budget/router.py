@@ -45,7 +45,7 @@ async def update_budget_settings(
 @router.get(
     "/transport",
     response_model=TransportSearchOut,
-    summary="Compare intercity fares to my trip's destination",
+    summary="API-80 Compare intercity fares to my trip's destination",
     dependencies=[Depends(expensive_request)],
 )
 async def search_transport(
@@ -66,7 +66,7 @@ async def search_transport(
 @router.put(
     "/transport/choice",
     response_model=CostSummaryOut,
-    summary="Count one intercity fare in my trip's budget",
+    summary="API-81 Count one intercity fare in my trip's budget",
     dependencies=[Depends(expensive_request)],
 )
 async def choose_transport(
@@ -82,7 +82,7 @@ async def choose_transport(
 @router.delete(
     "/transport/choice",
     response_model=CostSummaryOut,
-    summary="Stop counting the intercity fare in my trip's budget",
+    summary="API-82 Stop counting the intercity fare in my trip's budget",
 )
 async def clear_transport(trip_id: UUID, user: CurrentUser, session: DbSession) -> CostSummaryOut:
     return await service.clear_transport(session, user.user_id, trip_id)

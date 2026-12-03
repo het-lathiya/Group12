@@ -58,6 +58,10 @@ MVP_ENDPOINTS: dict[str, tuple[str, str]] = {
     "API-32": ("POST", f"{V1}/trips/{{trip_id}}/itinerary/validate"),
     "API-33": ("GET", f"{V1}/trips/{{trip_id}}/costs"),
     "API-34": ("PATCH", f"{V1}/trips/{{trip_id}}/budget-settings"),
+    # RUN-146: intercity fares on the costs page (Yaanmitra), proposed for the register.
+    "API-80": ("GET", f"{V1}/trips/{{trip_id}}/transport"),
+    "API-81": ("PUT", f"{V1}/trips/{{trip_id}}/transport/choice"),
+    "API-82": ("DELETE", f"{V1}/trips/{{trip_id}}/transport/choice"),
     "API-35": ("GET", f"{V1}/trips/{{trip_id}}/summary"),
     "API-36": ("GET", f"{V1}/trips/{{trip_id}}/versions"),
     "API-37": ("POST", f"{V1}/trips/{{trip_id}}/versions"),
@@ -86,7 +90,7 @@ def test_committed_contract_is_current() -> None:
 
 
 def test_every_mvp_endpoint_maps_to_exactly_one_operation(document: dict[str, Any]) -> None:
-    assert len(MVP_ENDPOINTS) == 36
+    assert len(MVP_ENDPOINTS) == 39  # 36 MVP endpoints and RUN-146's three
     by_id: dict[str, list[tuple[str, str]]] = {}
     for method, path, operation in _operations(document):
         match = re.match(r"API-\d{2}\b", operation.get("summary", ""))
