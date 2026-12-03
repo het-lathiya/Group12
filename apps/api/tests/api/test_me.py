@@ -384,3 +384,75 @@ async def test_the_profile_id_is_the_token_user_and_a_body_user_id_is_rejected(
     assert [d["field"] for d in refused.json()["error"]["details"]] == ["user_id"]
     assert saved.json()["id"] == str(auth_user.user_id)
     assert await profile_rows(db_session, other) == 0
+
+
+# RUN-147: real ISO codes and a display name with letters
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("country", ["ZZ", "XX", "AA"])
+async def test_a_country_code_that_is_not_assigned_is_rejected(
+    api_client: httpx.AsyncClient, auth_user: AuthUser, country: str
+) -> None:
+    response = await api_client.patch(
+        "/api/v1/me", json={"home_country": country}, headers=auth_user.headers
+    )
+
+    assert response.status_code == 422, response.text
+    assert response.json()["error"]["details"] == [
+        {"field": "home_country", "message": "Enter a valid two-letter country code, such as IN."}
+    ]
+    profile = await api_client.get("/api/v1/me", headers=auth_user.headers)
+    assert profile.json()["home_country"] is None
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("currency", ["XXX", "ABC", "HRK"])
+async def test_a_currency_code_that_is_not_active_is_rejected(
+    api_client: httpx.AsyncClient, auth_user: AuthUser, currency: str
+) -> None:
+    response = await api_client.patch(
+        "/api/v1/me", json={"preferred_currency": currency}, headers=auth_user.headers
+    )
+
+    assert response.status_code == 422, response.text
+    assert [d["field"] for d in response.json()["error"]["details"]] == ["preferred_currency"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("name", ["12345", "<b>x</b>", "Asha\u0007"])
+async def test_a_display_name_without_letters_or_with_markup_is_rejected(
+    api_client: httpx.AsyncClient, auth_user: AuthUser, name: str
+) -> None:
+    response = await api_client.patch(
+        "/api/v1/me", json={"display_name": name}, headers=auth_user.headers
+    )
+
+    assert response.status_code == 422, response.text
+    assert response.json()["error"]["details"] == [
+        {
+            "field": "display_name",
+            "message": "Display name must contain letters (1 to 60 characters).",
+        }
+    ]
+    profile = await api_client.get("/api/v1/me", headers=auth_user.headers)
+    assert profile.json()["display_name"] is None
+
+
+@pytest.mark.asyncio
+async def test_real_codes_and_a_display_name_with_letters_are_saved(
+    api_client: httpx.AsyncClient, auth_user: AuthUser
+) -> None:
+    response = await api_client.patch(
+        "/api/v1/me",
+        json={"display_name": "Asha 2", "home_country": "AE", "preferred_currency": "EUR"},
+        headers=auth_user.headers,
+    )
+
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert (body["display_name"], body["home_country"], body["preferred_currency"]) == (
+        "Asha 2",
+        "AE",
+        "EUR",
+    )
