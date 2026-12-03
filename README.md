@@ -1,12 +1,66 @@
-# AI Travel Planner (TripBook)
+# TripBook — AI Travel Planner
 
 IT314 Software Engineering course project, Group 12, Dhirubhai Ambani University, Autumn 2026-27.
 
-TripBook is a web application where a signed-in traveller describes a trip (destination, dates, budget, pace and interests) and receives a day-wise, costed and editable itinerary. The Gemini model proposes the plan from a shortlist of places, and the backend checks every place, recalculates every time, travel gap and price in code, labels each estimate and saves the plan with its warnings. Place facts and destination guides are retrieved with pgvector and shown as sources. When the model fails, a rule-based planner produces a labelled plan. Travellers can reorder, retime, remove, add and lock stops, see a cost breakdown and a map, and plan for any city using OpenStreetMap data.
-
-- **Live application:** <https://gr-7fc38db4bd524b78b0bb8503a8931e01.ecs.ap-south-1.on.aws> (release `v1.0.0-rc3`, AWS ap-south-1)
+- **Live application:** <https://gr-7fc38db4bd524b78b0bb8503a8931e01.ecs.ap-south-1.on.aws> (release `v1.0.1`)
 - **Demo video:** link in the submission form
-- **Course documents:** [docs/course/README.md](docs/course/README.md) is the index of all course documents
+- **Course documents:** [docs/course/README.md](docs/course/README.md)
+
+## About
+
+A signed-in traveller describes a trip: destination, dates, budget, pace and interests. TripBook returns a day-wise, costed itinerary that the traveller can edit. The Gemini model proposes the plan from a shortlist of places. The backend checks every place and recalculates every time, travel gap and price in code. Each estimate is labelled, and the plan is saved with its warnings.
+
+## Features
+
+- Trip wizard for destination, dates, travellers, budget, pace and interests.
+- Day-by-day itinerary drafted by the Gemini model from a shortlist of places and checked by the backend.
+- Times, travel gaps and costs calculated in code, with every estimate labelled.
+- Any-city planning from OpenStreetMap and Wikivoyage data.
+- Guide passages and their sources shown on each stop.
+- Place photos from Wikimedia Commons, each with its credit.
+- Editing: reorder, retime, remove, add, lock and replace stops, with the plan checked after every change.
+- Plan versions, a trip summary and a print view.
+- A labelled rule-based plan when the model is unavailable.
+- Sign-in with a confirmed email address or with Google.
+
+## How it works
+
+```mermaid
+flowchart LR
+    B["Browser (Next.js)"] --> A["API (FastAPI)"]
+    B --> S["Supabase Auth (sign-in)"]
+    A --> S
+    A --> D[("PostgreSQL + pgvector (RDS)")]
+    A --> G["Gemini model"]
+    A --> R["Rule-based planner"]
+    A --> O["OpenStreetMap, Wikivoyage, Wikimedia Commons"]
+    A --> T["OpenRouteService"]
+    subgraph AWS["AWS ECS (ap-south-1)"]
+        A
+    end
+```
+
+The web app and the API run as containers on Amazon ECS. The browser only displays what the API returns; prices, totals, times and travel gaps are always computed by the API.
+
+## Tech stack
+
+| Area | Tools |
+| --- | --- |
+| Web | Next.js App Router, React, TypeScript, Tailwind CSS, shadcn/ui, dnd-kit, TanStack Query, react-hook-form, zod |
+| API | Python 3.12, FastAPI, Pydantic v2, SQLAlchemy 2 (async, psycopg 3), Alembic |
+| Data | PostgreSQL 16 with pgvector (Amazon RDS in staging and production) |
+| Auth | Supabase Auth (sign-in only) |
+| AI | Gemini through `google-genai` for generation and embeddings, behind a provider interface |
+| Maps and routing | MapLibre GL JS, OpenFreeMap, OpenRouteService |
+| Hosting and CI | AWS ap-south-1: Amazon ECS (Fargate), ECR, SSM Parameter Store, CloudWatch; GitHub Actions |
+| Testing | pytest, Vitest, Testing Library, Playwright, axe |
+
+## Quality
+
+- API line coverage: 93.64% (10194/10886 lines), measured at the production commit ([05-unit-testing.md](docs/course/05-unit-testing.md)).
+- Web line coverage: 88.62% for the reference app `apps/web` and 79.62% for the deployed frontend `apps/demo-web` ([05-unit-testing.md](docs/course/05-unit-testing.md)).
+- Mutation scores: 92.22% for the scoped API modules and 93.18% for the scoped web modules ([08-mutation-testing.md](docs/course/08-mutation-testing.md)).
+- CI on every pull request: lint, types, import rules, unit, API, authorization and end-to-end tests, secret scan, dependency audit.
 
 ## Team
 
@@ -49,6 +103,22 @@ data/            Sample fixture destination, curated places and destination guid
 docs/            Specification, course documents, guides, progress and test reports
 eval/            Evaluation datasets, results and reports
 infra/aws/       AWS set-up scripts and ECS service templates
+security-audit/  Security and quality audit reports
 ```
 
-The binding technical details are in [docs/spec/IMPLEMENTATION_SPEC.md](docs/spec/IMPLEMENTATION_SPEC.md).
+## Documentation
+
+- [Course documents index](docs/course/README.md)
+- [Specification](docs/spec/IMPLEMENTATION_SPEC.md)
+- [Project rules](docs/guides/project-rules.md)
+- [Deployment guide](docs/guides/deployment-guide.md)
+- [Security audit](security-audit/EXECUTIVE_SUMMARY.md)
+
+## Credits
+
+- Map and place data © OpenStreetMap contributors (ODbL).
+- Guide text from Wikivoyage and Wikipedia (CC BY-SA).
+- Photos from Wikimedia Commons, credited per photo.
+- Maps by OpenFreeMap.
+- Routing by OpenRouteService.
+- Geocoding by Nominatim and Geoapify.
