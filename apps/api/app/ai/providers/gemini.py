@@ -206,8 +206,22 @@ def thinking_level(model_id: str) -> str:
     return "minimal" if model_id in MINIMAL_THINKING_MODELS else "low"
 
 
+def _key_invalid(body: object) -> bool:
+    """True when the error body's details carry the API_KEY_INVALID reason."""
+    if isinstance(body, list) and body:  # the REST API wraps the error in a list
+        body = body[0]
+    error = body.get("error") if isinstance(body, Mapping) else None
+    details = error.get("details") if isinstance(error, Mapping) else None
+    return any(
+        isinstance(d, Mapping) and d.get("reason") == "API_KEY_INVALID"
+        for d in (details if isinstance(details, list) else [])
+    )
+
+
 def _error_code(body: object) -> str:
     """The snake_case error code of a vendor error body; its message is never read."""
+    if _key_invalid(body):
+        return "api_key_invalid"
     error = body.get("error") if isinstance(body, Mapping) else None
     code = error.get("code") if isinstance(error, Mapping) else None
     return code.lower() if isinstance(code, str) else ""
@@ -238,7 +252,7 @@ def map_status_error(status: int, code: str, headers: httpx.Headers) -> Provider
         )
     if status == 429:
         return ProviderRateLimited("Gemini rate limit", retry_after_s=_retry_after_s(headers))
-    if status in (401, 403):
+    if status in (401, 403) or code == "api_key_invalid":  # a wrong or revoked key is a 400
         return ProviderAuthError("Gemini refused the key")
     if status in (408, 504):
         return ProviderTimeout("Gemini deadline exceeded")
@@ -253,6 +267,8 @@ def _models_api_code(error: genai_errors.APIError) -> str:
     That API answers RESOURCE_EXHAUSTED for both limits; a per-day quota ID marks the daily quota.
     Unverified without a key (PD-IMP-312-2).
     """
+    if _key_invalid(error.details):
+        return "api_key_invalid"
     body = error.details if isinstance(error.details, Mapping) else {}
     details = body.get("error", {}).get("details") if isinstance(body.get("error"), Mapping) else []
     for detail in details if isinstance(details, list) else []:
