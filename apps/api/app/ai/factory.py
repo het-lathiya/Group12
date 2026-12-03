@@ -19,15 +19,18 @@ the same instance, so its health check reports the breaker's state.
 
 Key rotation: GEMINI_API_KEY and GROQ_API_KEY may each hold several comma-separated keys. Every
 key gets its own provider and breaker; ``get_provider`` gives the first key's provider (start-up,
-health, RAG indexing).
+health, RAG indexing), and ``next_provider`` and ``get_groq_provider`` hand each generation the
+next key in turn, skipping keys whose breaker is open (a key out of quota rests 15 min).
 
 ``startup_provider`` is the start-up step of ``app.main``: it checks that PROMPT_TEMPLATE_VERSION
 names an existing ``itinerary_generate`` template, builds the provider, calls ``health_check`` once
 and logs the metadata. ``get_model_provider`` is the FastAPI dependency the generation code uses.
 """
 
+import itertools
 import logging
 import weakref
+from collections import defaultdict
 from functools import cache
 from typing import Annotated, Final, get_args
 
@@ -51,6 +54,7 @@ FINETUNED_NOT_ENABLED: Final = (
 _gemini_providers: dict[tuple[object, ...], ModelProvider] = {}
 _groq_providers: dict[tuple[object, ...], ModelProvider] = {}
 _breakers: "weakref.WeakKeyDictionary[ModelProvider, CircuitBreaker]" = weakref.WeakKeyDictionary()
+_turns: defaultdict[str, "itertools.count[int]"] = defaultdict(itertools.count)
 
 
 def breaker_for(provider: ModelProvider) -> CircuitBreaker:
@@ -102,6 +106,25 @@ def _pool(settings: Settings, name: str) -> list[ModelProvider]:
     return [_groq(s) for s in _per_key(settings, "groq_api_key")]
 
 
+def _pick(pool: list[ModelProvider], name: str) -> ModelProvider:
+    """The next key in turn whose breaker is not open; all open gives the next one anyway."""
+    start = next(_turns[name])
+    order = [(start + i) % len(pool) for i in range(len(pool))]
+    index = next((i for i in order if breaker_for(pool[i]).state != "open"), order[0])
+    if len(pool) > 1:
+        logger.info("%s key %d of %d", name, index + 1, len(pool))  # an index, never the key
+    return pool[index]
+
+
+def next_provider(provider: ModelProvider, settings: Settings | None = None) -> ModelProvider:
+    """The provider for one generation: the next configured key; any other provider as given."""
+    settings = settings or get_settings()
+    name = settings.ai_provider
+    if name not in ("GEMINI", "GROQ") or provider is not get_provider(settings):
+        return provider
+    return _pick(_pool(settings, name), name)
+
+
 def _gemini(settings: Settings) -> ModelProvider:
     # Settings is not hashable, so this cache is keyed by the values the adapter reads.
     key = (
@@ -130,7 +153,7 @@ def get_groq_provider(settings: Settings | None = None) -> ModelProvider | None:
     key, model = settings.groq_api_key.get_secret_value().strip(), settings.groq_model_id.strip()
     if not key or not model or key.startswith("<") or model.startswith("<"):
         return None
-    return _pool(settings, "GROQ")[0]
+    return _pick(_pool(settings, "GROQ"), "GROQ")
 
 
 def _groq(settings: Settings) -> ModelProvider:
@@ -158,6 +181,7 @@ def reset_provider_cache() -> None:
     _gemini_providers.clear()
     _groq_providers.clear()
     _breakers.clear()
+    _turns.clear()
 
 
 async def startup_provider(settings: Settings) -> ModelProvider:
