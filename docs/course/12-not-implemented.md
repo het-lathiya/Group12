@@ -6,7 +6,7 @@
 | Owner | Malhar Mer (RUN-138 final refresh); earlier refresh Nidhi Chauhan (RUN-114B); original document Jeel Fefar |
 | Built from | `docs/spec/IMPLEMENTATION_SPEC.md` §2.5 and §2.6, [Amendment A2 §1.2 and §1.3](../spec/AMENDMENT_A2_ANY_CITY.md), [DECISION_REGISTER](../spec/DECISION_REGISTER.md), [deferred.md](../progress/deferred.md), the card status table in [sprint-7.md](../progress/sprint-7.md), and `main` at `7f43f4c` (29 November 2026) |
 
-**Final refresh (RUN-138, 2 December 2026, `main` at `7b3658d`).** §3 now reflects IMD-226 (Overpass backup endpoint, built), IMD-227 (OpenStreetMap prices, built), IMD-229 and IMD-230. The new §8 lists the known limitations of the final product. §4 to §6 are unchanged because the repository records no new result for them: SG-7 is still pre-close and SG-8 has not run.
+**Final refresh (RUN-138, 2 December 2026, `main` at `7b3658d`).** §3 now reflects IMD-226 (Overpass backup endpoint, built), IMD-227 (OpenStreetMap prices, built), IMD-229 and IMD-230. The new §8 lists the known limitations of the final product. §4 to §6 are unchanged because the repository records no new result for them: SG-7 is still pre-close and SG-8 has not run. **3 December 2026:** the new §9 lists the testing targets not met and the findings on production at `bda83b7`.
 
 As of **29 November 2026**, this document lists cut work, inactive candidates and uncompleted acceptance/HUMAN work. RUN-114B adds **0 points until gate closure**. Unknown outcomes are **pending staging window**; a merged implementation or draft does not close a human or deployed check.
 
@@ -132,7 +132,7 @@ passed, no tag is created, and [RC1](../acceptance/rc1.md) keeps per-scenario st
 | Destination tier badge on trip pages | `components/labels/TierBadge.tsx` | The **Curated / Live data** chip appears only in city search results; live stops carry **OpenStreetMap** badges |
 | "Known costs only: N stops have no price" line | `components/costs/CostBreakdown.tsx` | Each live stop shows **Price unknown**; the cost page has no count of unpriced stops |
 | Generated API types and the stack libraries | openapi-typescript + openapi-fetch, TanStack Query, react-hook-form + zod, shadcn/ui, dnd-kit | `lib/api.ts` types are hand-copied from `contracts/` and can drift; `make openapi-check` does not cover them |
-| Test depth | 14 Playwright spec files (keyboard, ownership, provider failure, map, reopen, edits and more), 51 Vitest files | 6 Playwright tests in 2 spec files and 235 unit and component tests in 14 files (RUN-138 run at `7b3658d`); keyboard, ownership and provider-failure journeys are tested only on `apps/web` |
+| Test depth | 14 Playwright spec files (keyboard, ownership, provider failure, map, reopen, edits and more), 51 Vitest files | 9 Playwright tests in 2 spec files and 270 unit and component tests in 17 files (CI at `bda83b7`); keyboard, ownership and provider-failure journeys are tested only on `apps/web` |
 
 ### 7.1 Groq reliability
 
@@ -154,5 +154,20 @@ These are true of `main` at `7b3658d`. Each row names the record that shows it.
 | Missing-day repair not seen with a real model output | The rule and its tests pass, but no live model returned a plan with a missing day in RUN-132 | RUN-132 D-F1 row |
 | Notability fix not re-checked live | The Udaipur case that led to IMD-229 (no City Palace, Monsoon Palace or lakes) has no recorded live re-run after the fix | IMD-229 |
 | Live prices, booking and payments | Never built: no in-app flight or hotel booking, no payment flow, no live price lookup | IMD-46 |
-| Deployed state | The production URL, the production switch state, production smoke and the release tag are not in the repository | [gates.md](../progress/gates.md) SG-8 "not run" |
+| Deployed state | The production URL and the release tag are not in the repository. Production runs `bda83b7` ([Deploy production 46978361621](https://github.com/het-lathiya/Group12/actions/runs/46978361621)) with `PRODUCTION_FEATURES_DISABLED=!any_city_mode` (any-city ON); the production smoke result is in §9 | [gates.md](../progress/gates.md) SG-8 "not run" |
+
+## 9. Testing targets not met and production findings (3 December 2026, `bda83b7`)
+
+Measured on `main` at `bda83b7`, the commit deployed to production. Evidence is in [05](05-unit-testing.md), [07](07-gui-testing.md), [08](08-mutation-testing.md) and [09](09-non-functional-testing.md).
+
+| Item | Target | What was measured | Status |
+| --- | --- | --- | --- |
+| Code coverage, API | 100% (course guideline) | 93.64% lines, 84.04% branches | **Not met.** Largest gaps: evaluation CLI paths, itinerary edit and version error branches, trip service error branches |
+| Code coverage, reference web `apps/web` | 100% | 88.62% lines, 84.59% branches | **Not met** |
+| Code coverage, final frontend `apps/demo-web` | 100% | 79.62% lines, 73.52% branches | **Not met.** Mostly page code under `app/` |
+| Mutation testing of `apps/demo-web` | A mutation score for the deployed frontend | No mutation set-up; scores exist for `apps/web` (93.18%) and three API modules (92.22%) | **Not done** |
+| Staging acceptance ACC-01 to ACC-23 | Run on staging and recorded | Covered by CI E2E with MOCK and FAKE providers only | **Not verified in repo** |
+| Load, uptime, device and screen-reader tests | NFR targets | Single-client latency samples on production only | **Not done** |
+| Security response headers | None specified (PD-RUN-081-1) | Neither service sends HSTS, CSP, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy` or `Permissions-Policy`; plain `http://` returns 502 instead of redirecting to HTTPS | **Gap** |
+| Landing page content | Shows what a user can pick | The landing hero and prompt chips name Jaipur, Mumbai, Manali, Udaipur and Kochi, which come from the SAMPLE data in `apps/demo-web/lib/data.ts`. The curated destination list holds Ahmedabad only; other cities need the any-city search and a live import | **Gap** |
 
