@@ -82,6 +82,8 @@ class CostInputs:
     transport_per_day: int | None
     stay_per_night: int | None
     contingency_pct: int
+    # The chosen intercity fare for the group, one way, counted on day 1; None when none is chosen.
+    intercity: int | None = None
 
 
 @dataclass(frozen=True)
@@ -209,7 +211,8 @@ def compute_costs(items: Iterable[CostedItem], inputs: CostInputs) -> CostSummar
         None if inputs.transport_per_day is None else inputs.num_days * inputs.transport_per_day
     )
     stay = None if inputs.stay_per_night is None else nights * inputs.stay_per_night
-    lines = (transport or 0) + (stay or 0)
+    intercity = inputs.intercity or 0
+    lines = (transport or 0) + (stay or 0) + intercity
 
     estimate_lo = sum(row.lo or 0 for row in rows) + lines
     estimate_hi = sum(row.hi or 0 for row in rows) + lines
@@ -222,7 +225,7 @@ def compute_costs(items: Iterable[CostedItem], inputs: CostInputs) -> CostSummar
     days = sorted({*range(1, inputs.num_days + 1), *(row.day_number for row in rows)})
     by_day = []
     for day, share in zip(days, split(contingency, len(days)), strict=True):
-        allowance = 0
+        allowance = intercity if day == 1 else 0
         if day <= inputs.num_days:
             allowance += inputs.transport_per_day or 0
         if day <= nights:
@@ -249,8 +252,12 @@ def compute_costs(items: Iterable[CostedItem], inputs: CostInputs) -> CostSummar
                 _items_label([row.label for row in in_category]),
             )
         )
+    transport_line = _input_line("transport", transport)
+    if inputs.intercity is not None:  # a listed or estimated fare is never a confirmed price
+        amount = (transport or 0) + inputs.intercity
+        transport_line = CategoryLine("transport", amount, amount, "estimate")
     by_category += [
-        _input_line("transport", transport),
+        transport_line,
         _input_line("accommodation", stay),
         CategoryLine("contingency", contingency, contingency, "estimate"),
     ]
