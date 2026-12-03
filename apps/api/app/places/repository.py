@@ -515,6 +515,40 @@ def _points(condition: ColumnElement[bool], points: int) -> ColumnElement[int]:
     return case((condition, points), else_=0)
 
 
+async def unlinked_places(
+    session: AsyncSession, destination_id: UUID, *, limit: int
+) -> list[Place]:
+    """Active places of the destination with neither an OSM wikidata nor a wikipedia link and
+    no photo, stays left out (they are never shown with a photo)."""
+    query = (
+        select(Place)
+        .where(
+            Place.destination_id == destination_id,
+            Place.is_active.is_(True),
+            Place.category != "stay",
+            Place.osm_wikidata.is_(None),
+            Place.osm_wikipedia.is_(None),
+            Place.image_url.is_(None),
+        )
+        .order_by(Place.name, Place.id)
+        .limit(limit)
+    )
+    return list((await session.scalars(query)).all())
+
+
+async def set_place_links(
+    session: AsyncSession, links: dict[UUID, tuple[str | None, str | None]]
+) -> int:
+    """Store the (wikipedia, wikidata) links found for places that had none; returns the count."""
+    for place_id, (wikipedia, wikidata) in links.items():
+        await session.execute(
+            update(Place)
+            .where(Place.id == place_id)
+            .values(osm_wikipedia=wikipedia, osm_wikidata=wikidata, updated_at=func.now())
+        )
+    return len(links)
+
+
 async def photo_candidates(
     session: AsyncSession, destination_id: UUID, *, limit: int, missing_only: bool
 ) -> list[Place]:

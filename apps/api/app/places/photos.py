@@ -13,6 +13,10 @@ import. ``--force`` looks up places that already have a photo too. The CLI does 
 links for places imported before migration 0010; a forced live re-import stores them
 (``python -m app.places.live_import --osm-ref ... --force``). Logs carry counts only.
 
+With GEOAPIFY_API_KEY set, the CLI first looks up links for places that have none (curated places
+among them) through ``GeoapifyLinks``: a feature with the same name near the place's coordinates;
+a different name is refused. ``--no-links`` skips that step.
+
 Exit codes: 0 done (even with no photo found); 1 unknown destination or a configuration error;
 2 bad arguments.
 """
@@ -24,7 +28,7 @@ import sys
 from collections.abc import Callable, Sequence
 from contextlib import AbstractAsyncContextManager
 from dataclasses import dataclass
-from typing import Final
+from typing import TYPE_CHECKING, Final
 from uuid import UUID
 
 from sqlalchemy import select
@@ -33,15 +37,19 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import ConfigError, get_settings
 from app.db.models import Destination as DestinationRow
 from app.db.session import get_engine, transaction
-from app.livedata.factory import get_providers
+from app.livedata.factory import get_link_finder, get_providers
 from app.livedata.providers.base import LiveDataError, PhotoProvider
 from app.places import repository
+
+if TYPE_CHECKING:
+    from app.livedata.providers.geoapify import GeoapifyLinks
 
 logger = logging.getLogger(__name__)
 
 Sessions = Callable[[], AbstractAsyncContextManager[AsyncSession]]
 
 PHOTO_LIMIT: Final = 60
+LINK_LIMIT: Final = 300  # places looked up per run: two Geoapify credits each of 3,000 a day
 PHOTO_BUDGET_S: Final = 30.0
 
 
@@ -98,6 +106,24 @@ async def attach_photos(
     return PhotoCounts(len(refs), result.found, len(images), result.dropped)
 
 
+async def link_places(
+    destination_id: UUID, finder: "GeoapifyLinks", *, sessions: Sessions = transaction
+) -> int:
+    """Find and store Wikidata/Wikipedia links for the destination's unlinked places."""
+    async with sessions() as session:
+        places = await repository.unlinked_places(session, destination_id, limit=LINK_LIMIT)
+        refs = [(p.id, p.name, float(p.lat), float(p.lon)) for p in places]
+    if not refs:
+        return 0
+    found = await finder.find([(name, lat, lon) for _, name, lat, lon in refs])
+    async with sessions() as session:
+        stored = await repository.set_place_links(
+            session, {refs[i][0]: link for i, link in found.items()}
+        )
+    logger.info("place links %s looked_up=%d linked=%d", destination_id, len(refs), stored)
+    return stored
+
+
 async def _destination_id(target: str) -> UUID | None:
     try:
         return UUID(target)
@@ -126,10 +152,18 @@ async def _main(args: argparse.Namespace) -> int:
         if provider is None:  # every factory build has one; kept for the type checker
             print("no photo provider configured", file=sys.stderr)
             return 1
+        finder = None if args.no_links else get_link_finder()
+        linked = 0
+        if finder is not None:
+            try:
+                linked = await link_places(destination_id, finder)
+            except LiveDataError as exc:  # the photo step still runs for places with links
+                print(f"warning: place links skipped: {exc}", file=sys.stderr)
         counts = await attach_photos(destination_id, provider, force=args.force)
     finally:
         await get_engine().dispose()
     print(f"destination_id: {destination_id}")
+    print(f"linked: {linked if finder is not None else '- (GEOAPIFY_API_KEY not set)'}")
     for name in ("candidates", "found", "kept", "dropped"):
         print(f"{name}: {getattr(counts, name)}")
     print(f"failed: {counts.failed or '-'}")
@@ -143,6 +177,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     parser.add_argument("--destination", required=True, help="destination slug or id")
     parser.add_argument("--force", action="store_true", help="look up places with a photo too")
+    parser.add_argument(
+        "--no-links", action="store_true", help="skip the Geoapify link lookup for unlinked places"
+    )
     return asyncio.run(_main(parser.parse_args(argv)))
 
 
