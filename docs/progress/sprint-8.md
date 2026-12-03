@@ -52,3 +52,13 @@ Keep production available through evaluation as required by the
 Carried HUMAN/data work stays open: IMP-703/704/707, IMP-611/114, IMP-603/PD-AC-1,
 remaining IMP-113 facts and IMP-706 blueprint confirmation. Owners/results are in the
 [SG-7 open list](gates.md#sg-7-open-items). No tag is created by this documentation run.
+
+## Release state on 3 December 2026 (RUN-140B.1)
+
+Recorded by Junaid. No points are awarded here; the planned allocations above are unchanged.
+
+- Production runs `v1.0.0-rc3` on `46b0757`. Staging deployed the same SHA first ([46973906089](https://github.com/het-lathiya/Group12/actions/runs/46973906089)), then production ([46978361621](https://github.com/het-lathiya/Group12/actions/runs/46978361621)). Both release tasks ran migration `0009 -> 0010` and the smoke step logged `5 passed`. Details: [IMP-801 production record](parts/IMP-801-production.md).
+- [SG-7 re-evaluation](gates.md#sg-7-re-evaluation-of-the-five-not-verifiable-rows-run-140b1-3-december-2026): row 8 now passes; 11 pass, 2 fail, 4 not verifiable. SG-7 is not closed.
+- [SG-8 result](gates.md#sg-8-result-run-140b1-3-december-2026): 5 pass, 3 fail, 4 not verifiable. SG-8 is not closed. The final tag `v1.0.0`, the final checklist, a recorded rehearsal and the backup video are still missing.
+- Offline MOCK evaluation on `bda83b7`: 45/45 usable.
+- Human items with no recorded result (usability sessions, device checks, rehearsals) are listed in [12-not-implemented.md](../course/12-not-implemented.md).

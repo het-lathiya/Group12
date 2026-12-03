@@ -776,6 +776,41 @@ is a plan, not a result; each unrecorded outcome is **pending staging window**.
 
 Confirmed closure by gate owner: **pending staging window**.
 
+### SG-7 re-evaluation of the five "not verifiable" rows (RUN-140B.1, 3 December 2026)
+
+Recorded by Junaid for the gate owner Kirtan. No operator evidence file was supplied (`RC3_EVIDENCE_FILE: none`), so only repository, repository-variable and GitHub Actions evidence is used. The release candidate is now `v1.0.0-rc3` on `46b0757` ([production record](parts/IMP-801-production.md)).
+
+| # | SG-7 criterion | Result | Evidence |
+| --- | --- | --- | --- |
+| 3 | ACC-01 to ACC-18 re-run on staging | not verifiable | rc3 is on staging ([Deploy staging 46973906089](https://github.com/het-lathiya/Group12/actions/runs/46973906089), `5 passed in 1.43s`), but [rc1.md](../acceptance/rc1.md) still holds no per-scenario staging result |
+| 4 | Security pass | not verifiable | "Smoke test and CORS check" succeeds on staging 46973906089 and production [46978361621](https://github.com/het-lathiya/Group12/actions/runs/46978361621) for rc3. TC-352 headers, TC-433, TC-434, TC-436, the ECR scan and the bundle and log secret checks on the deployed release are still not in the repository |
+| 8 | Release configuration for production | pass | `gh variable list`: `PRODUCTION_FEATURES_DISABLED	!any_city_mode` and `PRODUCTION_WEB_APP_DIR	apps/demo-web`; `api.production.json.tmpl`: `AI_PROVIDER` `GEMINI`, `PROMPT_TEMPLATE_VERSION` `v5`; production run 46978361621 passed "Check the release tag" (`TAG: v1.0.0-rc3`) and "Resolve the tagged commit (it must be on main)" |
+| 14 | No open severity 1 or 2 defect in scope | not verifiable | D-01 (staging Gemini `config_error`) is still open in [defects.md](../test-reports/defects.md); no staging or production GEMINI generation is recorded, and the deploy smoke does not generate a plan |
+| 16 | Evidence: acceptance record | not verifiable | [rc1.md](../acceptance/rc1.md) staging rows are still "pending staging window" |
+
+New count: 11 pass (rows 1, 2, 7, 8, 9, 10, 11, 12, 13, 15 and 17), 2 fail (rows 5 and 6) and 4 not verifiable (rows 3, 4, 14 and 16). Row 6 is unchanged: an offline MOCK evaluation ran on `bda83b7` (45/45 usable, [production record](parts/IMP-801-production.md#offline-evaluation-on-this-commit)), but no live evaluation or cost run exists on the tagged commit. SG-7 stays **not closed**. Confirmed closure by gate owner (Kirtan): **pending**.
+
 ## SG-8 week 8: release and demo (IMP-899)
 
-Status: not run
+### SG-8 result (RUN-140B.1, 3 December 2026)
+
+**Recorded by Junaid for the gate owner Kirtan · NOT CLOSED: 5 pass, 3 fail, 4 not verifiable (12 rows).** Criteria: the [execution-guide SG-8 row](../spec/SPRINT_EXECUTION_GUIDE.md#91-sprint-gates), one row per item. Snapshot: `main` at `bda83b7`; production runs `v1.0.0-rc3` on `46b0757`. No operator evidence file was supplied.
+
+| # | SG-8 criterion (execution guide) | Result | Evidence |
+| --- | --- | --- | --- |
+| 1 | Production deployment on AWS with GEMINI (CHK-24) | pass | [Deploy production 46978361621](https://github.com/het-lathiya/Group12/actions/runs/46978361621), all steps success, `deploying 46b07576cea3c84cc4ccbd711a8d073aeb8754a8`; `api.production.json.tmpl` sets `AI_PROVIDER` to `GEMINI`. A live GEMINI generation on production is not recorded |
+| 2 | RAG index built and retrieval report committed (CHK-25) | pass | Production release task: `rag-index: documents=118 chunks=189 embedded=0 inactive=0 warnings=0 errors=0`; retrieval reports in [eval/reports/](../../eval/reports/README.md) (latest `20261129T060021Z-retrieval-mock.md`) |
+| 3 | Deployed smoke tests | pass | Staging 46973906089 `5 passed in 1.43s`, then production 46978361621 `5 passed in 1.77s` |
+| 4 | Demo rehearsed | not verifiable | [rehearsal-log.md](../demo/rehearsal-log.md): "No rehearsal has been recorded" |
+| 5 | Backup video and saved samples | fail | No video link (`YOUTUBE_URL: none`); [backup-video-plan.md](../demo/backup-video-plan.md) is a plan only. Saved sample itineraries exist as data (IMP-402) |
+| 6 | Final checklist CHK-01 to CHK-25 | fail | `docs/acceptance/final-checklist.md` does not exist |
+| 7 | `make check` | pass | [CI 46970724640](https://github.com/het-lathiya/Group12/actions/runs/46970724640) on `bda83b7`: success |
+| 8 | `make e2e` | pass | [E2E 46970724690](https://github.com/het-lathiya/Group12/actions/runs/46970724690) on `bda83b7` and [E2E 46960864061](https://github.com/het-lathiya/Group12/actions/runs/46960864061) on `46b0757`: success |
+| 9 | `make smoke` against production | not verifiable | Covered by row 3 through the deploy workflow; no separate hand run against production is recorded |
+| 10 | Only documented known limitations remain | not verifiable | [12-not-implemented.md](../course/12-not-implemented.md) lists the limitations; D-01 is still open (SG-7 row 14) |
+| 11 | Evidence: tag `v1.0-mvp` (semantic `v1.0.0` under IMD-228) | fail | `git ls-remote --tags origin`: `contract-v1`, `v1.0.0-rc2`, `v1.0.0-rc3` only |
+| 12 | Evidence: smoke output and video file | not verifiable | Smoke output is in the run logs (row 3); no video file or link |
+
+Offline evaluation on this commit: `make eval PROVIDER=MOCK DATASET=trips/v1` equivalent, run `20261203T070407Z-mock`, 45 attempts, 45/45 usable, 0 errors. Live numbers keep their original dates (19 and 20 November; 1 December).
+
+**Decision.** SG-8 is **not closed**. Closure needs the `v1.0.0` tag on a staging-tested commit, the final checklist, a recorded rehearsal and the backup video, plus the SG-7 items above. Confirmed closure by gate owner (Kirtan): **pending**.
