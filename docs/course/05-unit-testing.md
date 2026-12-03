@@ -2,7 +2,49 @@
 
 RUN-099 · IMD-221 · owner: Junaid. Evidence baseline: `77e52ba`; coverage baseline:
 `b3248cf` (the same application source, with the optional coverage workflow).
-**Final refresh: RUN-138, 2 December 2026, re-measured at `7b3658d`** (first section below).
+**Latest: re-measured on 3 December 2026 at `bda83b7`**, the commit deployed to production (first section below). The RUN-138 measurement at `7b3658d` follows it.
+
+## Re-measurement at `bda83b7` (3 December 2026)
+
+The API figures come from the repository's own coverage workflow, dispatched on `main` at `bda83b7`: [Course reports run 47054967151](https://github.com/het-lathiya/Group12/actions/runs/47054967151), conclusion `success`, jobs `course-coverage-api` and `course-coverage-web` (Linux, a `pgvector/pgvector:pg16` service database, migrated up, down and up again). The demo-web figures were measured locally (Windows 11, Node, `npx vitest run --coverage` in `apps/demo-web`, its own `vitest.config.mts`). No threshold, exclusion or test was changed.
+
+```text
+# course-coverage-api (pytest-summary.txt)
+711 passed, 1 warning in 498.80s (0:08:18)
+91 passed, 14 skipped, 1 warning in 66.28s (0:01:06)
+2151 passed, 2 deselected, 1 warning in 54.60s
+126 passed, 2 deselected, 1 warning in 34.71s
+API_TOTAL lines=10194/10886 (93.64%); branches=1874/2230 (84.04%)
+# course-coverage-web (apps/web, vitest-summary.txt and coverage-summary.json)
+ Test Files  51 passed (51)
+lines 88.62%  branches 84.59%  functions 85.02%  statements 88.13%
+# apps/demo-web, local
+Statements   : 76.18% ( 1657/2175 )
+Branches     : 73.52% ( 1586/2157 )
+Functions    : 77.2% ( 542/702 )
+Lines        : 79.62% ( 1286/1615 )
+```
+
+CI at `bda83b7` ([CI 46970724640](https://github.com/het-lathiya/Group12/actions/runs/46970724640)) ran the same suites without coverage: unit `2153 passed, 1 warning in 25.83s`, contract `126 passed, 2 deselected, 1 warning in 21.00s`, api `711 passed, 1 warning in 432.59s (0:07:12)`, authz `91 passed, 14 skipped, 1 warning in 48.82s`, demo-web `Test Files  17 passed (17)` and `Tests  270 passed (270)`.
+
+| Scope | Lines covered/total (%) | Branches covered/total (%) | Change since `7b3658d` |
+| --- | --- | --- | --- |
+| **API total** (`apps/api/app`) | 10194/10886 (93.64%) | 1874/2230 (84.04%) | +5 lines, +1 branch |
+| app/ai | 1140/1163 (98.02%) | 319/336 (94.94%) | none |
+| app/generation | 1325/1379 (96.08%) | 230/278 (82.73%) | none |
+| app/itinerary | 970/1115 (87.00%) | 147/226 (65.04%) | none |
+| app/livedata | 1194/1224 (97.55%) | 300/322 (93.17%) | none |
+| app/places | 1504/1685 (89.26%) | 263/344 (76.45%) | none |
+| app/rag | 806/841 (95.84%) | 185/198 (93.43%) | none |
+| app/routing | 181/181 (100.00%) | 18/18 (100.00%) | none |
+| app/trips | 534/590 (90.51%) | 58/98 (59.18%) | none |
+| app/validation | 419/427 (98.13%) | 117/124 (94.35%) | none |
+| **Reference web total** (`apps/web`) | 88.62% | 84.59% | – |
+| **Final frontend total** (`apps/demo-web`) | 1286/1615 (79.62%) | 1586/2157 (73.52%) | from 75.60% / 70.39% |
+
+**Against the 100% course target: not met.** The API leaves 692 lines and 356 branches unexecuted, with the same largest gaps as in the table under the RUN-138 section (`app/evaluation/run.py` 72 lines, `app/itinerary/edits.py` 67, `app/trips/service.py` 50, `app/places/live_service.py` 44, `app/itinerary/service.py` 40). The final frontend is furthest from the target, mostly in `app/` page code. The gap is recorded in [12-not-implemented.md](12-not-implemented.md).
+
+**Local Windows runs.** The same API unit and contract suites run on a Windows 11 machine give `56 failed, 2095 passed` and `8 failed, 118 passed`; two reference-web tests (`Regeneration.test.tsx`) time out at the 5-second default and pass with `--testTimeout=30000`. These failures are platform-specific (path, hashing and timing). The Linux CI runs above, where every case passes, are the reference.
 
 ## Final measurement (RUN-138, 2 December 2026, `7b3658d`)
 
