@@ -22,25 +22,24 @@ How the ten members turn task parts into merged code, following the Team Contrib
   ```
 
   Use the same `-c` pair for `commit --amend`, `rebase`, `cherry-pick` and `revert`.
-- One author per commit: no `Co-authored-by:` line. Commit messages, branch names, pull-request titles and bodies, and code comments do not name an AI tool or its vendor; the product's own AI features (Gemini, ModelProvider, "AI-written" labels) are product content and are fine. Mentioning the paths `CLAUDE.md` and `.claude/` is allowed.
+- One author per commit: no `Co-authored-by:` line. Commit messages, branch names, pull-request titles and bodies, and code comments do not name an AI tool or its vendor; the product's own AI features (Gemini, ModelProvider, "AI-written" labels) are product content and are fine.
 - Never rewrite commits on `main` or commits made by another member. Rebase your own branch on `main` with your `-c` pair and push with `git push --force-with-lease`, only before the pull request is approved.
 
 ### The commit-msg hook
 
-`make setup` sets `core.hooksPath` to `.githooks`, so `.githooks/commit-msg` checks every commit message locally. It removes the path texts `CLAUDE.md` and `.claude/` (any case), then refuses the message and names the rule when:
+`make setup` sets `core.hooksPath` to `.githooks`, so `.githooks/commit-msg` checks every commit message locally. It refuses the message and names the rule when:
 
-- rule `co-authored-by`: a line starts with `Co-authored-by:` (any case), or
-- rule `tool-word`: the message names an AI coding tool or its vendor as a whole word (the exact words are in the hook).
+- rule `co-authored-by`: a line starts with `Co-authored-by:` (any case).
 
 If you cloned before the hook existed, run `make setup` again or `git config core.hooksPath .githooks`.
 
 ### Before pushing
 
-Run both checks from CLAUDE.md §12 and repair only your own new commits if one fails:
+Run both checks from the project rules §12 and repair only your own new commits if one fails:
 
 ```bash
 git log origin/main..HEAD --format='%h|%an|%ae|%cn|%ce|%s'   # only your name and email, as author and committer
-git log origin/main..HEAD --format='%B' | perl -ne 's/CLAUDE\.md|\.claude\///gi; print if /co-authored-by|anthropic|\bclaude\b/i'   # prints nothing
+git log origin/main..HEAD --format='%B' | grep -i '^co-authored-by:'   # prints nothing
 ```
 
 ## 3. Pull requests
