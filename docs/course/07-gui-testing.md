@@ -3,6 +3,43 @@
 RUN-122B · IMD-225 · owner: Krrish; final refresh RUN-138 (2 December 2026, `7b3658d`). The final frontend is `apps/demo-web`; `apps/web` remains the
 tested reference. Browser results below were retrieved from the cited E2E jobs during this run.
 No local full E2E run or hosted manual session was performed for this evidence update.
+Latest results: 3 December 2026 at `bda83b7` (first section below).
+
+## Latest results (3 December 2026, `bda83b7`)
+
+### Playwright and axe at `bda83b7`
+
+The demo-web job of [E2E 46970724690](https://github.com/het-lathiya/Group12/actions/runs/46970724690) ran on `bda83b7`, the commit deployed to production, and concluded `success` (production build, local auth and database stack, `AI_PROVIDER=MOCK`, `LIVE_DATA_PROVIDER=FAKE`, any-city ON). Three tests were added since `7b3658d`: Google sign-in without a magic link, the public Privacy/Terms/Support pages, and the landing map selecting its stop list.
+
+```text
+✓ e2e/any-city.spec.ts:12:3 › @live any-city mode › search → import → completed → selected, then live labels and attribution on the itinerary (20.0s)
+✓ e2e/any-city.spec.ts:47:3 › @live any-city mode › a city with too few places suggests a nearby city (5.7s)
+✓ e2e/smoke.spec.ts:6:1 › GET /health/ready is proxied to the API and is ready (39ms)
+✓ e2e/smoke.spec.ts:12:1 › landing and sign-up pages have no serious or critical axe violations (11.0s)
+✓ e2e/smoke.spec.ts:21:1 › sign-in and sign-up offer Google and no magic link (IMD-232) (9.9s)
+✓ e2e/smoke.spec.ts:35:1 › Privacy, Terms and Support are public pages linked from the footer and sign-in (7.8s)
+✓ e2e/smoke.spec.ts:51:1 › the landing preview map and its stop list select each other (9.2s)
+✓ e2e/smoke.spec.ts:66:1 › sign in → dashboard → new trip with a curated city → generate → itinerary (18.3s)
+✓ e2e/smoke.spec.ts:142:1 › landing Jaipur card → sign in → new trip searches Jaipur (4.4s)
+9 passed (47.5s)
+```
+
+The reference `apps/web` GUI specs passed in the `e2e` job of the same run: journey `4 passed (52.4s)`, map `8 passed (25.2s)`, itinerary-edit `8 passed (1.1m)`, auth to keyboard group `12 passed (33.4s)` with `9 skipped` (cut extensions). The demo-web unit and component tests passed in CI: `Tests  270 passed (270)`.
+
+### Browser check of the production site (3 December 2026)
+
+The public pages of the deployed demo-web were opened in a browser at desktop size and at 375 × 812 (mobile):
+
+| Check | Page | Result |
+| --- | --- | --- |
+| Page loads, no console errors | `/`, `/sign-in` | Pass: 200, no console error |
+| No horizontal scroll at 375 px | `/` | Pass: `scrollWidth` 375 = viewport 375 |
+| Images have `alt` | `/` | Pass: 0 images without `alt` |
+| Buttons and links have an accessible name | `/` | Pass: 0 without text, `aria-label` or `title` |
+| One `h1`, page language set | `/` | Pass: one `h1`, `lang="en"` |
+| Landing content matches what a user can pick | `/` | **Finding:** the landing hero and prompt chips name Jaipur, Mumbai, Manali, Udaipur and Kochi. The curated destination list holds Ahmedabad only; other cities are reachable only through the any-city search (ON in production: the deploy used `PRODUCTION_FEATURES_DISABLED=!any_city_mode`), which imports them live on first use. Recorded in [12-not-implemented.md](12-not-implemented.md) |
+
+The signed-in pages were not checked by hand on production, because that needs a test account on the deployed site. The E2E journeys above cover them with MOCK and FAKE providers.
 
 ## Final state (RUN-138, 2 December 2026, `7b3658d`)
 
