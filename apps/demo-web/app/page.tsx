@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { AnimatePresence, motion, Reveal, RotatingWord, Tilt, useTypewriter } from "@/components/fx";
+import { DestinationCard } from "@/components/destination-card";
+import { AnimatePresence, motion, Reveal, RotatingWord, useTypewriter } from "@/components/fx";
 import { TripMap } from "@/components/map";
 import { AccountMenu, Footer, Icon, Logo } from "@/components/ui";
 import { placePhoto } from "@/lib/api";
@@ -156,24 +157,7 @@ export default function Home() {
         <div className="mt-8 grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-6">
           {destinations.map((d, i) => (
             <Reveal key={d.name} delay={i * 0.06}>
-              <Tilt className="group relative h-72 cursor-pointer overflow-hidden rounded-2xl shadow-md">
-                <button onClick={() => router.push(planUrl(d.city))} className="absolute inset-0 text-left">
-                  {d.img ? (
-                    // eslint-disable-next-line @next/next/no-img-element -- remote decorative photo, no Next image loader in the static build
-                    <img src={d.img} alt={d.alt} className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-110" />
-                  ) : (
-                    <span aria-hidden className="absolute inset-0 grid place-items-center bg-gradient-to-br from-coral-wash via-sky to-mint/30 pb-16">
-                      <Icon name={d.icon} className="!text-[56px] text-coral-deep/70" />
-                    </span>
-                  )}
-                  <div className="absolute inset-0 bg-gradient-to-t from-slate/85 via-slate/10 to-transparent" />
-                  <div className="absolute bottom-0 p-4 text-white">
-                    <p className="text-lg font-bold">{d.name}</p>
-                    <p className="text-xs opacity-80">{d.via ?? d.country}</p>
-                    <span className="mt-2 inline-flex translate-y-3 items-center gap-1 rounded-full bg-coral px-3 py-1 text-xs font-bold opacity-0 transition group-hover:translate-y-0 group-hover:opacity-100">Plan this <Icon name="arrow_forward" className="!text-[14px]" /></span>
-                  </div>
-                </button>
-              </Tilt>
+              <DestinationCard d={d} onPlan={() => router.push(planUrl(d.city))} />
             </Reveal>
           ))}
         </div>

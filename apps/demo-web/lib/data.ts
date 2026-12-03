@@ -81,14 +81,27 @@ export const trips = [
 ];
 
 // Landing inspiration cards. `city` is what the planner selects or searches; a state card names its city.
-// Only photos checked to show the place itself; Udaipur and Varanasi use a neutral visual (img null).
-export const destinations: { name: string; country: string; city: string; via?: string; img: string | null; alt: string; icon: string }[] = [
+// Only photos checked to show the place itself; without one (img null) the card shows its icon.
+// A Wikimedia Commons photo carries `credit` (author, licence short name, Commons file page), shown on the card.
+export type PhotoCreditInfo = { author: string; licence: string; page: string };
+export type LandingDestination = { name: string; country: string; city: string; via?: string; img: string | null; alt: string; icon: string; credit?: PhotoCreditInfo };
+export const destinations: LandingDestination[] = [
   { name: "Jaipur", country: "Rajasthan", city: "Jaipur", img: u("photo-1477587458883-47145ed94245"), alt: "Hawa Mahal in Jaipur", icon: "fort" },
   { name: "Goa", country: "Goa", city: "Panaji, Goa", via: "Goa → Panaji", img: u("photo-1512343879784-a960bf40e7f2"), alt: "Palm-lined beach in Goa", icon: "beach_access" },
-  { name: "Udaipur", country: "Rajasthan", city: "Udaipur", img: null, alt: "", icon: "sailing" },
+  {
+    name: "Udaipur", country: "Rajasthan", city: "Udaipur", icon: "sailing",
+    img: "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b2/20191207_City_Palace%2C_Udaipur%2C_1422_7187.jpg/960px-20191207_City_Palace%2C_Udaipur%2C_1422_7187.jpg",
+    alt: "The City Palace over Lake Pichola in Udaipur",
+    credit: { author: "Jakub Hałun", licence: "CC BY-SA 4.0", page: "https://commons.wikimedia.org/wiki/File:20191207_City_Palace,_Udaipur,_1422_7187.jpg" },
+  },
   { name: "Kerala", country: "Kerala", city: "Kochi, Kerala", via: "Kerala → Kochi", img: u("photo-1602216056096-3b40cc0c9944"), alt: "Houseboat on the Kerala backwaters", icon: "kayaking" },
   { name: "Manali", country: "Himachal", city: "Manali", img: u("photo-1626621341517-bbf3d9990a23"), alt: "Snowy mountain trail in the Himalayas", icon: "landscape" },
-  { name: "Varanasi", country: "Uttar Pradesh", city: "Varanasi", img: null, alt: "", icon: "temple_hindu" },
+  {
+    name: "Varanasi", country: "Uttar Pradesh", city: "Varanasi", icon: "temple_hindu",
+    img: "https://upload.wikimedia.org/wikipedia/commons/thumb/3/35/Dashashwamedh_Ghat%2C_Ganga%2C_Varanasi.jpg/960px-Dashashwamedh_Ghat%2C_Ganga%2C_Varanasi.jpg",
+    alt: "Dashashwamedh Ghat on the Ganges in Varanasi at dusk, with rowing boats in front",
+    credit: { author: "Ravi Raj Gupta", licence: "CC BY-SA 4.0", page: "https://commons.wikimedia.org/wiki/File:Dashashwamedh_Ghat,_Ganga,_Varanasi.jpg" },
+  },
 ];
 
 export const costs = {
