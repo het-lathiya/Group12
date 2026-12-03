@@ -85,3 +85,28 @@ def test_groq_keys_rotate_and_embed_with_the_first_gemini_key() -> None:
     ]
     embeddings = getattr(picked[0], "_embeddings")  # noqa: B009  # the delegated provider
     assert api_key(embeddings) == "rot-key-a-not-real"
+
+
+def test_other_keys_follow_the_failed_one_and_skip_open_breakers() -> None:
+    s = settings()
+    primary = factory.get_provider(s)
+    a, b, c = (factory.next_provider(primary, s) for _ in range(3))
+    assert factory.other_keys(b, s) == [c, a]
+    factory.breaker_for(c).record_failure(ProviderQuotaExhausted())
+    assert factory.other_keys(b, s) == [a]
+    assert factory.other_keys(MockProvider("ok", app_env="test"), s) == []
+    assert factory.other_keys(a, settings(gemini_api_key="rot-single-key-not-real")) == []
+
+
+def test_a_wrong_or_revoked_gemini_key_is_an_auth_error() -> None:
+    """Gemini answers a bad key with HTTP 400 and reason API_KEY_INVALID (seen live)."""
+    from httpx import Headers
+
+    from app.ai.errors import ProviderAuthError, ProviderBadRequest
+    from app.ai.providers import gemini
+
+    body = [{"error": {"code": 400, "details": [{"reason": "API_KEY_INVALID"}]}}]
+    error = gemini.map_status_error(400, gemini._error_code(body), Headers())
+    assert isinstance(error, ProviderAuthError)
+    other = gemini.map_status_error(400, gemini._error_code({"error": {"code": 400}}), Headers())
+    assert isinstance(other, ProviderBadRequest)
