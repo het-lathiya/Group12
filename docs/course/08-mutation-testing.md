@@ -5,6 +5,34 @@ RUN-099 · IMD-221 · owner: Manya; final re-run RUN-138 (2 December 2026, `7b36
 raw evidence. The application source is unchanged from `77e52ba`; the final results include the
 unit-test additions in this part. [The coverage run](https://github.com/het-lathiya/Group12/actions/runs/46124142747)
 is a separate pre-mutation baseline and does not execute mutation testing.
+Latest: both targets re-measured on 3 December 2026 at `bda83b7` (first section below).
+
+## Re-run at `bda83b7` (3 December 2026)
+
+Both targets ran on `main` at `bda83b7`, the commit deployed to production, with the repository's own commands and no change to configuration, thresholds or tests.
+
+| Target | Where and how | Result |
+| --- | --- | --- |
+| `make mutation-web` (`npm run mutation` in `apps/web`, Stryker with the Vitest runner) | Windows 11, local; Stryker reported "Done in 2 minutes and 48 seconds", inside the 15-minute limit; exit 0 | 41 killed, 0 timeout, 1 survived, 2 no coverage, 0 errors; score **93.18%** (covered 97.62%) |
+| `make mutation-api` (`scripts/run_course_mutation.sh`, mutmut with `--max-children 4`) | WSL Ubuntu on the same machine, a fresh clone checked out at `bda83b7`; API environment built with `uv sync --locked --extra dev` (Python 3.12); exit 0 | 617 mutants: 569 killed, 28 survived, 20 no tests, 0 timeout; score **92.22%** |
+
+Exact result lines:
+
+```text
+# Stryker (apps/web)
+All files     |  93.18 |   97.62 |       41 |         0 |          1 |        2 |        0 |
+Final mutation score of 93.18 is greater than or equal to break threshold 0
+Done in 2 minutes and 48 seconds.
+# mutmut (apps/api); the last progress line, then `mutmut results --all true` grouped by status
+617/617  🎉 569 🫥 20  ⏰ 0  🤔 0  🙁 28  🔇 0  🧙 0
+    569 killed
+     20 no tests
+     28 survived
+```
+
+The API score is now **re-measured**, not carried over: 569 / 617 = 92.22%, the same figure RUN-099 recorded on the source of `77e52ba`. This matches `git diff --stat 77e52ba bda83b7` on the three scoped modules (`trips/domain.py`, `budget/engine.py`, `routing/estimate.py`), which prints nothing. The surviving and no-coverage mutants are the ones analysed under "Surviving mutants inspected and regression tests" below.
+
+The scope note below still applies: `apps/demo-web`, the deployed frontend, has no mutation set-up.
 
 ## Final re-run (RUN-138, 2 December 2026, `7b3658d`)
 
