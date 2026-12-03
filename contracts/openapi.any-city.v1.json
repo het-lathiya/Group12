@@ -176,6 +176,17 @@
             "title": "Contingency Pct",
             "type": "integer"
           },
+          "intercity": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IntercityChoiceOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The intercity fare counted on day 1 (RUN-146), if one was chosen"
+          },
           "stay_budget_per_night": {
             "anyOf": [
               {
@@ -1552,6 +1563,89 @@
           "expires_at"
         ],
         "title": "ImportState",
+        "type": "object"
+      },
+      "IntercityChoiceIn": {
+        "additionalProperties": false,
+        "properties": {
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "option_id": {
+            "pattern": "^[a-z]{2,12}:[0-9]{1,3}$",
+            "title": "Option Id",
+            "type": "string"
+          },
+          "origin": {
+            "maxLength": 60,
+            "minLength": 2,
+            "title": "Origin",
+            "type": "string"
+          }
+        },
+        "required": [
+          "origin",
+          "date",
+          "option_id"
+        ],
+        "title": "IntercityChoiceIn",
+        "type": "object"
+      },
+      "IntercityChoiceOut": {
+        "description": "The fare counted in the budget: INR for the whole group, one way, on day 1.",
+        "properties": {
+          "amount": {
+            "title": "Amount",
+            "type": "string"
+          },
+          "currency": {
+            "const": "INR",
+            "default": "INR",
+            "title": "Currency",
+            "type": "string"
+          },
+          "fare": {
+            "description": "listed: as the site lists it for that date; estimated",
+            "enum": [
+              "listed",
+              "estimated"
+            ],
+            "title": "Fare",
+            "type": "string"
+          },
+          "origin": {
+            "description": "Yaanmitra place id of the starting city",
+            "title": "Origin",
+            "type": "string"
+          },
+          "read_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When Yaanmitra read the fare from its source",
+            "title": "Read At"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          }
+        },
+        "required": [
+          "origin",
+          "amount",
+          "fare",
+          "summary",
+          "read_at"
+        ],
+        "title": "IntercityChoiceOut",
         "type": "object"
       },
       "Item": {
@@ -3502,6 +3596,226 @@
         "title": "Totals",
         "type": "object"
       },
+      "TransportMode": {
+        "properties": {
+          "count": {
+            "description": "How many the source listed; options holds the shown ones",
+            "title": "Count",
+            "type": "integer"
+          },
+          "mode": {
+            "title": "Mode",
+            "type": "string"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/TransportOption"
+            },
+            "title": "Options",
+            "type": "array"
+          }
+        },
+        "required": [
+          "mode",
+          "count",
+          "options"
+        ],
+        "title": "TransportMode",
+        "type": "object"
+      },
+      "TransportOption": {
+        "properties": {
+          "arrive": {
+            "description": "Local India time, YYYY-MM-DDTHH:MM",
+            "title": "Arrive",
+            "type": "string"
+          },
+          "booking_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The operator's or site's page; never a booking",
+            "title": "Booking Url"
+          },
+          "depart": {
+            "description": "Local India time, YYYY-MM-DDTHH:MM",
+            "title": "Depart",
+            "type": "string"
+          },
+          "duration_min": {
+            "title": "Duration Min",
+            "type": "integer"
+          },
+          "fare": {
+            "enum": [
+              "listed",
+              "estimated"
+            ],
+            "title": "Fare",
+            "type": "string"
+          },
+          "mode": {
+            "title": "Mode",
+            "type": "string"
+          },
+          "operator": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Operator"
+          },
+          "option_id": {
+            "description": "Choose it with API PUT /transport/choice",
+            "title": "Option Id",
+            "type": "string"
+          },
+          "price": {
+            "description": "INR, all travellers (per-person modes) or one vehicle",
+            "title": "Price",
+            "type": "string"
+          },
+          "price_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Note"
+          },
+          "price_per": {
+            "enum": [
+              "person",
+              "vehicle"
+            ],
+            "title": "Price Per",
+            "type": "string"
+          },
+          "read_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Read At"
+          },
+          "source_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Name"
+          },
+          "source_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Url"
+          },
+          "stops": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stops"
+          },
+          "subtitle": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subtitle"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "option_id",
+          "mode",
+          "title",
+          "operator",
+          "subtitle",
+          "depart",
+          "arrive",
+          "duration_min",
+          "stops",
+          "price",
+          "price_per",
+          "fare",
+          "price_note",
+          "source_name",
+          "source_url",
+          "read_at",
+          "booking_url"
+        ],
+        "title": "TransportOption",
+        "type": "object"
+      },
+      "TransportPlace": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "state": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "state"
+        ],
+        "title": "TransportPlace",
+        "type": "object"
+      },
       "TransportPref": {
         "enum": [
           "walking",
@@ -3510,6 +3824,102 @@
         ],
         "title": "TransportPref",
         "type": "string"
+      },
+      "TransportSearchOut": {
+        "properties": {
+          "attribution": {
+            "title": "Attribution",
+            "type": "string"
+          },
+          "chosen": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IntercityChoiceOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "currency": {
+            "const": "INR",
+            "default": "INR",
+            "title": "Currency",
+            "type": "string"
+          },
+          "data": {
+            "description": "snapshot: stored by Yaanmitra (at most 48 h old); live: searched now; none: no route between the two places",
+            "enum": [
+              "snapshot",
+              "live",
+              "none"
+            ],
+            "title": "Data",
+            "type": "string"
+          },
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "destination": {
+            "$ref": "#/components/schemas/TransportPlace"
+          },
+          "modes": {
+            "items": {
+              "$ref": "#/components/schemas/TransportMode"
+            },
+            "title": "Modes",
+            "type": "array"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "origin": {
+            "$ref": "#/components/schemas/TransportPlace"
+          },
+          "passengers": {
+            "title": "Passengers",
+            "type": "integer"
+          },
+          "read_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Read At"
+          },
+          "retrieved_at": {
+            "description": "When this server received the answer",
+            "format": "date-time",
+            "title": "Retrieved At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "origin",
+          "destination",
+          "date",
+          "passengers",
+          "data",
+          "read_at",
+          "retrieved_at",
+          "modes",
+          "notes",
+          "attribution",
+          "chosen"
+        ],
+        "title": "TransportSearchOut",
+        "type": "object"
       },
       "TravelLeg": {
         "properties": {
@@ -6133,6 +6543,190 @@
         "summary": "API-35 Read my trip's printable summary",
         "tags": [
           "itinerary"
+        ]
+      }
+    },
+    "/api/v1/trips/{trip_id}/transport": {
+      "get": {
+        "operationId": "search_transport_api_v1_trips__trip_id__transport_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "trip_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Trip Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Starting city",
+            "in": "query",
+            "name": "origin",
+            "required": true,
+            "schema": {
+              "description": "Starting city",
+              "maxLength": 60,
+              "minLength": 2,
+              "title": "Origin",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Default: the trip's first day",
+            "in": "query",
+            "name": "date",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Default: the trip's first day",
+              "title": "Date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransportSearchOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope (§6.3)"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Compare intercity fares to my trip's destination",
+        "tags": [
+          "costs"
+        ]
+      }
+    },
+    "/api/v1/trips/{trip_id}/transport/choice": {
+      "delete": {
+        "operationId": "clear_transport_api_v1_trips__trip_id__transport_choice_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "trip_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Trip Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostSummaryOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope (§6.3)"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Stop counting the intercity fare in my trip's budget",
+        "tags": [
+          "costs"
+        ]
+      },
+      "put": {
+        "operationId": "choose_transport_api_v1_trips__trip_id__transport_choice_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "trip_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Trip Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IntercityChoiceIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostSummaryOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "Error envelope (§6.3)"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Count one intercity fare in my trip's budget",
+        "tags": [
+          "costs"
         ]
       }
     },

@@ -419,6 +419,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/trips/{trip_id}/transport": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Compare intercity fares to my trip's destination */
+        get: operations["search_transport_api_v1_trips__trip_id__transport_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trips/{trip_id}/transport/choice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Count one intercity fare in my trip's budget */
+        put: operations["choose_transport_api_v1_trips__trip_id__transport_choice_put"];
+        post?: never;
+        /** Stop counting the intercity fare in my trip's budget */
+        delete: operations["clear_transport_api_v1_trips__trip_id__transport_choice_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/trips/{trip_id}/versions": {
         parameters: {
             query?: never;
@@ -548,6 +583,8 @@ export interface components {
         BudgetSettingsOut: {
             /** Contingency Pct */
             contingency_pct: number;
+            /** @description The intercity fare counted on day 1 (RUN-146), if one was chosen */
+            intercity?: components["schemas"]["IntercityChoiceOut"] | null;
             /** Stay Budget Per Night */
             stay_budget_per_night: string | null;
             /** Transport Allowance Per Day */
@@ -905,6 +942,50 @@ export interface components {
             status: "ok";
             /** Version */
             version: string;
+        };
+        /** IntercityChoiceIn */
+        IntercityChoiceIn: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Option Id */
+            option_id: string;
+            /** Origin */
+            origin: string;
+        };
+        /**
+         * IntercityChoiceOut
+         * @description The fare counted in the budget: INR for the whole group, one way, on day 1.
+         */
+        IntercityChoiceOut: {
+            /** Amount */
+            amount: string;
+            /**
+             * Currency
+             * @default INR
+             * @constant
+             */
+            currency: "INR";
+            /**
+             * Fare
+             * @description listed: as the site lists it for that date; estimated
+             * @enum {string}
+             */
+            fare: "listed" | "estimated";
+            /**
+             * Origin
+             * @description Yaanmitra place id of the starting city
+             */
+            origin: string;
+            /**
+             * Read At
+             * @description When Yaanmitra read the fare from its source
+             */
+            read_at: string | null;
+            /** Summary */
+            summary: string;
         };
         /** Item */
         Item: {
@@ -1596,11 +1677,129 @@ export interface components {
             /** Planning Total */
             planning_total: string;
         };
+        /** TransportMode */
+        TransportMode: {
+            /**
+             * Count
+             * @description How many the source listed; options holds the shown ones
+             */
+            count: number;
+            /** Mode */
+            mode: string;
+            /** Options */
+            options: components["schemas"]["TransportOption"][];
+        };
+        /** TransportOption */
+        TransportOption: {
+            /**
+             * Arrive
+             * @description Local India time, YYYY-MM-DDTHH:MM
+             */
+            arrive: string;
+            /**
+             * Booking Url
+             * @description The operator's or site's page; never a booking
+             */
+            booking_url: string | null;
+            /**
+             * Depart
+             * @description Local India time, YYYY-MM-DDTHH:MM
+             */
+            depart: string;
+            /** Duration Min */
+            duration_min: number;
+            /**
+             * Fare
+             * @enum {string}
+             */
+            fare: "listed" | "estimated";
+            /** Mode */
+            mode: string;
+            /** Operator */
+            operator: string | null;
+            /**
+             * Option Id
+             * @description Choose it with API PUT /transport/choice
+             */
+            option_id: string;
+            /**
+             * Price
+             * @description INR, all travellers (per-person modes) or one vehicle
+             */
+            price: string;
+            /** Price Note */
+            price_note: string | null;
+            /**
+             * Price Per
+             * @enum {string}
+             */
+            price_per: "person" | "vehicle";
+            /** Read At */
+            read_at: string | null;
+            /** Source Name */
+            source_name: string | null;
+            /** Source Url */
+            source_url: string | null;
+            /** Stops */
+            stops: number | null;
+            /** Subtitle */
+            subtitle: string | null;
+            /** Title */
+            title: string;
+        };
+        /** TransportPlace */
+        TransportPlace: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** State */
+            state: string | null;
+        };
         /**
          * TransportPref
          * @enum {string}
          */
         TransportPref: "walking" | "local_transport" | "car";
+        /** TransportSearchOut */
+        TransportSearchOut: {
+            /** Attribution */
+            attribution: string;
+            chosen: components["schemas"]["IntercityChoiceOut"] | null;
+            /**
+             * Currency
+             * @default INR
+             * @constant
+             */
+            currency: "INR";
+            /**
+             * Data
+             * @description snapshot: stored by Yaanmitra (at most 48 h old); live: searched now; none: no route between the two places
+             * @enum {string}
+             */
+            data: "snapshot" | "live" | "none";
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            destination: components["schemas"]["TransportPlace"];
+            /** Modes */
+            modes: components["schemas"]["TransportMode"][];
+            /** Notes */
+            notes: string[];
+            origin: components["schemas"]["TransportPlace"];
+            /** Passengers */
+            passengers: number;
+            /** Read At */
+            read_at: string | null;
+            /**
+             * Retrieved At
+             * Format: date-time
+             * @description When this server received the answer
+             */
+            retrieved_at: string;
+        };
         /** TravelLeg */
         TravelLeg: {
             /** Distance M */
@@ -2883,6 +3082,108 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TripSummaryOut"];
+                };
+            };
+            /** @description Error envelope (§6.3) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    search_transport_api_v1_trips__trip_id__transport_get: {
+        parameters: {
+            query: {
+                /** @description Starting city */
+                origin: string;
+                /** @description Default: the trip's first day */
+                date?: string | null;
+            };
+            header?: never;
+            path: {
+                trip_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransportSearchOut"];
+                };
+            };
+            /** @description Error envelope (§6.3) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    choose_transport_api_v1_trips__trip_id__transport_choice_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IntercityChoiceIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CostSummaryOut"];
+                };
+            };
+            /** @description Error envelope (§6.3) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    clear_transport_api_v1_trips__trip_id__transport_choice_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CostSummaryOut"];
                 };
             };
             /** @description Error envelope (§6.3) */
