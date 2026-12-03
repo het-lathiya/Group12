@@ -20,7 +20,7 @@ export const test = base.extend<{ user: TestUser }>({
   user: async ({}, provide) => {
     const client = admin();
     const email = `e2e-demo-${randomUUID()}@example.test`;
-    const password = `pw-${randomUUID()}`;
+    const password = `Pw-${randomUUID()}`; // upper, lower, digit (UUID version "4") and symbol
     const { data, error } = await client.auth.admin.createUser({ email, password, email_confirm: true });
     if (error || !data.user) throw new Error(`Could not create the test user: ${error?.message}`);
     await provide({ id: data.user.id, email, password });

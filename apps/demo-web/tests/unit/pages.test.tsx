@@ -246,6 +246,12 @@ describe("costs", () => {
     expect(screen.getByText("₹450")).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: /Day 2/ })); expect(screen.getAllByText(/Contingency share/).length).toBeGreaterThan(0);
   });
+  it("rejects a transport allowance above 1,000,000 before saving (RUN-147)", async () => {
+    renderTrip(<Costs />, "costs"); await screen.findByText("Planning total");
+    const transport = screen.getByLabelText("Transport allowance per day (INR)");
+    fireEvent.change(transport, { target: { value: "1000000.01" } }); fireEvent.submit(transport.closest("form")!);
+    expect(await screen.findByText("Transport allowance per day can be at most 1,000,000.")).toBeVisible(); expect(apiMock.updateBudget).not.toHaveBeenCalled();
+  });
   it("rejects a negative stay amount and surfaces server failures", async () => {
     apiMock.updateBudget.mockRejectedValue(new Error("Save unavailable"));
     renderTrip(<Costs />, "costs"); await screen.findByText("Planning total");

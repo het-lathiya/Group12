@@ -38,7 +38,7 @@ describe("sign-in and registration", () => {
   });
   it("validates email/password and exposes a password visibility control", async () => {
     render(<AuthPage mode="in" />); fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
-    expect(await screen.findByText("Enter a valid email.")).toBeVisible();
+    expect(await screen.findByText("Enter a valid email address.")).toBeVisible();
     fireEvent.change(screen.getByPlaceholderText("you@example.com"), { target: { value: "t@example.test" } });
     fireEvent.click(screen.getByRole("button", { name: "Sign in" })); expect(await screen.findByText("Password must be at least 8 characters.")).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Show password" })); expect(screen.getByPlaceholderText("At least 8 characters")).toHaveAttribute("type", "text");

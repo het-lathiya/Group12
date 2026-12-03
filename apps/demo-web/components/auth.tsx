@@ -8,6 +8,10 @@ import { ConfigErrorScreen } from "@/components/states";
 import { Icon, Logo } from "@/components/ui";
 import { destinations } from "@/lib/data";
 import { supabase, supabaseConfigError } from "@/lib/api";
+import {
+  CHECK_EMAIL, CONFIRM_FIRST, EMAIL_MESSAGE, PASSWORD_CHECK_LABELS, SEND_FAILED,
+  authErrorKind, checkEmail, passwordChecks, validatePassword,
+} from "@/lib/validation";
 
 function nextPath() {
   const n = new URLSearchParams(window.location.search).get("next");
@@ -24,13 +28,22 @@ const slides = [
 
 const item = { hidden: { opacity: 0, y: 14 }, show: { opacity: 1, y: 0 } };
 
-function strength(p: string) {
-  let s = 0;
-  if (p.length >= 8) s++;
-  if (/[A-Z]/.test(p) && /[a-z]/.test(p)) s++;
-  if (/\d/.test(p)) s++;
-  if (/[^A-Za-z0-9]/.test(p)) s++;
-  return s;
+/** Seconds a "Resend confirmation email" button waits after each send (RUN-147). */
+export const RESEND_COOLDOWN_S = 60;
+
+/** The live checklist under a new-password field; each requirement turns green when met. */
+export function PasswordChecklist({ password, id }: { password: string; id?: string }) {
+  const checks = passwordChecks(password);
+  return (
+    <ul id={id} aria-label="Password requirements" className="mt-2 space-y-1 text-[12px]">
+      {PASSWORD_CHECK_LABELS.map(([key, label]) => (
+        <li key={key} data-met={checks[key]} className={`flex items-center gap-1.5 font-semibold ${checks[key] ? "text-mint" : "text-muted"}`}>
+          <Icon name={checks[key] ? "check_circle" : "radio_button_unchecked"} className="!text-[14px]" fill={checks[key]} />
+          {label}<span className="sr-only">{checks[key] ? " (met)" : " (not met yet)"}</span>
+        </li>
+      ))}
+    </ul>
+  );
 }
 /** Supabase answers a disabled or unknown provider with "Unsupported provider: provider is not enabled". */
 export const GOOGLE_UNAVAILABLE = "Google sign-in is not available right now. Use email and password.";
@@ -61,9 +74,6 @@ function GoogleG() {
     </svg>
   );
 }
-
-const sLabel = ["Too short", "Weak", "Okay", "Good", "Strong"];
-const sColor = ["#e2e8f0", "#ff5a36", "#f59e0b", "#22c55e", "#059669"];
 
 /** Input wrapper with a consistent, vertically centered leading icon slot matching `pl-11`. */
 function AuthInputField({ icon, right, children }: { icon: string; right?: React.ReactNode; children: React.ReactNode }) {
@@ -99,15 +109,25 @@ function AuthForm({ mode }: { mode: "in" | "up" }) {
   const [err, setErr] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [name, setName] = useState("");
+  // The address waiting for confirmation, which the resend button sends to (RUN-147).
+  const [pendingEmail, setPendingEmail] = useState<string | null>(null);
+  const [cooldown, setCooldown] = useState(0);
+  const [resendBusy, setResendBusy] = useState(false);
   const navTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const s = strength(pw);
-  const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+  const emailCheck = checkEmail(email);
+  const emailOk = emailCheck.ok;
+  const emailProblem = emailCheck.suggestion ? `Did you mean ${emailCheck.suggestion}?` : EMAIL_MESSAGE;
 
   const triggerShake = () => setShaking(true);
 
   useEffect(() => { const t = setInterval(() => setSlide((x) => (x + 1) % slides.length), 4500); return () => clearInterval(t); }, []);
   useEffect(() => () => { if (navTimer.current) clearTimeout(navTimer.current); }, []);
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const t = setTimeout(() => setCooldown((x) => x - 1), 1000);
+    return () => clearTimeout(t);
+  }, [cooldown]);
 
   useEffect(() => {
     let on = true;
@@ -115,34 +135,68 @@ function AuthForm({ mode }: { mode: "in" | "up" }) {
     return () => { on = false; };
   }, [router]);
 
+  /** Sign-up without a session, or an address that may already have an account: the same answer. */
+  const awaitConfirmation = (address: string, sent: boolean) => {
+    setInfo(CHECK_EMAIL);
+    setPendingEmail(address);
+    if (sent) setCooldown(RESEND_COOLDOWN_S);
+  };
+
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setErr(null); setInfo(null);
-    const trimmedEmail = email.trim();
-    if (!emailOk || pw.length < 8) {
+    setErr(null); setInfo(null); setPendingEmail(null);
+    const address = emailCheck.email;
+    const problem = !emailOk ? emailProblem : up ? validatePassword(pw, address) : pw.length < 8 ? "Password must be at least 8 characters." : null;
+    if (problem) {
       triggerShake();
-      setErr(!emailOk ? "Enter a valid email." : "Password must be at least 8 characters.");
+      setErr(problem);
       return;
     }
     setLoading(true);
     try {
       if (up) {
         const { data, error } = await supabase().auth.signUp({
-          email: trimmedEmail,
+          email: address,
           password: pw,
           options: { data: { display_name: name.trim() || undefined }, emailRedirectTo: `${window.location.origin}/dashboard/` },
         });
         if (error) throw error;
-        if (!data.session) { setLoading(false); setInfo("Account created. Check your email to confirm it, then sign in."); return; }
+        if (!data.session) { setLoading(false); awaitConfirmation(address, true); return; }
       } else {
-        const { error } = await supabase().auth.signInWithPassword({ email: trimmedEmail, password: pw });
+        const { error } = await supabase().auth.signInWithPassword({ email: address, password: pw });
         if (error) throw error;
       }
       setLoading(false); setDone(true);
       navTimer.current = setTimeout(() => router.replace(nextPath()), 600);
     } catch (e2) {
-      setLoading(false); triggerShake();
-      setErr(e2 instanceof Error ? e2.message : "Sign-in failed.");
+      setLoading(false);
+      const message = e2 instanceof Error ? e2.message : "";
+      const kind = authErrorKind(message);
+      // Never reveal whether an address already has an account.
+      if (up && kind === "exists") { awaitConfirmation(address, false); return; }
+      triggerShake();
+      if (kind === "unconfirmed") { setErr(CONFIRM_FIRST); setPendingEmail(address); return; }
+      if (kind === "send_failed") { setErr(SEND_FAILED); if (up) setPendingEmail(address); return; }
+      // A password Supabase still finds weak shows its own message.
+      setErr(message || (up ? "Sign-up failed." : "Sign-in failed."));
+    }
+  };
+
+  const resend = async () => {
+    if (!pendingEmail || cooldown > 0) return;
+    setResendBusy(true);
+    try {
+      const { error } = await supabase().auth.resend({ type: "signup", email: pendingEmail, options: { emailRedirectTo: `${window.location.origin}/dashboard/` } });
+      if (error) throw error;
+      setErr(null);
+      setInfo("Confirmation email sent again. Check your inbox and Spam.");
+      setCooldown(RESEND_COOLDOWN_S);
+    } catch (e2) {
+      const message = e2 instanceof Error ? e2.message : "";
+      setInfo(null);
+      setErr(authErrorKind(message) === "send_failed" || !message ? SEND_FAILED : message);
+    } finally {
+      setResendBusy(false);
     }
   };
 
@@ -162,11 +216,10 @@ function AuthForm({ mode }: { mode: "in" | "up" }) {
 
   const sendReset = async () => {
     setErr(null); setInfo(null);
-    const trimmedEmail = email.trim();
-    if (!emailOk) { triggerShake(); setErr("Enter your email above to receive a password reset link."); return; }
+    if (!emailOk) { triggerShake(); setErr(email.trim() ? emailProblem : "Enter your email above to receive a password reset link."); return; }
     setResetBusy(true);
     try {
-      const { error } = await supabase().auth.resetPasswordForEmail(trimmedEmail, {
+      const { error } = await supabase().auth.resetPasswordForEmail(emailCheck.email, {
         redirectTo: `${window.location.origin}/profile/`,
       });
       if (error) setErr(error.message);
@@ -221,9 +274,15 @@ function AuthForm({ mode }: { mode: "in" | "up" }) {
                   )}</AnimatePresence>
                 }
               >
-                <input name="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className="input pl-11 pr-10" placeholder="you@example.com" />
+                <input name="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} aria-describedby={emailCheck.suggestion ? "email-suggestion" : undefined} className="input pl-11 pr-10" placeholder="you@example.com" />
               </AuthInputField>
             </motion.label>
+            {emailCheck.suggestion && (
+              <p id="email-suggestion" className="-mt-2 text-xs font-semibold text-coral-deep">
+                Did you mean{" "}
+                <button type="button" onClick={() => { setEmail(emailCheck.suggestion!); setErr(null); }} className="min-h-[44px] underline sm:min-h-0">{emailCheck.suggestion}</button>?
+              </p>
+            )}
             <motion.div variants={item} className="block">
               <div className="flex items-center justify-between">
                 <label htmlFor="auth-password" className="label text-muted">Password</label>
@@ -241,18 +300,9 @@ function AuthForm({ mode }: { mode: "in" | "up" }) {
                   </button>
                 }
               >
-                <input id="auth-password" name="password" autoComplete={up ? "new-password" : "current-password"} value={pw} onChange={(e) => setPw(e.target.value)} type={show ? "text" : "password"} className="input pl-11 pr-11" placeholder="At least 8 characters" />
+                <input id="auth-password" name="password" autoComplete={up ? "new-password" : "current-password"} value={pw} onChange={(e) => setPw(e.target.value)} type={show ? "text" : "password"} aria-describedby={up ? "password-requirements" : undefined} className="input pl-11 pr-11" placeholder="At least 8 characters" />
               </AuthInputField>
-              <AnimatePresence>
-                {up && pw && (
-                  <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
-                    <div className="mt-2 grid grid-cols-4 gap-1">
-                      {[0, 1, 2, 3].map((i) => <motion.span key={i} className="h-1.5 rounded-full" animate={{ backgroundColor: i < s ? sColor[s] : "#e2e8f0" }} />)}
-                    </div>
-                    <p className="mt-1 text-[11px] font-semibold" style={{ color: sColor[s] === "#e2e8f0" ? "#64748b" : sColor[s] }}>{sLabel[s]}</p>
-                  </motion.div>
-                )}
-              </AnimatePresence>
+              {up && <PasswordChecklist password={pw} id="password-requirements" />}
             </motion.div>
 
             <AnimatePresence>
@@ -263,6 +313,12 @@ function AuthForm({ mode }: { mode: "in" | "up" }) {
                 </motion.p>
               )}
             </AnimatePresence>
+            {pendingEmail && (
+              <button type="button" onClick={resend} disabled={resendBusy || cooldown > 0} className="btn-soft min-h-[44px] w-full disabled:opacity-60">
+                <Icon name="forward_to_inbox" className="!text-[16px]" />
+                {resendBusy ? "Sending…" : cooldown > 0 ? `Resend confirmation email (${cooldown} s)` : "Resend confirmation email"}
+              </button>
+            )}
             <motion.button variants={item} whileHover={{ scale: loading || done ? 1 : 1.02 }} whileTap={{ scale: 0.97 }} disabled={loading || done || googleBusy}
               className={`btn-primary relative w-full overflow-hidden !py-3 ${done ? "!bg-mint !shadow-none" : ""}`}>
               <AnimatePresence mode="wait" initial={false}>

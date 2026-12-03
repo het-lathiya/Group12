@@ -16,6 +16,7 @@ export const auth = {
   signUp: vi.fn(async () => ({ data: { session: null as Session | null }, error: null as Error | null })),
   signInWithOAuth: vi.fn(async () => ({ data: { provider: "google", url: "https://auth.example.test/authorize" }, error: null as Error | null })),
   resetPasswordForEmail: vi.fn(async () => ({ error: null as Error | null })),
+  resend: vi.fn(async () => ({ data: {}, error: null as Error | null })),
   updateUser: vi.fn(async () => ({ error: null as Error | null })),
   onAuthStateChange: vi.fn((callback: Listener) => {
     listeners.add(callback);
@@ -35,6 +36,7 @@ export function resetAuth() {
   auth.signUp.mockReset().mockResolvedValue({ data: { session: null }, error: null });
   auth.signInWithOAuth.mockReset().mockResolvedValue({ data: { provider: "google", url: "https://auth.example.test/authorize" }, error: null });
   auth.resetPasswordForEmail.mockReset().mockResolvedValue({ error: null });
+  auth.resend.mockReset().mockResolvedValue({ data: {}, error: null });
   auth.updateUser.mockReset().mockResolvedValue({ error: null });
   auth.onAuthStateChange.mockClear();
   unsubscribe.mockClear();

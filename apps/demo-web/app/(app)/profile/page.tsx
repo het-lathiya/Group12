@@ -2,6 +2,7 @@
 
 import { motion } from "motion/react";
 import { useState } from "react";
+import { PasswordChecklist } from "@/components/auth";
 import { useToast } from "@/components/fx";
 import { useProfile } from "@/components/shell";
 import { ErrorBox, LoadingCards } from "@/components/states";
@@ -9,7 +10,7 @@ import { Icon } from "@/components/ui";
 import { api, formatApiError, supabase } from "@/lib/api";
 import { displayName, initials as initialsOf } from "@/lib/initials";
 import { useLoad, useSession } from "@/lib/session";
-import { PROFILE_CURRENCIES, validateCountry as countryProblem, validateDisplayName } from "@/lib/validation";
+import { PASSWORDS_DIFFER, PROFILE_CURRENCIES, validateCountry as countryProblem, validateDisplayName, validatePassword } from "@/lib/validation";
 
 type ProfileDraft = { name: string; country: string; currency: string };
 
@@ -25,6 +26,7 @@ export default function Profile() {
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [pwSaving, setPwSaving] = useState(false);
+  const [pwError, setPwError] = useState<string | null>(null);
 
   if (me.error) return <main id="main-content" className="mx-auto max-w-3xl px-4 py-8 md:px-6"><h1 className="sr-only">Profile</h1><ErrorBox error={me.error} onRetry={me.reload} /></main>;
   if (!me.data) return <main id="main-content" className="mx-auto max-w-3xl px-4 py-8 md:px-6"><h1 className="sr-only">Profile</h1><div role="status" aria-label="Loading profile"><LoadingCards n={2} h="h-40" /></div></main>;
@@ -82,14 +84,18 @@ export default function Profile() {
   };
 
   const updatePassword = async () => {
-    if (newPassword.length < 8) {
-      toast({ text: "New password must be at least 8 characters.", icon: "error" });
+    const problem = validatePassword(newPassword, me.data?.email ?? user?.email ?? "");
+    if (problem) {
+      setPwError(problem);
+      toast({ text: problem, icon: "error" });
       return;
     }
     if (newPassword !== confirmPassword) {
-      toast({ text: "Passwords do not match.", icon: "error" });
+      setPwError(PASSWORDS_DIFFER);
+      toast({ text: PASSWORDS_DIFFER, icon: "error" });
       return;
     }
+    setPwError(null);
     setPwSaving(true);
     try {
       const { error } = await supabase().auth.updateUser({ password: newPassword });
@@ -98,7 +104,10 @@ export default function Profile() {
       setConfirmPassword("");
       toast({ text: "Password updated", icon: "lock" });
     } catch (e) {
-      toast({ text: formatApiError(e), icon: "error" });
+      // A password Supabase still rejects (for example as weak) shows Supabase's own message.
+      const msg = formatApiError(e);
+      setPwError(msg);
+      toast({ text: msg, icon: "error" });
     } finally {
       setPwSaving(false);
     }
@@ -146,19 +155,26 @@ export default function Profile() {
         </div>
       </motion.form>
 
-      <form aria-labelledby="password-heading" onSubmit={(e) => { e.preventDefault(); updatePassword(); }} className="card mt-5 space-y-5 p-5 md:p-6">
+      <form noValidate aria-labelledby="password-heading" onSubmit={(e) => { e.preventDefault(); updatePassword(); }} className="card mt-5 space-y-5 p-5 md:p-6">
         <div>
           <h2 id="password-heading" className="text-lg font-semibold">Password</h2>
           <p className="text-xs text-muted">Update your password or complete a password reset link.</p>
         </div>
+        {pwError && (
+          <div role="alert" className="flex items-center gap-2 rounded-xl border border-coral/20 bg-coral-wash px-4 py-3 text-sm font-medium text-coral-deep">
+            <Icon name="error" className="!text-[18px] shrink-0" />
+            <span>{pwError}</span>
+          </div>
+        )}
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label htmlFor="new_password" className="label text-muted">New password</label>
-            <input id="new_password" name="new-password" type="password" autoComplete="new-password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} minLength={8} placeholder="At least 8 characters" className="input mt-1.5" />
+            <input id="new_password" name="new-password" type="password" autoComplete="new-password" value={newPassword} onChange={(e) => { setNewPassword(e.target.value); setPwError(null); }} minLength={8} aria-describedby="new-password-requirements" placeholder="At least 8 characters" className="input mt-1.5" />
+            <PasswordChecklist password={newPassword} id="new-password-requirements" />
           </div>
           <div>
             <label htmlFor="confirm_password" className="label text-muted">Confirm password</label>
-            <input id="confirm_password" name="confirm-password" type="password" autoComplete="new-password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} minLength={8} placeholder="Repeat new password" className="input mt-1.5" />
+            <input id="confirm_password" name="confirm-password" type="password" autoComplete="new-password" value={confirmPassword} onChange={(e) => { setConfirmPassword(e.target.value); setPwError(null); }} minLength={8} placeholder="Repeat new password" className="input mt-1.5" />
           </div>
         </div>
         <div className="flex justify-end border-t border-hair pt-5">
