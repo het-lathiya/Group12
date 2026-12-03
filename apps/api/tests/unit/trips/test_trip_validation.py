@@ -182,3 +182,27 @@ def test_every_failing_field_is_reported_at_once() -> None:
         "group_needs",
         "budget.amount",
     ]
+
+
+# RUN-147: start date not in the past; budget at most 10,000,000.00 (IMD-234).
+
+
+def test_a_start_date_before_today_is_rejected() -> None:
+    assert domain.validate_start_not_past(START - timedelta(days=1), START) == [
+        FieldError("start_date", "Start date cannot be in the past.")
+    ]
+
+
+def test_a_start_date_of_today_or_later_is_allowed() -> None:
+    assert domain.validate_start_not_past(START, START) == []
+    assert domain.validate_start_not_past(START + timedelta(days=30), START) == []
+
+
+def test_a_budget_of_exactly_ten_million_is_allowed() -> None:
+    assert domain.validate_budget(Decimal("10000000.00"), "GBP") == []
+
+
+def test_a_budget_above_ten_million_is_rejected() -> None:
+    assert domain.validate_budget(Decimal("10000000.01"), "GBP") == [
+        FieldError("budget.amount", "Budget can be at most 10,000,000.")
+    ]

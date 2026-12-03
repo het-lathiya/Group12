@@ -533,3 +533,30 @@ async def test_a_cost_stored_in_another_currency_is_never_added(
     assert body["complete"] is False
     assert str(item.id) in body["incomplete_items"]
     assert dec(body["estimate"]["max"]) == dec(before["estimate"]["max"]) - item.cost_max
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("field", "message"),
+    [
+        ("transport_allowance_per_day", "Transport allowance per day can be at most 1,000,000."),
+        ("stay_budget_per_night", "Stay budget per night can be at most 1,000,000."),
+    ],
+)
+async def test_budget_settings_above_one_million_are_422_and_one_million_is_allowed(
+    api_client: httpx.AsyncClient,
+    auth_user: AuthUser,
+    sampleton: Destination,
+    field: str,
+    message: str,
+) -> None:
+    """RUN-147, IMD-234."""
+    trip_id = await create_trip(api_client, auth_user, sampleton)
+
+    too_much = await patch_budget_settings(api_client, auth_user, trip_id, {field: "1000000.01"})
+    limit = await patch_budget_settings(api_client, auth_user, trip_id, {field: "1000000.00"})
+
+    assert too_much.status_code == 422
+    assert too_much.json()["error"]["details"] == [{"field": field, "message": message}]
+    assert limit.status_code == 200, limit.text
+    assert limit.json()["settings"][field] == "1000000.00"

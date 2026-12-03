@@ -14,6 +14,7 @@ import socket
 from collections.abc import Callable, Iterable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
+from datetime import date
 from typing import Any
 
 import pytest
@@ -25,6 +26,7 @@ from app.core import config
 from app.core.config import Settings, get_settings
 from app.rag import service as rag_service
 from app.routing import client as routing_client
+from app.trips import service as trips_service
 
 # Provider API hosts the guard refuses. A pattern "*.example.org" matches example.org and every
 # subdomain. Extension cards add their hosts here (§13.1: api.open-meteo.com, *.wikipedia.org,
@@ -48,6 +50,19 @@ def isolate_embedding_pauses() -> Iterator[None]:
     # A private context keeps the shared monkeypatch fixture's socket restoration order intact.
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(rag_service, "_embedding_pauses", {})
+        yield
+
+
+# RUN-147: trips may not start before today. Tests that create trips use fixed dates (2026-12-04
+# onwards), so the trip service's clock is pinned to this day; a test that checks the rule pins
+# its own day with monkeypatch.
+PINNED_TRIP_TODAY = date(2026, 11, 20)
+
+
+@pytest.fixture(autouse=True)
+def pin_trip_today() -> Iterator[None]:
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(trips_service, "today_in", lambda _timezone: PINNED_TRIP_TODAY)
         yield
 
 

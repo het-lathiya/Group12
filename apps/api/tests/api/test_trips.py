@@ -1324,3 +1324,121 @@ async def test_purge_removes_trips_deleted_more_than_30_days_ago_and_keeps_young
         .where(ItineraryItem.trip_id == uuid.UUID(old["id"]))
     )
     assert orphans == 0  # children by cascade
+
+
+# RUN-147: no start date in the past (destination time zone); budget at most 10,000,000.00.
+
+
+def pin_today(monkeypatch: pytest.MonkeyPatch, today: date) -> list[str | None]:
+    """Pin the trip service's clock and record the time zones it was asked about."""
+    seen: list[str | None] = []
+
+    def fake_today(timezone: str | None) -> date:
+        seen.append(timezone)
+        return today
+
+    monkeypatch.setattr(trips_service, "today_in", fake_today)
+    return seen
+
+
+@pytest.mark.asyncio
+async def test_create_with_a_start_date_in_the_past_is_422(
+    api_client: httpx.AsyncClient,
+    db_session: AsyncSession,
+    auth_user: AuthUser,
+    sampleton: Destination,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    seen = pin_today(monkeypatch, START + timedelta(days=1))
+
+    response = await api_client.post(
+        "/api/v1/trips", json=trip_body(sampleton), headers=auth_user.headers
+    )
+
+    assert response.status_code == 422
+    details = response.json()["error"]["details"]
+    assert details == [{"field": "start_date", "message": "Start date cannot be in the past."}]
+    assert seen == [sampleton.timezone]
+    assert await trip_count(db_session, auth_user.user_id) == 0
+
+
+@pytest.mark.asyncio
+async def test_create_starting_today_is_allowed(
+    api_client: httpx.AsyncClient,
+    auth_user: AuthUser,
+    sampleton: Destination,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    pin_today(monkeypatch, START)
+    trip = await create(api_client, auth_user, sampleton)
+    assert trip["start_date"] == START.isoformat()
+
+
+@pytest.mark.asyncio
+async def test_patch_moving_the_start_date_into_the_past_is_422(
+    api_client: httpx.AsyncClient,
+    auth_user: AuthUser,
+    sampleton: Destination,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    trip = await create(api_client, auth_user, sampleton)
+    pin_today(monkeypatch, START + timedelta(days=1))
+    url = f"/api/v1/trips/{trip['id']}"
+
+    response = await api_client.patch(
+        url,
+        json={"start_date": START.isoformat(), "end_date": START.isoformat()},
+        headers=auth_user.headers,
+    )
+
+    assert response.status_code == 422
+    assert error_fields(response) == ["start_date"]
+    unchanged = (await api_client.get(url, headers=auth_user.headers)).json()
+    assert unchanged["end_date"] == trip["end_date"]
+
+
+@pytest.mark.asyncio
+async def test_patch_without_a_date_change_keeps_an_old_trip_editable(
+    api_client: httpx.AsyncClient,
+    auth_user: AuthUser,
+    sampleton: Destination,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    trip = await create(api_client, auth_user, sampleton)
+    pin_today(monkeypatch, START + timedelta(days=30))  # the trip now lies in the past
+    url = f"/api/v1/trips/{trip['id']}"
+
+    renamed = await api_client.patch(url, json={"title": "Old trip"}, headers=auth_user.headers)
+    resent = await api_client.patch(
+        url,
+        json={"start_date": trip["start_date"], "end_date": trip["end_date"], "adults": 3},
+        headers=auth_user.headers,
+    )
+
+    assert renamed.status_code == 200, renamed.text
+    assert resent.status_code == 200, resent.text
+    assert resent.json()["adults"] == 3
+
+
+@pytest.mark.asyncio
+async def test_a_budget_of_ten_million_is_allowed_and_one_cent_more_is_422(
+    api_client: httpx.AsyncClient,
+    db_session: AsyncSession,
+    auth_user: AuthUser,
+    sampleton: Destination,
+) -> None:
+    ok = await create(
+        api_client, auth_user, sampleton, budget={"amount": "10000000.00", "currency": "GBP"}
+    )
+    response = await api_client.post(
+        "/api/v1/trips",
+        json=trip_body(sampleton, budget={"amount": "10000000.01", "currency": "GBP"}),
+        headers=auth_user.headers,
+    )
+
+    assert ok["budget"] == {"amount": "10000000.00", "currency": "GBP"}
+    assert response.status_code == 422
+    assert response.json()["error"]["details"] == [
+        {"field": "budget.amount", "message": "Budget can be at most 10,000,000."}
+    ]
+    assert await trip_count(db_session, auth_user.user_id) == 1

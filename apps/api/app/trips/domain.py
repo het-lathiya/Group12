@@ -20,6 +20,8 @@ TITLE_MAX_CHARS = 120
 ADULTS_MIN, ADULTS_MAX = 1, 20
 CHILDREN_MIN, CHILDREN_MAX = 0, 20
 CURRENCY_PATTERN = re.compile(r"^[A-Z]{3}$")
+# IMD-234: the largest trip budget accepted, in the trip's currency.
+BUDGET_MAX = Decimal("10000000.00")
 
 
 class GroupNeed(StrEnum):
@@ -85,6 +87,16 @@ def validate_dates(
     return []
 
 
+def validate_start_not_past(start_date: date, today: date) -> list[FieldError]:
+    """RUN-147: a new or re-dated trip cannot start before today in the destination's time zone.
+
+    ``today`` comes from the caller (the service reads the clock), so the rule stays pure.
+    """
+    if start_date < today:
+        return [FieldError("start_date", "Start date cannot be in the past.")]
+    return []
+
+
 def validate_travellers(adults: int, children: int) -> list[FieldError]:
     errors = []
     if not ADULTS_MIN <= adults <= ADULTS_MAX:
@@ -118,6 +130,8 @@ def validate_budget(amount: Decimal | None, currency: str | None) -> list[FieldE
         errors.append(FieldError("budget.amount", "Enter a budget amount with the currency."))
     elif amount <= 0:
         errors.append(FieldError("budget.amount", "Budget must be greater than 0."))
+    elif amount > BUDGET_MAX:
+        errors.append(FieldError("budget.amount", "Budget can be at most 10,000,000."))
     if currency is None or not CURRENCY_PATTERN.fullmatch(currency):
         errors.append(
             FieldError("budget.currency", "Currency must be a three-letter ISO 4217 code.")

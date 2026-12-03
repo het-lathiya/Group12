@@ -10,9 +10,10 @@ and its default budget_settings row in it, so both are saved or neither is.
 """
 
 from collections.abc import Awaitable, Callable
-from datetime import datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import Final
 from uuid import UUID
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -45,6 +46,18 @@ PURGE_AFTER: Final = timedelta(days=30)  # IMD-31
 
 # itinerary.service.copy_plan, passed in by the router: itinerary imports this module (§4 rule 6).
 CopyPlan = Callable[[AsyncSession, UUID, int, UUID], Awaitable[None]]
+
+
+def today_in(timezone: str | None) -> date:
+    """Today's date in the destination's time zone (RUN-147); UTC when it has none or it is
+    unknown. Tests replace this function to pin the clock."""
+    zone: ZoneInfo | None = None
+    if timezone:
+        try:
+            zone = ZoneInfo(timezone)
+        except (ZoneInfoNotFoundError, ValueError):
+            zone = None
+    return datetime.now(zone or UTC).date()
 
 
 def ensure_not_archived(status: str) -> None:
@@ -121,17 +134,30 @@ def _to_out(row: TripRow) -> TripOut:
     )
 
 
-async def _validate(session: AsyncSession, draft: domain.TripDraft) -> None:
-    """The API-07 field rules, shared by API-11 (§6.6.2: the same validation as API-07)."""
+async def _validate(
+    session: AsyncSession, draft: domain.TripDraft, *, check_start: bool = False
+) -> None:
+    """The API-07 field rules, shared by API-11 (§6.6.2: the same validation as API-07).
+
+    ``check_start`` adds the RUN-147 rule that the start date is not in the past; API-07 always
+    sets it, API-11 only when the dates change, so a trip whose dates stay put remains editable.
+    """
+    active = await repository.active_destinations(session)
     supported = [
         domain.SupportedDestination(
             id=d.id, name=d.name, currency=d.currency, data_tier=d.data_tier
         )
-        for d in await repository.active_destinations(session)
+        for d in active
     ]
     chosen = next((d for d in supported if d.id == draft.destination_id), None)
+    timezone = next((d.timezone for d in active if d.id == draft.destination_id), None)
     errors = [
         *domain.validate_trip(draft),
+        *(
+            domain.validate_start_not_past(draft.start_date, today_in(timezone))
+            if check_start
+            else []
+        ),
         *domain.validate_destination(draft.destination_id, supported),
         *(domain.validate_budget_currency(draft.budget_currency, chosen) if chosen else []),
     ]
@@ -143,7 +169,7 @@ async def _validate(session: AsyncSession, draft: domain.TripDraft) -> None:
 
 async def create_trip(session: AsyncSession, user_id: UUID, body: TripIn) -> TripOut:
     draft = _to_draft(body)
-    await _validate(session, draft)
+    await _validate(session, draft, check_start=True)
     trip_id = await repository.insert_trip(
         session,
         user_id,
@@ -206,7 +232,12 @@ async def update_trip(
             budget_amount=amount,
             budget_currency=currency,
         )
-        await _validate(session, draft)
+        # RUN-147: the start date is checked against today only when the dates are sent and change.
+        dates_changed = bool({"start_date", "end_date"} & sent) and (
+            draft.start_date,
+            draft.end_date,
+        ) != (trip.start_date, trip.end_date)
+        await _validate(session, draft, check_start=dates_changed)
         values = {
             "title": draft.title.strip(),
             "destination_id": draft.destination_id,

@@ -3,15 +3,33 @@
 Every amount is computed by budget/engine.py in minor units and travels as an IMD-05 string.
 """
 
-from typing import Annotated, Literal, Self
+from decimal import Decimal
+from typing import Annotated, Final, Literal, Self
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, model_validator
+from pydantic_core import PydanticCustomError
 
 from app.schemas.common import MoneyAmount
 from app.validation.schemas import Finding
 
 NonNegativeMoney = Annotated[MoneyAmount, Field(ge=0)]
+
+# IMD-234: the largest transport allowance per day and stay budget per night accepted.
+SETTING_MAX: Final = Decimal("1000000.00")
+
+
+def _at_most(label: str) -> AfterValidator:
+    def check(value: Decimal) -> Decimal:
+        if value > SETTING_MAX:
+            raise PydanticCustomError("setting_max", f"{label} can be at most 1,000,000.")
+        return value
+
+    return AfterValidator(check)
+
+
+TransportAllowance = Annotated[NonNegativeMoney, _at_most("Transport allowance per day")]
+StayBudget = Annotated[NonNegativeMoney, _at_most("Stay budget per night")]
 
 
 class AmountRange(BaseModel):
@@ -83,6 +101,6 @@ class BudgetSettingsPatch(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    transport_allowance_per_day: NonNegativeMoney | None = None
-    stay_budget_per_night: NonNegativeMoney | None = None
+    transport_allowance_per_day: TransportAllowance | None = None
+    stay_budget_per_night: StayBudget | None = None
     contingency_pct: int | None = Field(None, ge=0, le=50)
