@@ -80,7 +80,18 @@ export type CostSummary = {
   by_category: { category: string; label: string; min: string; max: string }[];
   by_day: { day_number: number; min: string; max: string; contingency_share: string }[];
   contingency: { amount: string; pct: number }; per_traveller: { label: string; largest_share: string; travellers: number };
-  alerts: Finding[]; incomplete_items: string[]; settings: { contingency_pct: number; stay_budget_per_night: string | null; transport_allowance_per_day: string | null };
+  alerts: Finding[]; incomplete_items: string[]; settings: { contingency_pct: number; stay_budget_per_night: string | null; transport_allowance_per_day: string | null; intercity?: IntercityChoice | null };
+};
+// Intercity fares (Yaanmitra): "listed" is the travel site's price for that date, "estimated" is indicative; neither is a quote.
+export type FareLabel = "listed" | "estimated";
+export type IntercityChoice = { origin: string; amount: string; currency: "INR"; fare: FareLabel; summary: string; read_at: string | null };
+export type TransportOption = {
+  option_id: string; mode: string; title: string; operator: string | null; subtitle: string | null; depart: string; arrive: string; duration_min: number; stops: number | null;
+  price: string; price_per: "person" | "vehicle"; fare: FareLabel; price_note: string | null; source_name: string | null; source_url: string | null; read_at: string | null; booking_url: string | null;
+};
+export type TransportSearch = {
+  origin: { id: string; name: string; state: string | null }; destination: { id: string; name: string; state: string | null }; date: string; passengers: number; currency: "INR";
+  data: "snapshot" | "live" | "none"; read_at: string | null; retrieved_at: string; modes: { mode: string; count: number; options: TransportOption[] }[]; notes: string[]; attribution: string; chosen: IntercityChoice | null;
 };
 export type Version = { id: string; version_no: number; kind: string; name: string | null; reason: string; created_at: string; plan_revision: number; generation_id: string | null; validation_summary: { errors: number; warnings: number; infos: number } };
 export type Place = {
@@ -225,6 +236,9 @@ export const api = {
 
   costs: (id: string) => call<CostSummary>("GET", `/trips/${id}/costs`),
   updateBudget: (id: string, b: { contingency_pct?: number; stay_budget_per_night?: string | null; transport_allowance_per_day?: string | null }) => call<CostSummary>("PATCH", `/trips/${id}/budget-settings`, b),
+  transport: (id: string, origin: string, date?: string) => call<TransportSearch>("GET", `/trips/${id}/transport` + q({ origin: origin.trim(), date })),
+  chooseTransport: (id: string, b: { origin: string; date: string; option_id: string }) => call<CostSummary>("PUT", `/trips/${id}/transport/choice`, b),
+  clearTransport: (id: string) => call<CostSummary>("DELETE", `/trips/${id}/transport/choice`),
   versions: (id: string) => call<Version[]>("GET", `/trips/${id}/versions`),
   saveVersion: (id: string, name: string, plan_revision: number) => call<Version>("POST", `/trips/${id}/versions`, { name, plan_revision }),
   restoreVersion: (id: string, vid: string, plan_revision: number) => call<Itinerary>("POST", `/trips/${id}/versions/${vid}/restore`, { plan_revision }),

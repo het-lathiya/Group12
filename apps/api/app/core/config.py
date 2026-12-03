@@ -111,6 +111,8 @@ class Settings(BaseSettings):
     # Optional: finds Wikidata/Wikipedia links for places without them, so the Commons photo
     # step can show their photo (python -m app.places.photos). Empty turns the lookup off.
     geoapify_api_key: SecretStr = SecretStr("")
+    # Intercity fares (Yaanmitra, no key). A live search there can take up to a minute.
+    yaanmitra_timeout_s: float = Field(default=70, gt=0)
     live_min_usable_places: int = Field(default=40, gt=0)
     live_data_ttl_days: int = Field(default=30, gt=0)
     live_daily_imports_per_user: int = Field(default=5, gt=0)

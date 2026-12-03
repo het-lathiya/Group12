@@ -2,7 +2,7 @@ import { type Mock, vi } from "vitest";
 import type { api as realApi } from "@/lib/api";
 import * as fixture from "./fixtures";
 
-const names: (keyof typeof realApi)[] = ["me", "updateMe", "destinations", "places", "trips", "trip", "createTrip", "deleteTrip", "savePreferences", "startGeneration", "regenerateItinerary", "generation", "regenerateDay", "itinerary", "moveItem", "deleteItem", "addItem", "validate", "costs", "updateBudget", "versions", "saveVersion", "restoreVersion", "summary", "duplicate", "searchCities", "resolveCity", "importStatus", "destination", "savedPlaces", "savePlace", "unsavePlace", "place", "updateTrip", "preferences", "latestItinerary"];
+const names: (keyof typeof realApi)[] = ["me", "updateMe", "destinations", "places", "trips", "trip", "createTrip", "deleteTrip", "savePreferences", "startGeneration", "regenerateItinerary", "generation", "regenerateDay", "itinerary", "moveItem", "deleteItem", "addItem", "validate", "costs", "updateBudget", "transport", "chooseTransport", "clearTransport", "versions", "saveVersion", "restoreVersion", "summary", "duplicate", "searchCities", "resolveCity", "importStatus", "destination", "savedPlaces", "savePlace", "unsavePlace", "place", "updateTrip", "preferences", "latestItinerary"];
 export const apiMock = Object.fromEntries(names.map((name) => [name, vi.fn()])) as Record<keyof typeof realApi, Mock>;
 export function resetApi() {
   names.forEach((name) => apiMock[name].mockReset().mockRejectedValue(new Error(`Unexpected API call: ${name}`)));
@@ -13,7 +13,7 @@ export function resetApi() {
     itinerary: fixture.itinerary, moveItem: { changed_days: fixture.days, findings: [], plan_revision: 8, totals: fixture.itinerary.totals },
     deleteItem: { changed_days: [{ ...fixture.days[0], items: [fixture.days[0].items[1]] }], findings: [], plan_revision: 8, totals: fixture.itinerary.totals },
     addItem: { changed_days: fixture.days, findings: [], plan_revision: 9, totals: fixture.itinerary.totals }, validate: { findings: [], plan_revision: 8, validation_summary: { errors: 0, warnings: 0, infos: 0 } },
-    costs: fixture.costs, updateBudget: fixture.costs, versions: fixture.versions, saveVersion: fixture.versions[1], restoreVersion: fixture.itinerary,
+    costs: fixture.costs, updateBudget: fixture.costs, transport: fixture.transport, chooseTransport: fixture.costs, clearTransport: fixture.costs, versions: fixture.versions, saveVersion: fixture.versions[1], restoreVersion: fixture.itinerary,
     summary: fixture.summary, duplicate: { ...fixture.trip, id: "copied-trip" }, searchCities: { results: [] }, resolveCity: fixture.live("queued"), importStatus: fixture.live("completed", { places_usable: 45 }),
     destination: { ...fixture.liveDetail, data_tier: "curated", attribution: [] }, savedPlaces: [], savePlace: undefined, unsavePlace: undefined,
   };

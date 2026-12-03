@@ -166,6 +166,22 @@ MATRIX: tuple[RouteCase, ...] = (
         "foreign",
         body=lambda _: {"transport_allowance_per_day": "1.00"},
     ),
+    # RUN-146: the fare search answers 503 for A in these tests (Yaanmitra is stubbed down).
+    RouteCase(
+        "API-80",
+        "GET",
+        "/api/v1/trips/{trip_id}/transport",
+        "foreign",
+        params={"origin": "Ahmedabad", "date": "2099-01-01"},
+    ),
+    RouteCase(
+        "API-81",
+        "PUT",
+        "/api/v1/trips/{trip_id}/transport/choice",
+        "foreign",
+        body=lambda _: {"origin": "Ahmedabad", "date": "2099-01-01", "option_id": "train:0"},
+    ),
+    RouteCase("API-82", "DELETE", "/api/v1/trips/{trip_id}/transport/choice", "foreign"),
 )
 
 # §6.2 reference data: shared read-only rows, no owner (API-06, API-16, API-17).

@@ -25,6 +25,7 @@ export default function Privacy() {
           <li>Wikivoyage, Wikipedia and Wikimedia Commons, for destination guides and place photos.</li>
           <li>OpenRouteService, for travel times between stops.</li>
           <li>Geoapify, to match places to their Wikidata and Wikipedia entries so their photos can be shown. It receives place names and coordinates, never your details.</li>
+          <li>Yaanmitra, when you compare fares on the costs page. It receives the city you start from, the destination, the date and the number of travellers, never your details. Our server sends the request, not your browser.</li>
         </ul>
       </section>
       <section>

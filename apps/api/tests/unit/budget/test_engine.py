@@ -349,3 +349,23 @@ def test_the_engine_keeps_item_ids_as_given() -> None:
     fixed = UUID(int=7)
     missing = CostedItem(fixed, 1, "sight", None, None, "unavailable")
     assert engine.compute_costs([missing], inputs()).incomplete_items == [fixed]
+
+
+# Intercity fare (RUN-146)
+
+
+def test_an_intercity_fare_counts_once_on_day_1_and_marks_transport_an_estimate() -> None:
+    summary = engine.compute_costs(
+        [item(1000, day=2)],
+        inputs(transport_per_day=200, intercity=148000, contingency_pct=0),
+    )
+    assert summary.estimate_hi == 1000 + 3 * 200 + 148000
+    assert [d.hi for d in summary.by_day] == [200 + 148000, 1000 + 200, 200]
+    transport = next(c for c in summary.by_category if c.category == "transport")
+    assert (transport.lo, transport.hi, transport.label) == (600 + 148000, 600 + 148000, "estimate")
+
+
+def test_without_an_intercity_fare_transport_stays_the_travellers_allowance() -> None:
+    summary = engine.compute_costs([item(1000)], inputs(transport_per_day=200, contingency_pct=0))
+    transport = next(c for c in summary.by_category if c.category == "transport")
+    assert (transport.hi, transport.label) == (600, "traveller_input")

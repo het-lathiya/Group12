@@ -21,6 +21,7 @@ from app.livedata.providers.base import (
 
 if TYPE_CHECKING:
     from app.livedata.providers.geoapify import GeoapifyLinks
+    from app.livedata.providers.yaanmitra import YaanmitraFares
 
 # The scenario of the fakes the factory builds; tests that need another scenario construct a fake
 # themselves or override the dependency.
@@ -99,6 +100,13 @@ def get_link_finder(settings: Settings | None = None) -> "GeoapifyLinks | None":
     from app.livedata.providers.geoapify import GeoapifyLinks
 
     return GeoapifyLinks(key, settings.mediawiki_timeout_s)
+
+
+def get_fare_finder() -> "YaanmitraFares":
+    """Intercity fares (Yaanmitra) for the budget's transport card; tests override this."""
+    from app.livedata.providers.yaanmitra import fares
+
+    return fares(get_settings().yaanmitra_timeout_s)
 
 
 def get_geocoder() -> GeocodingProvider:

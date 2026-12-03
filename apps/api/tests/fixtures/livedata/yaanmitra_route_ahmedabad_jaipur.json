@@ -1,0 +1,462 @@
+{
+  "from": {
+    "id": "ahmedabad",
+    "name": "Ahmedabad",
+    "state": "Gujarat"
+  },
+  "to": {
+    "id": "jaipur",
+    "name": "Jaipur",
+    "state": "Rajasthan"
+  },
+  "date": "2026-12-04",
+  "passengers": 2,
+  "roadKm": 692,
+  "airKm": 540,
+  "data": "snapshot",
+  "readAt": "2026-12-02T19:08:00.695Z",
+  "modes": [
+    {
+      "mode": "flight",
+      "count": 7,
+      "shown": 6,
+      "priceFrom": 15998,
+      "pricePer": "person",
+      "cheapest": {
+        "mode": "flight",
+        "title": "IndiGo 6E 7143",
+        "operator": null,
+        "subtitle": "Economy · Non-stop",
+        "depart": "2026-12-04T20:30",
+        "arrive": "2026-12-04T22:10",
+        "flexibleTime": false,
+        "durationMin": 100,
+        "stops": 0,
+        "price": 15998,
+        "pricePer": "person",
+        "fare": "estimated",
+        "priceNote": null,
+        "classes": [],
+        "source": {
+          "name": "Cleartrip",
+          "url": "https://www.cleartrip.com/flight-schedule/ahmedabad-jaipur-flights.html"
+        },
+        "readAt": "2026-12-02T19:07:55.402Z",
+        "bookingLinks": [
+          {
+            "label": "Cleartrip",
+            "url": "https://www.cleartrip.com/flight-schedule/ahmedabad-jaipur-flights.html"
+          }
+        ]
+      },
+      "fastest": {
+        "mode": "flight",
+        "title": "IndiGo 6E 7143",
+        "operator": null,
+        "subtitle": "Economy · Non-stop",
+        "depart": "2026-12-04T20:30",
+        "arrive": "2026-12-04T22:10",
+        "flexibleTime": false,
+        "durationMin": 100,
+        "stops": 0,
+        "price": 15998,
+        "pricePer": "person",
+        "fare": "estimated",
+        "priceNote": null,
+        "classes": [],
+        "source": {
+          "name": "Cleartrip",
+          "url": "https://www.cleartrip.com/flight-schedule/ahmedabad-jaipur-flights.html"
+        },
+        "readAt": "2026-12-02T19:07:55.402Z",
+        "bookingLinks": [
+          {
+            "label": "Cleartrip",
+            "url": "https://www.cleartrip.com/flight-schedule/ahmedabad-jaipur-flights.html"
+          }
+        ]
+      },
+      "sources": [
+        {
+          "name": "Cleartrip",
+          "url": "https://www.cleartrip.com/flight-schedule/ahmedabad-jaipur-flights.html"
+        }
+      ],
+      "options": [
+        {
+          "mode": "flight",
+          "title": "IndiGo 6E 7173",
+          "operator": null,
+          "subtitle": "Economy · Connecting flight",
+          "depart": "2026-12-04T06:55",
+          "arrive": "2026-12-04T13:15",
+          "flexibleTime": false,
+          "durationMin": 380,
+          "stops": 1,
+          "price": 23012,
+          "pricePer": "person",
+          "fare": "estimated",
+          "priceNote": null,
+          "classes": [],
+          "source": {
+            "name": "Cleartrip",
+            "url": "https://www.cleartrip.com/flight-schedule/ahmedabad-jaipur-flights.html"
+          },
+          "readAt": "2026-12-02T19:07:55.402Z",
+          "bookingLinks": [
+            {
+              "label": "Cleartrip",
+              "url": "https://www.cleartrip.com/flight-schedule/ahmedabad-jaipur-flights.html"
+            }
+          ]
+        },
+        {
+          "mode": "flight",
+          "title": "IndiGo 6E 7147",
+          "operator": null,
+          "subtitle": "Economy · Non-stop",
+          "depart": "2026-12-04T07:00",
+          "arrive": "2026-12-04T08:40",
+          "flexibleTime": false,
+          "durationMin": 100,
+          "stops": 0,
+          "price": 17198,
+          "pricePer": "person",
+          "fare": "estimated",
+          "priceNote": null,
+          "classes": [],
+          "source": {
+            "name": "Cleartrip",
+            "url": "https://www.cleartrip.com/flight-schedule/ahmedabad-jaipur-flights.html"
+          },
+          "readAt": "2026-12-02T19:07:55.402Z",
+          "bookingLinks": [
+            {
+              "label": "Cleartrip",
+              "url": "https://www.cleartrip.com/flight-schedule/ahmedabad-jaipur-flights.html"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "mode": "train",
+      "count": 7,
+      "shown": 6,
+      "priceFrom": 740,
+      "pricePer": "person",
+      "cheapest": {
+        "mode": "train",
+        "title": "PBR MFP Express (19269)",
+        "operator": null,
+        "subtitle": "Sleeper (SL) · Express",
+        "depart": "2026-12-04T04:10",
+        "arrive": "2026-12-04T14:00",
+        "flexibleTime": false,
+        "durationMin": 590,
+        "stops": 0,
+        "price": 740,
+        "pricePer": "person",
+        "fare": "listed",
+        "priceNote": "SL: WL 79",
+        "classes": [
+          {
+            "name": "SL",
+            "price": 740
+          },
+          {
+            "name": "SL Tatkal",
+            "price": 940
+          },
+          {
+            "name": "3A",
+            "price": 1950
+          },
+          {
+            "name": "3A Tatkal",
+            "price": 2580
+          }
+        ],
+        "source": {
+          "name": "ConfirmTkt",
+          "url": "https://www.confirmtkt.com/rbooking/trains/from/ADI/to/JP/04-12-2026"
+        },
+        "readAt": "2026-12-02T19:08:00.693Z",
+        "bookingLinks": [
+          {
+            "label": "ConfirmTkt",
+            "url": "https://www.confirmtkt.com/rbooking/trains/from/ADI/to/JP/04-12-2026"
+          }
+        ]
+      },
+      "fastest": {
+        "mode": "train",
+        "title": "SBIB NDLS Raj (12957)",
+        "operator": null,
+        "subtitle": "AC 3 Tier (3A) · Superfast",
+        "depart": "2026-12-04T19:20",
+        "arrive": "2026-12-05T02:40",
+        "flexibleTime": false,
+        "durationMin": 440,
+        "stops": 0,
+        "price": 3760,
+        "pricePer": "person",
+        "fare": "listed",
+        "priceNote": "3A: WL 23",
+        "classes": [
+          {
+            "name": "3A",
+            "price": 3760
+          },
+          {
+            "name": "2A",
+            "price": 5020
+          },
+          {
+            "name": "1A",
+            "price": 6170
+          }
+        ],
+        "source": {
+          "name": "ConfirmTkt",
+          "url": "https://www.confirmtkt.com/rbooking/trains/from/ADI/to/JP/04-12-2026"
+        },
+        "readAt": "2026-12-02T19:08:00.693Z",
+        "bookingLinks": [
+          {
+            "label": "ConfirmTkt",
+            "url": "https://www.confirmtkt.com/rbooking/trains/from/ADI/to/JP/04-12-2026"
+          }
+        ]
+      },
+      "sources": [
+        {
+          "name": "ConfirmTkt",
+          "url": "https://www.confirmtkt.com/rbooking/trains/from/ADI/to/JP/04-12-2026"
+        }
+      ],
+      "options": [
+        {
+          "mode": "train",
+          "title": "PBR MFP Express (19269)",
+          "operator": null,
+          "subtitle": "Sleeper (SL) · Express",
+          "depart": "2026-12-04T04:10",
+          "arrive": "2026-12-04T14:00",
+          "flexibleTime": false,
+          "durationMin": 590,
+          "stops": 0,
+          "price": 740,
+          "pricePer": "person",
+          "fare": "listed",
+          "priceNote": "SL: WL 79",
+          "classes": [
+            {
+              "name": "SL",
+              "price": 740
+            },
+            {
+              "name": "SL Tatkal",
+              "price": 940
+            },
+            {
+              "name": "3A",
+              "price": 1950
+            },
+            {
+              "name": "3A Tatkal",
+              "price": 2580
+            }
+          ],
+          "source": {
+            "name": "ConfirmTkt",
+            "url": "https://www.confirmtkt.com/rbooking/trains/from/ADI/to/JP/04-12-2026"
+          },
+          "readAt": "2026-12-02T19:08:00.693Z",
+          "bookingLinks": [
+            {
+              "label": "ConfirmTkt",
+              "url": "https://www.confirmtkt.com/rbooking/trains/from/ADI/to/JP/04-12-2026"
+            }
+          ]
+        },
+        {
+          "mode": "train",
+          "title": "GNC DLPC Express (19411)",
+          "operator": null,
+          "subtitle": "Sleeper (SL) · Express",
+          "depart": "2026-12-04T10:00",
+          "arrive": "2026-12-04T20:10",
+          "flexibleTime": false,
+          "durationMin": 610,
+          "stops": 0,
+          "price": 740,
+          "pricePer": "person",
+          "fare": "listed",
+          "priceNote": "SL: WL 63",
+          "classes": [
+            {
+              "name": "SL",
+              "price": 740
+            },
+            {
+              "name": "3A",
+              "price": 1950
+            },
+            {
+              "name": "2A",
+              "price": 2760
+            }
+          ],
+          "source": {
+            "name": "ConfirmTkt",
+            "url": "https://www.confirmtkt.com/rbooking/trains/from/ADI/to/JP/04-12-2026"
+          },
+          "readAt": "2026-12-02T19:08:00.693Z",
+          "bookingLinks": [
+            {
+              "label": "ConfirmTkt",
+              "url": "https://www.confirmtkt.com/rbooking/trains/from/ADI/to/JP/04-12-2026"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "mode": "bus",
+      "count": 9,
+      "shown": 6,
+      "priceFrom": 1000,
+      "pricePer": "person",
+      "cheapest": {
+        "mode": "bus",
+        "title": "Shree Mahaveer Travels",
+        "operator": null,
+        "subtitle": "Ashok Leyland NONAC Seater/Sleeper",
+        "depart": "2026-12-04T14:30",
+        "arrive": "2026-12-05T04:00",
+        "flexibleTime": false,
+        "durationMin": 810,
+        "stops": 0,
+        "price": 1000,
+        "pricePer": "person",
+        "fare": "estimated",
+        "priceNote": "Fare seen for 3 Dec · may differ on your date",
+        "classes": [],
+        "source": {
+          "name": "EaseMyTrip",
+          "url": "https://www.easemytrip.com/bus/ahmedabad-to-jaipur-bus-tickets/"
+        },
+        "readAt": "2026-12-02T19:07:57.956Z",
+        "bookingLinks": [
+          {
+            "label": "EaseMyTrip",
+            "url": "https://www.easemytrip.com/bus/ahmedabad-to-jaipur-bus-tickets/"
+          }
+        ]
+      },
+      "fastest": {
+        "mode": "bus",
+        "title": "Bhagwati Travel Express",
+        "operator": null,
+        "subtitle": "AC Seater/Sleeper 2X1 SINGLE_AXLE",
+        "depart": "2026-12-04T18:30",
+        "arrive": "2026-12-05T05:00",
+        "flexibleTime": false,
+        "durationMin": 630,
+        "stops": 0,
+        "price": 2198,
+        "pricePer": "person",
+        "fare": "estimated",
+        "priceNote": "Fare seen for 3 Dec · may differ on your date",
+        "classes": [],
+        "source": {
+          "name": "Paytm Bus",
+          "url": "https://tickets.paytm.com/bus/ahmedabad-to-jaipur-booking"
+        },
+        "readAt": "2026-12-02T19:07:57.956Z",
+        "bookingLinks": [
+          {
+            "label": "Paytm Bus",
+            "url": "https://tickets.paytm.com/bus/ahmedabad-to-jaipur-booking"
+          }
+        ]
+      },
+      "sources": [
+        {
+          "name": "Haryana Bus Info",
+          "url": "https://haryanabusinfo.in/rajasthan/timetable/ahmedabad-to-jaipur/"
+        },
+        {
+          "name": "EaseMyTrip",
+          "url": "https://www.easemytrip.com/bus/ahmedabad-to-jaipur-bus-tickets/"
+        },
+        {
+          "name": "Paytm Bus",
+          "url": "https://tickets.paytm.com/bus/ahmedabad-to-jaipur-booking"
+        }
+      ],
+      "options": [
+        {
+          "mode": "bus",
+          "title": "RSRTC",
+          "operator": null,
+          "subtitle": "AC",
+          "depart": "2026-12-04T02:05",
+          "arrive": "2026-12-04T15:55",
+          "flexibleTime": false,
+          "durationMin": 830,
+          "stops": 0,
+          "price": 2100,
+          "pricePer": "person",
+          "fare": "estimated",
+          "priceNote": "Timetable lists no fare · estimated from the distance",
+          "classes": [],
+          "source": {
+            "name": "Haryana Bus Info",
+            "url": "https://haryanabusinfo.in/rajasthan/timetable/ahmedabad-to-jaipur/"
+          },
+          "readAt": "2026-12-02T19:07:57.956Z",
+          "bookingLinks": [
+            {
+              "label": "Haryana Bus Info",
+              "url": "https://haryanabusinfo.in/rajasthan/timetable/ahmedabad-to-jaipur/"
+            }
+          ]
+        },
+        {
+          "mode": "bus",
+          "title": "Shree Mahaveer Travels",
+          "operator": null,
+          "subtitle": "Ashok Leyland NONAC Seater/Sleeper",
+          "depart": "2026-12-04T14:30",
+          "arrive": "2026-12-05T04:00",
+          "flexibleTime": false,
+          "durationMin": 810,
+          "stops": 0,
+          "price": 1000,
+          "pricePer": "person",
+          "fare": "estimated",
+          "priceNote": "Fare seen for 3 Dec · may differ on your date",
+          "classes": [],
+          "source": {
+            "name": "EaseMyTrip",
+            "url": "https://www.easemytrip.com/bus/ahmedabad-to-jaipur-bus-tickets/"
+          },
+          "readAt": "2026-12-02T19:07:57.956Z",
+          "bookingLinks": [
+            {
+              "label": "EaseMyTrip",
+              "url": "https://www.easemytrip.com/bus/ahmedabad-to-jaipur-bus-tickets/"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "notes": [
+    "Stored result: fares and timings were read for 2026-12-04, 18 h ago; up to 6 options per mode are shown (count = how many were listed).",
+    "Prices are for 2 travellers where they are per person; per-vehicle prices are for one vehicle."
+  ],
+  "attribution": "Data via Yaanmitra (yaanmitra.in); fares from the named operators' public pages. Confirm on the operator's site before booking."
+}
