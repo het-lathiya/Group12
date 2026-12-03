@@ -2,7 +2,7 @@
 
 Group 12 · IT314 Software Engineering · Autumn 2026-27
 
-**Group leader: Nidhi Chauhan. Draft; final snapshot on 3 Dec after the v1.0.0 tag. Unsigned — team confirmation required.**
+**Group leader: Nidhi Chauhan. Draft; final snapshot on 3 Dec after the v1.0.0 tag. Marks split agreed (equal, 10% each); unsigned until each member signs.**
 
 **As of 3 Dec 2026 (RUN-140A), before the v1.0.0 tag · 0 points. The previous draft was RUN-114B at `7f43f4c` (29 Nov 2026).**
 
@@ -426,9 +426,23 @@ Cut assignments (not built): IMP-515, IMP-710, IMP-712.
 
 ## Proposed marks distribution
 
-**To be confirmed by the team.**
+**Equal split, agreed by the team on 3 December 2026.** Following the course guideline ("marks equally divided unless the team specifies a different distribution"), each of the ten members receives an equal share of the group project marks.
 
-The team must agree this line. Commit counts, merged allocations and draft documentation do not automatically assign marks. No signatures have been supplied.
+| Member | Share of group marks |
+| --- | --- |
+| Nidhi Chauhan (group leader) | 10% |
+| chaudhari kirtan sandipbhai | 10% |
+| Manal Patel | 10% |
+| Het Lathiya | 10% |
+| Mohammad Junaid Kureshi | 10% |
+| Malhar Mer | 10% |
+| Jeel Fefar | 10% |
+| Manya Rana | 10% |
+| Manasvi Rathore | 10% |
+| Krrish Kamani | 10% |
+| **Total** | **100%** |
+
+Commit counts, merged allocations and draft documentation above are evidence of contribution; they do not change this split. Signatures are added by each member below.
 
 ## Signatures
 
@@ -450,4 +464,4 @@ The team must agree this line. Commit counts, merged allocations and draft docum
 
 The existing `scripts/build_contribution.py` collector/writer generated the source draft with `--refresh --ref 7f43f4c --prs <frozen merged-PR JSON>`. RUN-114B then added the frozen per-member PR counts, current course ownership, date line and `[team to fill]` marks/signature placeholders. See the [refresh record](../progress/parts/RUN-114B-course-contribution.md) before rebuilding; retain those documented presentation adjustments.
 
-RUN-140A (3 Dec 2026) re-ran the collector's `collect()` at `46b0757` with a fresh merged-PR query (142 PRs) and a paginated per-PR commit-author query, without overwriting this file through the writer. It then updated the snapshot, shortlog, PR counts, course ownership and date lines in place; the merged ledger allocations were unchanged (368). See the [RUN-140A record](../progress/parts/RUN-140A-final-records.md). The marks line reads "to be confirmed by the team". This is a draft: the final snapshot is taken on 3 Dec after the v1.0.0 tag. The PDF remains unsigned.
+RUN-140A (3 Dec 2026) re-ran the collector's `collect()` at `46b0757` with a fresh merged-PR query (142 PRs) and a paginated per-PR commit-author query, without overwriting this file through the writer. It then updated the snapshot, shortlog, PR counts, course ownership and date lines in place; the merged ledger allocations were unchanged (368). See the [RUN-140A record](../progress/parts/RUN-140A-final-records.md). The marks line now records the equal split agreed by the team on 3 December 2026. This is a draft: the final snapshot is taken on 3 Dec after the v1.0.0 tag. The PDF remains unsigned.
