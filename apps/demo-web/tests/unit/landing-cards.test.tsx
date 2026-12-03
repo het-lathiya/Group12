@@ -27,8 +27,8 @@ describe("landing header session", () => {
     expect(screen.queryByRole("link", { name: "Sign in" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Get started" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /Account menu/ }));
-    expect(screen.getByText("traveller@example.test")).toBeVisible();
-    expect(screen.getByRole("button", { name: /Sign out/ })).toBeVisible();
+    expect(await screen.findByText("traveller@example.test")).toBeVisible();
+    expect(await screen.findByRole("button", { name: /Sign out/ })).toBeVisible();
     expect(screen.getAllByRole("link", { name: /TripBook/ })[0]).toHaveAttribute("href", "/");
   });
   it("shows Sign in and Get started when signed out", async () => {
