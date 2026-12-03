@@ -8,6 +8,8 @@
 | Built from | first written at `77e52ba`, the specification v1.3 with [Amendment A1](../spec/AMENDMENT_A1_AWS_RAG.md) and [Amendment A2](../spec/AMENDMENT_A2_ANY_CITY.md), the registers in `docs/spec/` and the records in `docs/progress/` |
 | Precedence | Where a course document and the specification disagree, the specification wins (CLAUDE.md §13) |
 
+Typeset PDFs of every document are in docs/course/pdf/ (built with scripts/build_course_latex.sh).
+
 ## Course rules (IMD-221)
 
 - One file per document, all under `docs/course/`.

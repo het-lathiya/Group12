@@ -1,0 +1,18 @@
+% Pandoc template for the IT314 Group 12 course documents (used by scripts/build_course_latex.sh).
+\documentclass[11pt,a4paper]{article}
+\usepackage{tripbook-course}
+\usepackage{amssymb}
+\usepackage[export]{adjustbox}
+\setcounter{secnumdepth}{0}
+\tracinglostchars=2
+\providecommand{\tightlist}{\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\providecommand{\pandocbounded}[1]{\adjustbox{max width=\linewidth,max height=0.72\textheight}{#1}}
+\newcommand{\tbcode}[1]{{\ttfamily #1}}
+\newcommand{\tbtable}{\footnotesize\sloppy\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.18}}
+$for(header-includes)$
+$header-includes$
+$endfor$
+\begin{document}
+\coursetitlepage{$title$}
+$body$
+\end{document}

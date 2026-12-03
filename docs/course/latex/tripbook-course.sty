@@ -1,0 +1,130 @@
+% tripbook-course.sty: shared layout for the IT314 Group 12 course documents.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{tripbook-course}[2026/12/03 IT314 Group 12 course document style]
+
+% Page and fonts
+\RequirePackage[a4paper,margin=2.5cm,headheight=14pt,headsep=0.8cm,footskip=1.0cm]{geometry}
+\RequirePackage{iftex}
+\ifXeTeX
+  \RequirePackage{fontspec}
+  \setmainfont{texgyretermes}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,ItalicFont=*-italic,BoldItalicFont=*-bolditalic]
+  \setsansfont{texgyreheros}[Extension=.otf,Scale=0.92,UprightFont=*-regular,BoldFont=*-bold,ItalicFont=*-italic,BoldItalicFont=*-bolditalic]
+  \setmonofont{texgyrecursor}[Extension=.otf,Scale=0.95,UprightFont=*-regular,BoldFont=*-bold,ItalicFont=*-italic,BoldItalicFont=*-bolditalic]
+\else
+  \RequirePackage[T1]{fontenc}
+  \RequirePackage[utf8]{inputenc}
+  \RequirePackage{newtxtext,newtxmath}
+  \RequirePackage[scaled=0.92]{helvet}
+  \RequirePackage{textcomp}
+\fi
+\RequirePackage{microtype}
+\RequirePackage[english]{babel}
+
+% Spacing and lists
+\RequirePackage{setspace}
+\setstretch{1.08}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.55em plus 0.1em minus 0.05em}
+\RequirePackage{enumitem}
+\setlist{itemsep=0.25em,topsep=0.35em,parsep=0pt,leftmargin=1.4em}
+\setlist[itemize,1]{label=\textbullet}
+\RequirePackage{needspace}
+\clubpenalty=10000
+\widowpenalty=10000
+\emergencystretch=3em
+\RequirePackage{ragged2e}
+
+% Colours, links, graphics
+\RequirePackage[table]{xcolor}
+\definecolor{tbdark}{HTML}{1F2937}
+\definecolor{tbrule}{HTML}{9CA3AF}
+\definecolor{tbshade}{HTML}{F3F4F6}
+\RequirePackage{graphicx}
+\RequirePackage{float}
+\RequirePackage[hidelinks]{hyperref}
+\hypersetup{colorlinks=true,linkcolor=tbdark,urlcolor=tbdark,citecolor=tbdark,pdfcreator={},pdfproducer={}}
+\RequirePackage{xurl}
+\urlstyle{same}
+
+% Tables
+\RequirePackage{array}
+\RequirePackage{booktabs}
+\RequirePackage{tabularx}
+\RequirePackage{longtable}
+\RequirePackage{multirow}
+\RequirePackage{calc}
+\renewcommand{\arraystretch}{1.25}
+\setlength{\LTpre}{0.6em}
+\setlength{\LTpost}{0.6em}
+\newcolumntype{L}{>{\RaggedRight\arraybackslash}X}
+
+% Headings: sans serif, numbered
+\RequirePackage{titlesec}
+\titleformat{\section}{\needspace{6\baselineskip}\sffamily\Large\bfseries\color{tbdark}}{\thesection}{0.6em}{}[\vspace{0.15em}{\color{tbrule}\titlerule[0.6pt]}]
+\titleformat{\subsection}{\needspace{5\baselineskip}\sffamily\large\bfseries\color{tbdark}}{\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}{\sffamily\normalsize\bfseries\color{tbdark}}{\thesubsubsection}{0.6em}{}
+\titleformat{\paragraph}[runin]{\sffamily\normalsize\bfseries\color{tbdark}}{}{0pt}{}[.]
+\titlespacing*{\section}{0pt}{1.4em}{0.7em}
+\titlespacing*{\subsection}{0pt}{1.1em}{0.4em}
+\titlespacing*{\subsubsection}{0pt}{0.9em}{0.3em}
+\setcounter{secnumdepth}{3}
+
+% Header and footer
+\RequirePackage{lastpage}
+\RequirePackage{fancyhdr}
+\newcommand{\tb@short}{Course Document}
+\newcommand{\courseshorttitle}[1]{\renewcommand{\tb@short}{#1}}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\sffamily\footnotesize\color{tbdark}IT314 Group 12 \textperiodcentered\ \tb@short}
+\fancyfoot[C]{\sffamily\footnotesize\color{tbdark}Page \thepage\ of \pageref*{LastPage}}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0pt}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\sffamily\footnotesize\color{tbdark}Page \thepage\ of \pageref*{LastPage}}\renewcommand{\headrulewidth}{0pt}}
+
+% Title block values (override before \coursetitlepage)
+\newcommand{\tb@date}{3 December 2026}
+\newcommand{\coursedate}[1]{\renewcommand{\tb@date}{#1}}
+\newcommand{\tb@repo}{https://github.com/het-lathiya/Group12}
+\newcommand{\tb@live}{https://gr-7fc38db4bd524b78b0bb8503a8931e01.ecs.ap-south-1.on.aws}
+\newcommand{\courseliveurl}[1]{\renewcommand{\tb@live}{#1}}
+\newcommand{\tb@extra}{}
+\newcommand{\coursetitleextra}[1]{\renewcommand{\tb@extra}{#1}}
+
+% \coursetitlepage[short title]{document title}: title block on the first page.
+\newcommand{\coursetitlepage}[2][]{%
+  \if\relax\detokenize{#1}\relax\courseshorttitle{#2}\else\courseshorttitle{#1}\fi
+  \hypersetup{pdftitle={#2 -- IT314 Group 12}}%
+  \thispagestyle{plain}%
+  \begin{center}
+    {\sffamily\normalsize\color{tbdark}IT314 Software Engineering --- Course Project\par}
+    \vspace{0.9em}
+    {\sffamily\LARGE\bfseries\color{tbdark}#2\par}
+    \vspace{0.5em}
+    {\sffamily\large Group 12\par}
+    \vspace{0.3em}
+    {\large AI Travel Planner (TripBook)\par}
+    \vspace{0.8em}
+    {\color{tbrule}\rule{0.6\textwidth}{0.6pt}\par}
+    \vspace{0.6em}
+    \small
+    \begin{tabular}{@{}r@{\hspace{0.8em}}l@{}}
+      University & Dhirubhai Ambani University, Autumn 2026-27\\
+      Instructor & Prof.\ Saurabh Tiwari\\
+      Group leader & Nidhi Chauhan\\
+      Date & \tb@date\\
+      Repository & \url{\tb@repo}\\
+      Live application & \url{\tb@live}\\
+      \tb@extra
+    \end{tabular}
+  \end{center}
+  \vspace{1.2em}
+}
+
+% Small boxed code blocks (used by the converted documents)
+\RequirePackage{fancyvrb}
+\RequirePackage{fvextra}
+\RequirePackage[most]{tcolorbox}
+\newtcolorbox{tbcodebox}{colback=tbshade,colframe=tbrule,boxrule=0.4pt,arc=1.5pt,left=4pt,right=4pt,top=3pt,bottom=3pt,breakable}
+
+\endinput
