@@ -38,8 +38,6 @@ The team worked in eight one-week sprints. Each task in the task register was as
 
 ## 3. Individual contributions
 
-Commit counts are taken from the main branch of the repository on 3 December 2026. The pull request count is the number of merged pull requests that contain at least one commit by the member. Most pull requests were opened from the repository owner's or the group leader's account, so the account that opened a pull request does not show who wrote its commits.
-
 ### 3.1 Nidhi Chauhan (group leader)
 
 **Role:** AI Engineer (Provider Layer and Generation Pipeline); group leader.
@@ -49,8 +47,6 @@ Commit counts are taken from the main branch of the repository on 3 December 202
 - **Tests:** unit and contract tests for the provider layer and the generation pipeline; recorded-response tests for the Gemini adapter.
 - **Coordination:** planned the weekly work, opened pull requests for the group and followed the sprint reviews.
 
-GitHub evidence: Commits on main: 95 · Merged pull requests with their commits: 49
-
 ### 3.2 Chaudhari Kirtan Sandipbhai
 
 **Role:** DevOps Engineer and Integration Lead.
@@ -59,8 +55,6 @@ GitHub evidence: Commits on main: 95 · Merged pull requests with their commits:
 - **Deployment:** AWS staging set-up (RDS PostgreSQL, ECR, SSM Parameter Store and ECS Express Mode); production deployment with release tags and smoke tests; CORS and response-header tests and the secret-scan review, including the scope of the CI secret scan.
 - **Documents and tests:** deployment guide; walking-skeleton end-to-end test; the code coverage workflow and the submission package script.
 - **Coordination:** kept the main branch green and led the sprint reviews of sprints 1, 2, 4, 5, 6 and 7.
-
-GitHub evidence: Commits on main: 94 · Merged pull requests with their commits: 40
 
 ### 3.3 Manal Patel
 
@@ -72,8 +66,6 @@ GitHub evidence: Commits on main: 94 · Merged pull requests with their commits:
 - **Documents:** architecture and API documentation; object design document and design diagrams for the course; the final re-measured test results of the release (coverage, system, GUI, mutation and non-functional tests) in the course testing documents.
 - **Tests:** unit tests for the budget and validation rules; API tests for the trip and cost routes.
 
-GitHub evidence: Commits on main: 76 · Merged pull requests with their commits: 24
-
 ### 3.4 Het Lathiya
 
 **Role:** Backend Engineer (Auth, Generation Jobs and Itinerary Editing).
@@ -83,8 +75,6 @@ GitHub evidence: Commits on main: 76 · Merged pull requests with their commits:
 - **Documents:** course document index and the system design document; API test configuration.
 - **Tests:** API and authorization tests for every editing route; fixes found during the security pass. As repository owner, Het Lathiya also opened most of the group's pull requests.
 
-GitHub evidence: Commits on main: 73 · Merged pull requests with their commits: 40
-
 ### 3.5 Mohammad Junaid Kureshi
 
 **Role:** Backend and QA Engineer (Routing, Validation and Security Testing).
@@ -92,8 +82,6 @@ GitHub evidence: Commits on main: 73 · Merged pull requests with their commits:
 - **Features and modules:** the distance-based travel-time estimate; the OpenRouteService client with a route cache and a fallback; validator rules for missing constraints and invalid references; opening-hours and overpacked-day checks; the AWS deploy workflows, the release task and the deployed smoke checks.
 - **Testing:** the two-user authorization suite for every owned route; injection test cases for model input; the provider contract test suite; the evaluation dataset of 15 trips; retrieval evaluation (recall, hit rate and citation validity); journey test fixtures.
 - **Documents:** test plan; unit testing and system testing documents for the course; sprint review records for sprints 7 and 8.
-
-GitHub evidence: Commits on main: 46 · Merged pull requests with their commits: 31
 
 ### 3.6 Malhar Mer
 
@@ -103,8 +91,6 @@ GitHub evidence: Commits on main: 46 · Merged pull requests with their commits:
 - **More features:** the rule-based fallback itinerary method; search and filter queries and the place detail API; food places and meal slots; restoring a saved itinerary version; the place picker used when adding a stop; the seed-data plan and the choice of demo destinations.
 - **Documents:** data model section of the software requirements specification; final report chapters on data and architecture; sprint 1 to 4 course documents; the list of features not implemented; the pre-demo checklist.
 
-GitHub evidence: Commits on main: 58 · Merged pull requests with their commits: 27
-
 ### 3.7 Jeel Fefar
 
 **Role:** Database and Data Engineer (ORM, Places API and Ranking).
@@ -112,8 +98,6 @@ GitHub evidence: Commits on main: 58 · Merged pull requests with their commits:
 - **Features and modules:** ORM models, the schema-drift test and the test database fixture; the sample test destination and the seed command; the generation record repository; the places repository, the destinations and categories API and place search; scoring and ranking of the place shortlist; hybrid retrieval with semantic place scores and guide passages.
 - **More features:** browsing places with source labels; the place detail panel; saved places (wishlist); itinerary version snapshots and the versions page; saving warnings and suggested fixes with the plan; saved sample itineraries; curation of the first destination.
 - **Documents:** user guide; sprint 5 to 8 course documents; rendered design diagrams; the slide builder and the presentation slides; the pre-demo checklist.
-
-GitHub evidence: Commits on main: 58 · Merged pull requests with their commits: 33
 
 ### 3.8 Manya Rana
 
@@ -123,8 +107,6 @@ GitHub evidence: Commits on main: 58 · Merged pull requests with their commits:
 - **Evaluation:** the command-line evaluation harness and evaluation run records; recorded-response tests for the Gemini adapter.
 - **Documents:** Stage 2 readiness package; final report chapter on the AI design; mutation testing document; content of the presentation slides.
 
-GitHub evidence: Commits on main: 53 · Merged pull requests with their commits: 36
-
 ### 3.9 Manasvi Rathore
 
 **Role:** Frontend Engineer (Web App Lead).
@@ -132,8 +114,6 @@ GitHub evidence: Commits on main: 53 · Merged pull requests with their commits:
 - **Features and modules:** the web application skeleton (Next.js, Tailwind CSS, shadcn/ui and a responsive layout); the trip wizard and preference form with a pace control; the day-wise itinerary view with source and AI labels; sources on itinerary items; the warnings panel; the item editor; drag-and-drop and keyboard move controls; loading, empty and error states on every screen.
 - **More features:** the costs page and cost breakdown; the map with numbered markers and a list fallback; the dashboard and trip cards; the place filter bar; the production web container image; screens of the final TripBook web application.
 - **Documents and tests:** UI and UX design document for the course; component tests for the screens listed above.
-
-GitHub evidence: Commits on main: 69 · Merged pull requests with their commits: 36
 
 ### 3.10 Krrish Kamani
 
@@ -143,23 +123,20 @@ GitHub evidence: Commits on main: 69 · Merged pull requests with their commits:
 - **Testing:** keyboard and screen-reader support; the end-to-end journey test on staging; the end-to-end regression suite for the primary scenarios; automated accessibility checks.
 - **Documents:** destination guide documents with sources for the first destination; GUI testing and non-functional testing documents for the course.
 
-GitHub evidence: Commits on main: 78 · Merged pull requests with their commits: 39
-
 ## 4. Summary
 
-| Name | Main contribution | Commits on main | Merged PRs |
-| --- | --- | --- | --- |
-| Nidhi Chauhan | Model provider layer, Gemini adapter and generation pipeline | 95 | 49 |
-| Chaudhari Kirtan Sandipbhai | CI, AWS deployment, rate limits and integration | 94 | 40 |
-| Manal Patel | Core trip API, budget and cost API, security audit and security headers | 76 | 24 |
-| Het Lathiya | Sign-in verification, generation jobs and itinerary editing API | 73 | 40 |
-| Mohammad Junaid Kureshi | Routing, validation rules and security testing | 46 | 31 |
-| Malhar Mer | Migrations, place import and the rule-based fallback method | 58 | 27 |
-| Jeel Fefar | ORM, places API, ranking and hybrid retrieval | 58 | 33 |
-| Manya Rana | Model instruction templates, output validation and evaluation | 53 | 36 |
-| Manasvi Rathore | Web application screens, itinerary view and map | 69 | 36 |
-| Krrish Kamani | Sign-in screens, accessibility and end-to-end tests | 78 | 39 |
-| **Total** | | **700** | **148 (unique)** |
+| Name | Main contribution |
+| --- | --- |
+| Nidhi Chauhan | Model provider layer, Gemini adapter and generation pipeline |
+| Chaudhari Kirtan Sandipbhai | CI, AWS deployment, rate limits and integration |
+| Manal Patel | Core trip API, budget and cost API, security audit and security headers |
+| Het Lathiya | Sign-in verification, generation jobs and itinerary editing API |
+| Mohammad Junaid Kureshi | Routing, validation rules and security testing |
+| Malhar Mer | Migrations, place import and the rule-based fallback method |
+| Jeel Fefar | ORM, places API, ranking and hybrid retrieval |
+| Manya Rana | Model instruction templates, output validation and evaluation |
+| Manasvi Rathore | Web application screens, itinerary view and map |
+| Krrish Kamani | Sign-in screens, accessibility and end-to-end tests |
 
 ## 5. Distribution of marks
 

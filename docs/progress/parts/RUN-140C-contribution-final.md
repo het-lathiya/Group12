@@ -52,3 +52,11 @@ Files changed: `docs/course/15-contribution.md`, `15-contribution-evidence.json`
 | Identity and attribution checks | Nidhi Chauhan as author and committer; the attribution check prints nothing |
 
 Not run: `make check` and `make e2e` (documentation only; CI covers).
+
+## RUN-140C.2 (same branch, same PR)
+
+- The "GitHub evidence" line was removed from all ten member sections.
+- The method paragraph at the start of section 3 was removed: the commit-count sentence and the sentence on which account opened pull requests.
+- Section 4 "Summary" now has two columns, Name and Main contribution. There are no count columns and no totals row.
+- `15-contribution-evidence.json` is unchanged. It is a data file and is not shown in the PDF; the counts table above stays as the record.
+- The PDF was printed again with the same renderer and layout: 5 pages, with the header and "Page N of 5" on every page. The pypdf check pattern adds "commits on main", "merged pull requests", "github evidence", "declaration" and "signature" to the earlier list. The only hits are "AI Travel Planner" and the role titles "Fallback Planner" and "Prompt Engineering".
