@@ -258,6 +258,14 @@ export function Footer() {
     <footer className="no-print mt-16 border-t border-hair bg-white">
       <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-6 text-xs text-muted md:px-6">
         <p><span className="font-extrabold text-slate">TripBook</span> © 2026 Group 12. Travel planned with AI.</p>
+        {/* Geoapify's free plan requires this link; it matches places to their photos. */}
+        <p>
+          Place photos matched with{" "}
+          <a href="https://www.geoapify.com/" target="_blank" rel="noopener noreferrer" className="underline hover:text-coral">
+            Powered by Geoapify<span className="sr-only"> (opens in a new tab)</span>
+          </a>{" "}
+          · © OpenStreetMap contributors
+        </p>
         <nav aria-label="Information" className="flex gap-5">
           <Link href="/privacy/" className="flex min-h-[44px] items-center hover:text-coral sm:min-h-0">Privacy</Link>
           <Link href="/terms/" className="flex min-h-[44px] items-center hover:text-coral sm:min-h-0">Terms</Link>

@@ -24,6 +24,7 @@ export default function Privacy() {
           <li>OpenStreetMap data, through Nominatim (city search) and Overpass (places), and OpenFreeMap map tiles.</li>
           <li>Wikivoyage, Wikipedia and Wikimedia Commons, for destination guides and place photos.</li>
           <li>OpenRouteService, for travel times between stops.</li>
+          <li>Geoapify, to match places to their Wikidata and Wikipedia entries so their photos can be shown. It receives place names and coordinates, never your details.</li>
         </ul>
       </section>
       <section>
