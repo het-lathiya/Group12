@@ -64,6 +64,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.ai import factory, limits
 from app.ai.errors import (
     InvalidOutputKind,
+    ProviderAuthError,
     ProviderError,
     ProviderInvalidOutput,
     ProviderQuotaExhausted,
@@ -120,6 +121,8 @@ FALLBACK_CAUSES: Final = {
     "provider_rate_limited": ProviderRateLimited,
     "provider_unavailable": ProviderUnavailable,
 }
+# Errors that belong to one API key: the same generation switches to the next configured key.
+KEY_ERRORS: Final = (ProviderRateLimited, ProviderQuotaExhausted, ProviderAuthError)
 GROQ_TRIGGERS: Final = (
     ProviderUnavailable,
     ProviderRateLimited,
@@ -611,6 +614,61 @@ async def accept_result(
     await finish(job, request, provider, first, usage=result.usage, metadata=metadata)
 
 
+async def try_other_keys(
+    job: Job,
+    request: GenerationRequest,
+    failed: ModelProvider,
+    provider_started: float,
+    metadata: ModelMetadata,
+    error: ProviderError,
+) -> ProviderError | None:
+    """After a key error, try each other configured key once inside the shared allowance.
+
+    Returns None when a key answered (the job is handled), else the last error, which then takes
+    today's path (Groq, then the labelled rule-based plan). A non-key error stops the loop: the
+    service itself is failing, so another key of it would not help.
+    """
+    for other in factory.other_keys(failed):
+        allowance = min(
+            GEMINI_TIME_ALLOWANCE_S - (time.perf_counter() - provider_started),
+            REPAIR_DEADLINE_S - job.elapsed_ms() / 1000,
+        )
+        if allowance <= 0:
+            break
+        breaker = factory.breaker_for(other)
+        try:
+            async with asyncio.timeout(allowance):
+                result = await other.generate_itinerary(request)
+        except ProviderInvalidOutput as exc:
+            breaker.record_success()
+            await job.mark_validating()
+            await end_invalid_output(
+                job,
+                request,
+                output_check.summary(kind=exc.kind),
+                provider=other,
+                usage=None,
+                metadata=metadata,
+            )
+            return None
+        except (ProviderError, TimeoutError) as exc:
+            error = exc if isinstance(exc, ProviderError) else ProviderTimeout()
+            breaker.record_failure(error)
+            logger.warning(
+                "generation %s next key failed: %s", job.generation_id, error.failure_reason
+            )
+            if not isinstance(error, KEY_ERRORS):
+                break
+        else:
+            if result.fallback_from is None:
+                breaker.record_success()
+            else:
+                breaker.record_failure(FALLBACK_CAUSES[result.fallback_from]())
+            await accept_result(job, request, other, result, metadata)
+            return None
+    return error
+
+
 async def try_groq(
     job: Job, request: GenerationRequest, provider_started: float, primary_metadata: ModelMetadata
 ) -> bool:
@@ -808,6 +866,11 @@ async def run(generation_id: UUID, provider: ModelProvider, sessions: Sessions) 
     except ProviderError as exc:
         breaker.record_failure(exc)
         logger.warning("generation %s provider error %s", generation_id, exc.failure_reason)
+        if isinstance(exc, KEY_ERRORS):
+            last = await try_other_keys(job, request, provider, provider_started, metadata, exc)
+            if last is None:
+                return
+            exc = last
         if (
             provider.name == "GEMINI"
             and isinstance(exc, GROQ_TRIGGERS)
