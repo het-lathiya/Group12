@@ -1,6 +1,6 @@
 {
-  "source_main": "46b07576cea3c84cc4ccbd711a8d073aeb8754a8",
-  "captured_at": "2026-12-02T20:49:00.912838+00:00",
+  "source_main": "bda83b7034b1341eb07655313d78871b7b66013a",
+  "captured_at": "2026-12-03T12:38:15.934821+05:30",
   "roles": {
     "Manal": "Backend Engineer (Core API and Budget)",
     "Het": "Backend Engineer (Auth, Generation Jobs and Itinerary Editing)",
@@ -3134,7 +3134,7 @@
       "email": "chaudharikirtan03@gmail.com"
     },
     "Nidhi": {
-      "count": 88,
+      "count": 90,
       "name": "Nidhi Chauhan",
       "email": "202401128@dau.ac.in"
     },
@@ -3144,7 +3144,7 @@
       "email": "krrishkamani51@gmail.com"
     },
     "Het": {
-      "count": 71,
+      "count": 72,
       "name": "Het Lathiya",
       "email": "lathiyahet3942@gmail.com"
     },
@@ -3153,18 +3153,18 @@
       "name": "Manasvi Rathore",
       "email": "202301108@dau.ac.in"
     },
+    "Jeel": {
+      "count": 57,
+      "name": "Jeel Fefar",
+      "email": "jeelfefar487@gmail.com"
+    },
     "Malhar": {
       "count": 56,
       "name": "Malhar Mer",
       "email": "mermalhar32@gmail.com"
     },
-    "Jeel": {
-      "count": 55,
-      "name": "Jeel Fefar",
-      "email": "jeelfefar487@gmail.com"
-    },
     "Manya": {
-      "count": 51,
+      "count": 52,
       "name": "Manya Rana",
       "email": "manyarana06@gmail.com"
     },
@@ -3174,13 +3174,19 @@
       "email": "manalvg2557@gmail.com"
     },
     "Junaid": {
-      "count": 43,
+      "count": 44,
       "name": "Mohammad Junaid Kureshi",
       "email": "junaid29707@gmail.com"
     }
   },
-  "shortlog": "    91\tchaudhari kirtan sandipbhai <chaudharikirtan03@gmail.com>\n    88\tNidhi Chauhan <202401128@dau.ac.in>\n    77\tKrrish Kamani <krrishkamani51@gmail.com>\n    71\tHet Lathiya <lathiyahet3942@gmail.com>\n    68\tManasvi Rathore <202301108@dau.ac.in>\n    56\tMalhar Mer <mermalhar32@gmail.com>\n    55\tJeel Fefar <jeelfefar487@gmail.com>\n    51\tManya Rana <manyarana06@gmail.com>\n    47\tManal Patel <manalvg2557@gmail.com>\n    43\tMohammad Junaid Kureshi <junaid29707@gmail.com>\n",
+  "shortlog": "    91\tchaudhari kirtan sandipbhai <chaudharikirtan03@gmail.com>\n    90\tNidhi Chauhan <202401128@dau.ac.in>\n    77\tKrrish Kamani <krrishkamani51@gmail.com>\n    72\tHet Lathiya <lathiyahet3942@gmail.com>\n    68\tManasvi Rathore <202301108@dau.ac.in>\n    57\tJeel Fefar <jeelfefar487@gmail.com>\n    56\tMalhar Mer <mermalhar32@gmail.com>\n    52\tManya Rana <manyarana06@gmail.com>\n    47\tManal Patel <manalvg2557@gmail.com>\n    44\tMohammad Junaid Kureshi <junaid29707@gmail.com>\n",
   "merged_pr_query": [
+    {
+      "number": 352,
+      "url": "https://github.com/het-lathiya/Group12/pull/352",
+      "author": "Nidhi9864",
+      "reviews": []
+    },
     {
       "number": 351,
       "url": "https://github.com/het-lathiya/Group12/pull/351",
@@ -4040,27 +4046,27 @@
     }
   ],
   "course": {
-    "Nidhi": "01-requirements.md; 15-contribution.md/PDF and 12-not-implemented.md (RUN-114B draft refresh); RUN-113 demo script/video plan; 01-requirements.md final refresh (RUN-138); demo script (RUN-122A); 15-contribution draft refresh (RUN-140A, this branch)",
-    "Kirtan": "Coverage workflow (PR #302); submission ZIP builder (RUN-102); SG-7 pre-close record (RUN-114B draft)",
+    "Nidhi": "01-requirements.md; 15-contribution.md/PDF and 12-not-implemented.md (RUN-114B draft refresh); RUN-113 demo script/video plan; 01-requirements.md final refresh (RUN-138); demo script (RUN-122A); 15-contribution draft refresh (RUN-140A, this branch); README, 15-contribution final document and PDF (RUN-140B.1)",
+    "Kirtan": "Coverage workflow (PR #302); submission ZIP builder (RUN-102); SG-7 pre-close record (RUN-114B draft); IMP-801 production record (RUN-140B.1)",
     "Manal": "04-object-design.md; 11-design-diagrams.md (main); 04-object-design.md and 11-design-diagrams.md final refresh (RUN-138)",
-    "Het": "Course index; 03-system-design.md (main); IMD-228 decision row (RUN-140A, this branch)",
-    "Junaid": "05-unit-testing.md; 06-system-testing.md (main, PR #302); 05-unit-testing.md and 06-system-testing.md final refresh (RUN-138); SG-7 result and Sprint 7 index (RUN-140A, this branch)",
-    "Malhar": "02-sprints/sprint-1.md through sprint-4.md; provider-chain/live-results course refresh (PR #316); 03-system-design.md, 04 §6, sprint-8, 12-not-implemented.md and README (RUN-122A); 03, 12 and README final refresh (RUN-138)",
-    "Jeel": "02-sprints/sprint-5.md through sprint-8.md; original 12-not-implemented.md; slides S1–S5 (RUN-113); Sprint 7/8 progress/course refresh (RUN-114B draft); slides S1–S5 (RUN-122A); Sprint 7/8 final-state diagrams (RUN-138); slide builder and deck (RUN-139); rendered diagram PNGs and deck rebuild (RUN-140A, this branch)",
-    "Manya": "08-mutation-testing.md (main, PR #302); slides S6–S10 (RUN-113); slides S6–S10 (RUN-122A); 08-mutation-testing.md final re-run (RUN-138); slide content (RUN-139); S7 numbers (RUN-140A, this branch)",
+    "Het": "Course index; 03-system-design.md (main); IMD-228 decision row (RUN-140A, this branch); IMD-232 note (RUN-140B.1)",
+    "Junaid": "05-unit-testing.md; 06-system-testing.md (main, PR #302); 05-unit-testing.md and 06-system-testing.md final refresh (RUN-138); SG-7 result and Sprint 7 index (RUN-140A, this branch); SG-7 re-evaluation and SG-8 result (RUN-140B.1)",
+    "Malhar": "02-sprints/sprint-1.md through sprint-4.md; provider-chain/live-results course refresh (PR #316); 03-system-design.md, 04 §6, sprint-8, 12-not-implemented.md and README (RUN-122A); 03, 12 and README final refresh (RUN-138); 12-not-implemented.md §9 final release limits (RUN-140B.1)",
+    "Jeel": "02-sprints/sprint-5.md through sprint-8.md; original 12-not-implemented.md; slides S1–S5 (RUN-113); Sprint 7/8 progress/course refresh (RUN-114B draft); slides S1–S5 (RUN-122A); Sprint 7/8 final-state diagrams (RUN-138); slide builder and deck (RUN-139); rendered diagram PNGs and deck rebuild (RUN-140A, this branch); deck rebuild (RUN-140B.1)",
+    "Manya": "08-mutation-testing.md (main, PR #302); slides S6–S10 (RUN-113); slides S6–S10 (RUN-122A); 08-mutation-testing.md final re-run (RUN-138); slide content (RUN-139); S7 numbers (RUN-140A, this branch); slides S4 releases (RUN-140B.1)",
     "Manasvi": "13-ui-ux.md (main); 13-ui-ux.md §6 TripBook (RUN-138)",
     "Krrish": "07-gui-testing.md; 09-non-functional-testing.md (main, PR #302); 07-gui-testing.md and 09-non-functional-testing.md final-state sections (RUN-138)"
   },
   "refresh": {
-    "run": "RUN-140A",
+    "run": "RUN-140B.1",
     "as_of": "2026-12-03",
-    "status": "draft; final snapshot on 3 Dec after the v1.0.0 tag",
-    "unverified": "not verifiable in repo (operator to confirm)",
-    "marks": "equal split, 10% each, agreed by the team on 3 December 2026",
-    "signatures": "[team to fill]",
+    "status": "final document for submission",
+    "unverified": "not verified",
+    "marks": "MARKS_SPLIT not supplied; left blank for the team",
+    "signatures": "blank, signed by hand",
     "previous": {
-      "run": "RUN-114B",
-      "source_main": "7f43f4c4c7f24eabe4dab89cc11897329793245c"
+      "run": "RUN-140A",
+      "source_main": "46b07576cea3c84cc4ccbd711a8d073aeb8754a8"
     }
   },
   "pr_commit_evidence": [
@@ -8148,11 +8154,52 @@
           "owner": "Nidhi"
         }
       ]
+    },
+    {
+      "number": 352,
+      "url": "https://github.com/het-lathiya/Group12/pull/352",
+      "owners": [
+        "Nidhi",
+        "Het",
+        "Junaid",
+        "Jeel",
+        "Manya"
+      ],
+      "commits": [
+        {
+          "sha": "efe2a8ffc055959df74b2ee7cd06eab6f6e87154",
+          "owner": "Het"
+        },
+        {
+          "sha": "9e985d3f508e1b64b7b7ac5fd38edd4046b205a5",
+          "owner": "Jeel"
+        },
+        {
+          "sha": "b27e7932442fbd48bfb0ac3b864edfbb61a085be",
+          "owner": "Manya"
+        },
+        {
+          "sha": "20ac0c684bc45f065d76ea4c2803c9ae30343f38",
+          "owner": "Jeel"
+        },
+        {
+          "sha": "3d0815d3383f643f87a5922000ec31a58dce4223",
+          "owner": "Junaid"
+        },
+        {
+          "sha": "7bd044eee7cee7e83be68a8e7a0ce34f3c6f9394",
+          "owner": "Nidhi"
+        },
+        {
+          "sha": "bda83b7034b1341eb07655313d78871b7b66013a",
+          "owner": "Nidhi"
+        }
+      ]
     }
   ],
   "member_pr_counts": {
     "Nidhi": {
-      "merged_prs_with_authored_commits": 46,
+      "merged_prs_with_authored_commits": 47,
       "merged_pr_numbers": [
         195,
         200,
@@ -8199,9 +8246,10 @@
         324,
         329,
         350,
-        351
+        351,
+        352
       ],
-      "merged_prs_opened": 16
+      "merged_prs_opened": 17
     },
     "Kirtan": {
       "merged_prs_with_authored_commits": 39,
@@ -8276,7 +8324,7 @@
       "merged_prs_opened": 1
     },
     "Het": {
-      "merged_prs_with_authored_commits": 38,
+      "merged_prs_with_authored_commits": 39,
       "merged_pr_numbers": [
         2,
         196,
@@ -8315,12 +8363,13 @@
         340,
         344,
         346,
-        351
+        351,
+        352
       ],
       "merged_prs_opened": 125
     },
     "Junaid": {
-      "merged_prs_with_authored_commits": 29,
+      "merged_prs_with_authored_commits": 30,
       "merged_pr_numbers": [
         200,
         211,
@@ -8350,7 +8399,8 @@
         323,
         330,
         339,
-        350
+        350,
+        352
       ],
       "merged_prs_opened": 0
     },
@@ -8387,7 +8437,7 @@
       "merged_prs_opened": 0
     },
     "Jeel": {
-      "merged_prs_with_authored_commits": 31,
+      "merged_prs_with_authored_commits": 32,
       "merged_pr_numbers": [
         193,
         197,
@@ -8419,12 +8469,13 @@
         344,
         346,
         348,
-        350
+        350,
+        352
       ],
       "merged_prs_opened": 0
     },
     "Manya": {
-      "merged_prs_with_authored_commits": 34,
+      "merged_prs_with_authored_commits": 35,
       "merged_pr_numbers": [
         198,
         208,
@@ -8459,7 +8510,8 @@
         329,
         346,
         348,
-        350
+        350,
+        352
       ],
       "merged_prs_opened": 0
     },
@@ -8548,5 +8600,12 @@
       ],
       "merged_prs_opened": 0
     }
-  }
+  },
+  "reviews": [
+    {
+      "pr": 2,
+      "author": "kirtan-S111",
+      "state": "APPROVED"
+    }
+  ]
 }
