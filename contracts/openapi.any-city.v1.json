@@ -6620,7 +6620,7 @@
             "HTTPBearer": []
           }
         ],
-        "summary": "Compare intercity fares to my trip's destination",
+        "summary": "API-80 Compare intercity fares to my trip's destination",
         "tags": [
           "costs"
         ]
@@ -6668,7 +6668,7 @@
             "HTTPBearer": []
           }
         ],
-        "summary": "Stop counting the intercity fare in my trip's budget",
+        "summary": "API-82 Stop counting the intercity fare in my trip's budget",
         "tags": [
           "costs"
         ]
@@ -6724,7 +6724,7 @@
             "HTTPBearer": []
           }
         ],
-        "summary": "Count one intercity fare in my trip's budget",
+        "summary": "API-81 Count one intercity fare in my trip's budget",
         "tags": [
           "costs"
         ]
