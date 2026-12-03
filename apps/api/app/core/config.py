@@ -108,6 +108,9 @@ class Settings(BaseSettings):
     ]
     overpass_fallback_timeout_s: float = Field(default=45, gt=0)
     mediawiki_timeout_s: float = Field(default=10, gt=0)
+    # Optional: finds Wikidata/Wikipedia links for places without them, so the Commons photo
+    # step can show their photo (python -m app.places.photos). Empty turns the lookup off.
+    geoapify_api_key: SecretStr = SecretStr("")
     live_min_usable_places: int = Field(default=40, gt=0)
     live_data_ttl_days: int = Field(default=30, gt=0)
     live_daily_imports_per_user: int = Field(default=5, gt=0)

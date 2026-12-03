@@ -9,7 +9,7 @@ which tests replace with ``app.dependency_overrides``.
 
 from dataclasses import dataclass
 from functools import lru_cache
-from typing import Final
+from typing import TYPE_CHECKING, Final
 
 from app.core.config import ConfigError, Settings, get_settings
 from app.livedata.providers.base import (
@@ -18,6 +18,9 @@ from app.livedata.providers.base import (
     PhotoProvider,
     PlacesProvider,
 )
+
+if TYPE_CHECKING:
+    from app.livedata.providers.geoapify import GeoapifyLinks
 
 # The scenario of the fakes the factory builds; tests that need another scenario construct a fake
 # themselves or override the dependency.
@@ -85,6 +88,17 @@ def get_providers() -> LiveProviders:
 def reset_cache() -> None:
     """Forget the built providers, so the next call reads the settings again (tests)."""
     get_providers.cache_clear()
+
+
+def get_link_finder(settings: Settings | None = None) -> "GeoapifyLinks | None":
+    """Geoapify place links for the photo step; None when GEOAPIFY_API_KEY is empty."""
+    settings = settings or get_settings()
+    key = settings.geoapify_api_key.get_secret_value().strip()
+    if not key or key.startswith("<"):
+        return None
+    from app.livedata.providers.geoapify import GeoapifyLinks
+
+    return GeoapifyLinks(key, settings.mediawiki_timeout_s)
 
 
 def get_geocoder() -> GeocodingProvider:
