@@ -993,3 +993,32 @@ async def test_geoapify_links_are_stored_only_for_unlinked_places(
         after = {p.name: p for p in await places_of(db_session, destination_id)}
         first = after[finder.asked[0]]
         assert (first.osm_wikipedia, first.osm_wikidata) == ("en:Linked Place", "Q42")
+
+
+async def test_generation_photo_step_links_and_photographs_only_the_given_places_once(
+    db_session: AsyncSession, sessions: Sessions, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(place_photos, "_looked_up", set())
+    destination_id = await queued(db_session)
+    no_photos = StubPhotos(error=LiveDataUnavailable("http 503"))
+    assert await run(destination_id, sessions, with_photos(no_photos)) == "completed"
+    places = [p for p in await places_of(db_session, destination_id) if p.category != "stay"]
+    unlinked = [p for p in places if not (p.osm_wikidata or p.osm_wikipedia)]
+    linked = [p for p in places if p.osm_wikipedia]
+    chosen = [p.id for p in unlinked[:1] + linked[:1]]
+    finder, photos = StubFinder(), StubPhotos()
+
+    counts = await place_photos.photos_for_places(
+        destination_id, chosen, photos, finder, sessions=sessions
+    )
+
+    assert counts is not None
+    assert counts.kept == len(chosen)  # the linked place, and the one Geoapify just linked
+    after = {p.id: p for p in await places_of(db_session, destination_id)}
+    assert all(after[i].image_url for i in chosen)
+    assert sum(1 for p in after.values() if p.image_url) == len(chosen)  # nothing else touched
+    again = await place_photos.photos_for_places(
+        destination_id, chosen, photos, finder, sessions=sessions
+    )
+    assert again is None  # looked up once per process: no second Geoapify or Commons call
+    assert len(photos.calls) == 1
