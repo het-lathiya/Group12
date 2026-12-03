@@ -217,8 +217,12 @@ function HeroDemo() {
           {stops.map((s, i) => (
             <motion.button key={s.id} type="button" aria-pressed={i === sel} onClick={() => setSel(i)} animate={{ backgroundColor: i === sel ? "#fff1ec" : "#ffffff" }} className="flex w-full items-center gap-3 rounded-xl p-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral">
               <span className={`grid h-6 w-6 place-items-center rounded-full text-[11px] font-bold text-white ${i === sel ? "bg-coral-deep" : "bg-coral"}`}>{i + 1}</span>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={placePhoto(s.category === "Lunch" ? "food" : "sight")} alt="" className="h-9 w-9 rounded-lg bg-canvas object-contain p-1" />
+              {/* The category illustration is a 640×400 card with its icon tile centred (176 px square); cover-fit
+                  and a 2.25× zoom crop it to that tile, so the 36 px thumbnail shows the icon, not an empty card. */}
+              <span data-testid="stop-thumb" className="h-9 w-9 shrink-0 overflow-hidden rounded-lg bg-coral-wash">
+                {/* eslint-disable-next-line @next/next/no-img-element -- local decorative SVG, static export */}
+                <img src={placePhoto(s.category === "Lunch" ? "food" : "sight")} alt="" className="h-full w-full scale-[2.25] object-cover" />
+              </span>
               <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{s.name}</p><p className="text-[11px] text-muted">{s.time} • {s.category}</p></div>
               {i === sel && <motion.span layoutId="demo-dot" className="badge-mint">Selected</motion.span>}
             </motion.button>
