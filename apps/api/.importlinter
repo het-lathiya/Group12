@@ -10,7 +10,7 @@ include_external_packages = True
 
 ; §4.4 Layers: in every module, router may import service; service may import domain and
 ; repository; domain and repository never import service or router; clients and adapters sit
-; at the bottom (CLAUDE.md §4 rule 1). The container app.* picks up every module, including the
+; at the bottom (docs/guides/project-rules.md §4 rule 1). The container app.* picks up every module, including the
 ; extension modules when they are created. Each layer is optional (in parentheses) because a
 ; module creates only the files it needs (§4.3); a layer that exists is always checked.
 [importlinter:contract:layers]

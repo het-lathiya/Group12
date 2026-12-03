@@ -105,7 +105,7 @@ None.
 
 ## Proposed decisions
 
-The card and the specification disagree in the points below. CLAUDE.md says the specification wins. Here each is built so that both texts hold where possible, and recorded for a decision run.
+The card and the specification disagree in the points below. the project rules (docs/guides/project-rules.md) says the specification wins. Here each is built so that both texts hold where possible, and recorded for a decision run.
 
 - **PD-IMP-110-1 (configuration errors):** card IMP-110 step 3 (and IMP-207 step 1) names `ProviderConfigError`. §8.3, §8.4, §3.10 (MOD-B05) and later cards (IMP-302, IMP-401, IMP-403 use `ProviderAuthError`) name `ProviderAuthError` and `ProviderBadRequest`, both recording `config_error`. **Built:** `ProviderConfigError` as their common base; all three record `config_error` and are not retryable. Proposed: record this hierarchy in §8.3, or rename the card's term.
 - **PD-IMP-110-2 (fine-tuned stub):** card step 4 has the constructor raise `ProviderConfigError('fine-tuned adapter not enabled before Stage 2')`. §8.4 says every call raises `ProviderBadRequest("FINETUNED_MODEL not enabled in Stage 1")`. **Built:** the constructor and every operation raise `ProviderBadRequest` with the §8.4 message. It is a `ProviderConfigError`, so the card's behaviour holds too, apart from the message text.

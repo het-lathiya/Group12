@@ -15,7 +15,7 @@ E2E evidence: [run 47062092186](https://github.com/het-lathiya/Group12/actions/r
 
 | Finding | Severity | Reason not fixed here | Owner of the next step |
 | --- | --- | --- | --- |
-| SEC-05 body size limit | Medium | Needs a new error code (413) in the §6.3 envelope, which changes the API contract and the specification registers; CLAUDE.md §10 requires a team decision first | Team (proposed decision), then API owner |
+| SEC-05 body size limit | Medium | Needs a new error code (413) in the §6.3 envelope, which changes the API contract and the specification registers; the project rules §10 requires a team decision first | Team (proposed decision), then API owner |
 | SEC-06 token in `localStorage`, CSP `'unsafe-inline'` | Medium | Design change (nonces make every page dynamic; cookie sessions change the auth flow) | Team |
 | SEC-15 API uses the DB master user | Medium | Needs a new database role, an SSM value and an infrastructure change; AWS scripts are run only by the account owner | AWS account owner |
 | SEC-07 422 before 401 | Low | Changes the response order of every route for a small gain | Team |

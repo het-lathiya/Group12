@@ -65,7 +65,7 @@ Each is a proposed fix of a severity-1 or -2 gap (audit section 7), with its own
 - The audit's severity-3 gaps G15 to G22 have no proposed decision.
 - IMD-220 (c) does not repeat the IMD-215 cutoff; the register row says it still applies to the staging window (b).
 - `docs/guides/any-city-staging.md` and `docs/final-report.md` still call PD-AC-2 proposed; they are not in this part's files (G22).
-- PR #299 (IMP-732 gemini-v4-result) shows no review on GitHub and is merged; CLAUDE.md §11 asks for one approval.
+- PR #299 (IMP-732 gemini-v4-result) shows no review on GitHub and is merged; the project rules (docs/guides/project-rules.md) §11 asks for one approval.
 
 ## Blockers
 

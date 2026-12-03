@@ -82,7 +82,7 @@ None.
 
 ## Proposed decisions
 
-- **PD-IMP-219-1 (files touched for step 3):** the card lists "the auth module's profile creation code that holds `get_or_create_profile`". The SQL went to `auth/repository.py`, because services hold no SQL (CLAUDE.md §4). The setting reaches the service through `auth/deps.py` (`current_user`), which already holds the app's settings. Both files belong to the auth module. Proposed: name them on the card.
+- **PD-IMP-219-1 (files touched for step 3):** the card lists "the auth module's profile creation code that holds `get_or_create_profile`". The SQL went to `auth/repository.py`, because services hold no SQL (the project rules (docs/guides/project-rules.md) §4). The setting reaches the service through `auth/deps.py` (`current_user`), which already holds the app's settings. Both files belong to the auth module. Proposed: name them on the card.
 - **PD-IMP-219-2 (stub file name and header):** the stub file is still named `test_auth_stub.sql`, and its header says it is applied "ONLY" by the test fixture. Under A1 it is also applied by `make db-bootstrap` and the release task on RDS. The file was run unchanged, as the run requires. Proposed: amend the header comment (and possibly the name) in a later card owned by the migrations owner.
 
 ## Open issues

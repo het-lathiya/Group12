@@ -19,7 +19,7 @@
 
 ## Dependency reason
 
-`maplibre-gl` is the map library the stack names (CLAUDE.md §2, specification §9: "OpenFreeMap tiles + MapLibre GL JS"); IMP-508 step 1 adds it. Version 6.16.0 was released on 2026-10-25, more than two weeks before this run; the caret range follows the other entries of `package.json`, and the lock file pins the exact version. It brings its own types; no other package was added by hand (the lock file gains its transitive packages).
+`maplibre-gl` is the map library the stack names (the project rules (docs/guides/project-rules.md) §2, specification §9: "OpenFreeMap tiles + MapLibre GL JS"); IMP-508 step 1 adds it. Version 6.16.0 was released on 2026-10-25, more than two weeks before this run; the caret range follows the other entries of `package.json`, and the lock file pins the exact version. It brings its own types; no other package was added by hand (the lock file gains its transitive packages).
 
 ## Commands
 

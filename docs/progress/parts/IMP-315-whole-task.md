@@ -81,7 +81,7 @@ None for this part.
 
 ## Proposed decisions
 
-- **PD-IMP-315-1: a database error also falls back.** A1 §6.11 lists an embedding error and a missing index. CLAUDE.md §8 says any retrieval failure falls back, so `retrieve` also catches `SQLAlchemyError`.
+- **PD-IMP-315-1: a database error also falls back.** A1 §6.11 lists an embedding error and a missing index. the project rules (docs/guides/project-rules.md) §8 says any retrieval failure falls back, so `retrieve` also catches `SQLAlchemyError`.
 - **PD-IMP-315-2: `pm-1` in a contract description.** `PreferencesOut.effects` in `app/trips/schemas.py` still says "(pm-1)". Changing that text changes `contracts/openapi.v1.json`, which this run must keep unchanged. The next change to that contract should correct it.
 
 ## Open issues

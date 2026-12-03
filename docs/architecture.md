@@ -156,7 +156,7 @@ The container never migrates on start (IMD-38). Production migrations are forwar
 
 ### 3.1 Layers
 
-The API is a modular monolith (`apps/api/app/`). In every module, routers call services, services call domain code and repositories, and clients and adapters sit at the bottom (specification §3.2, CLAUDE.md §4).
+The API is a modular monolith (`apps/api/app/`). In every module, routers call services, services call domain code and repositories, and clients and adapters sit at the bottom (specification §3.2, the project rules §4).
 
 | Layer | Files | May import | Must not |
 | --- | --- | --- | --- |
@@ -227,7 +227,7 @@ Arrows point to the callee and show the main service calls; the binding rule is 
 - Routes (`apps/web/app/`): `(public)` landing, `/sign-in`, `/sign-up`; `/auth/callback`; `(app)` `/dashboard`, `/profile`, `/trips/new`, and per trip `/edit`, `/explore`, `/generate`, `/itinerary`, `/costs`, `/summary`, `/versions`.
 - Components by area in `apps/web/components/`: auth, costs, generation, itinerary, labels, map, places, profile, shell, states, trips, ui, versions.
 - The API client is generated from the contract: `apps/web/lib/api/schema.d.ts` (openapi-typescript) used through openapi-fetch; `make openapi-check` verifies it is current.
-- The browser displays what the API returns; it never computes prices, totals, times or travel gaps (CLAUDE.md §4 rule 5). Only the four `NEXT_PUBLIC_*` values reach it.
+- The browser displays what the API returns; it never computes prices, totals, times or travel gaps (the project rules §4 rule 5). Only the four `NEXT_PUBLIC_*` values reach it.
 
 ## 5. Authentication and authorization
 

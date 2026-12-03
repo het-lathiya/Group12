@@ -1,6 +1,6 @@
 # Adding a model provider
 
-How a new adapter, for example the Stage 2 `FINETUNED_MODEL`, joins the application and the provider contract suite (specification §8.3 and §8.19, FR-040, NFR-043). Stage 2 work still needs a recorded decision first (CLAUDE.md §8).
+How a new adapter, for example the Stage 2 `FINETUNED_MODEL`, joins the application and the provider contract suite (specification §8.3 and §8.19, FR-040, NFR-043). Stage 2 work still needs a recorded decision first (the project rules §8).
 
 ## 1. Write the adapter
 

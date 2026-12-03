@@ -20,7 +20,7 @@ Every field marked **TO BE FILLED BY &lt;member&gt;** is filled in by that membe
 - recovery codes;
 - personal data.
 
-Write only yes/no answers, roles, member names, dates and the facts the card asks for. Keys live in the team password manager and the hosting dashboards only (CLAUDE.md §6; [docs/secrets.md](../secrets.md)).
+Write only yes/no answers, roles, member names, dates and the facts the card asks for. Keys live in the team password manager and the hosting dashboards only (the project rules §6; [docs/secrets.md](../secrets.md)).
 
 ## 1. Accounts (Kirtan)
 
@@ -109,7 +109,7 @@ Official pages read, one row each:
 
 Add rows as needed.
 
-**Where the key lives.** `GEMINI_API_KEY` lives only in the team password manager and the hosting dashboards (Render settings; CLAUDE.md §6, [docs/secrets.md](../secrets.md)):
+**Where the key lives.** `GEMINI_API_KEY` lives only in the team password manager and the hosting dashboards (Render settings; the project rules §6, [docs/secrets.md](../secrets.md)):
 
 - It never goes into the repository, pull-request CI, an issue or chat.
 - A personal key for `make live-smoke` stays in the member's untracked `apps/api/.env`.

@@ -22,7 +22,7 @@
     - the date.
   - **Model ID rules:** the §8 rules for the identifier (one specific stable ID, never `-latest` or a preview ID), with no candidate picked.
   - **Pages read:** a table of the official pages read, with title, URL and date.
-  - **Where the key lives:** only in the password manager and the hosting dashboards (CLAUDE.md §6), never in pull-request CI, and with no `GOOGLE_API_KEY`.
+  - **Where the key lives:** only in the password manager and the hosting dashboards (the project rules (docs/guides/project-rules.md) §6), never in pull-request CI, and with no `GOOGLE_API_KEY`.
 
   It also says that the IMP-301 spike confirms the model and records the API style (OD-14) in `docs/decisions/gemini-setup.md`.
 - `docs/progress/parts/IMP-113-gemini-key-terms.md` (this record).

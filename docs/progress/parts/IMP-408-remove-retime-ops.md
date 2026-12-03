@@ -18,7 +18,7 @@
 
 - `apps/api/app/itinerary/router.py`: API-26 and API-27 take `CurrentUser` and `DbSession` and call `edits.patch_item` and `edits.remove_item`. No rules or SQL in the router.
 - `apps/api/app/itinerary/edits.py`: `patch_item` and `remove_item` translate the bodies into the IMP-407 `Retime` and `Remove` operations and call `apply_edit` unchanged (no new recalculation path; the PD-IMP-407-3 times rule applies). A private `_locate` finds the item's trip for the signed-in user. The operations themselves are unchanged.
-- `apps/api/app/itinerary/repository.py` (not in the part's list): `item_location(session, item_id, user_id)` returns the item's trip and day only when the trip belongs to the user and is not deleted. The query belongs to the table owner's repository (CLAUDE.md §4).
+- `apps/api/app/itinerary/repository.py` (not in the part's list): `item_location(session, item_id, user_id)` returns the item's trip and day only when the trip belongs to the user and is not deleted. The query belongs to the table owner's repository (the project rules (docs/guides/project-rules.md) §4).
 - `apps/api/tests/api/test_edits.py`: route tests (below). `planned_trip` gained an optional `must_visit` argument for TC-201.
 - `apps/api/tests/authz/route_matrix.py`: API-26 and API-27 rows (`foreign`); `Owned` gained `item_id` and `url()` fills `{item_id}`.
 - `apps/api/tests/authz/test_ownership.py` (not in the part's list): the `owned` fixture sets `item_id` to A's first itinerary item, which the two new matrix rows need.

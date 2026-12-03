@@ -87,4 +87,4 @@ None. The decisions of this run were given by the operator (D1 to D6) and are re
 - PR #200 (IMP-113) merged at 08:51 UTC during this run, without an approval; its records are templates with outcomes pending, so the staging block stands. Its part records hold no proposed decisions; nothing from it was added to the register.
 - No merged pull request has met the working agreement (IMD-68); approvals are needed from now on.
 - The Supabase local stack keeps its database volume across `make stack-down`, so a "clean clone" on a machine that ran the stack before does not start from a blank local database. Blank-schema migration was shown on the compose db and in CI.
-- CLAUDE.md §12 still describes one branch per part; IMD-66 overrides it. CLAUDE.md was not changed by this card.
+- the project rules (docs/guides/project-rules.md) §12 still describes one branch per part; IMD-66 overrides it. the project rules (docs/guides/project-rules.md) was not changed by this card.

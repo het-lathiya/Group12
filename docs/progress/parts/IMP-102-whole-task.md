@@ -37,7 +37,7 @@ No `.gitleaks.toml` was added: gitleaks found nothing in `docs/spec` or anywhere
 | `audit` | PR and push to main | pip-audit of the installed API dependencies (any finding fails); pip-audit of the venv's own installer, report only; `npm audit --audit-level=critical` in `apps/web` |
 | `api` | PR and push to main | service `postgres:16` (database `travel_test`, health check `pg_isready`); `TEST_DATABASE_URL` and `DATABASE_URL` set to the §4.7 default `postgresql+psycopg://postgres:postgres@localhost:5432/travel_test`; `make db-migrate`, `make test-api`, `make test-authz` |
 
-**.githooks/commit-msg** (POSIX sh). Removes `CLAUDE.md` and `.claude/` in any case, then rejects, case-insensitively, a line that starts with `co-authored-by:` (leading spaces allowed; rule `co-authored-by`) or one of the two forbidden tool words of card step 4 as a whole word (rule `tool-word`; word edges as perl `\b`, so `claude_code` and `claudette` are not whole-word matches). It prints `commit-msg: rule <name> failed: ...` and exits 1.
+**.githooks/commit-msg** (POSIX sh). Removes the project rules (docs/guides/project-rules.md) and the local tool settings folder in any case, then rejects, case-insensitively, a line that starts with `co-authored-by:` (leading spaces allowed; rule `co-authored-by`) or one of the two forbidden tool words of card step 4 as a whole word (rule `tool-word`; word edges as perl `\b`, so `claude_code` and `claudette` are not whole-word matches). It prints `commit-msg: rule <name> failed: ...` and exits 1.
 
 **scripts/check_attribution.sh** (bash). Reads `pull_request.base.sha`, `pull_request.head.sha` and `pull_request.body` from `$GITHUB_EVENT_PATH` (python3, present on the runner and on every member's machine; jq is not installed locally), never `HEAD`. For each commit of `git rev-list --no-merges <base>..<head>` it reports rule `team-email` (author email not in `TEAM_EMAILS`, compared without case; commas, spaces, semicolons or new lines separate the list), rule `committer` (committer name or email differs from the author) and the rule of the hook, which it runs as is on the message, so both apply the same rules. It then runs the hook on the pull-request body. Each failure prints `attribution: FAIL commit <sha7> rule <name> failed: ...` (emails are never printed); the last line is `attribution: PASS <n> commit(s) of <base7>..<head7> and the pull request body` or `attribution: FAIL <k> problem(s) in ...`. Exit 0 pass, 1 rule failure, 2 unusable input (empty `TEAM_EMAILS`, missing payload, commits not in the clone).
 
@@ -45,7 +45,7 @@ No `.gitleaks.toml` was added: gitleaks found nothing in `docs/spec` or anywhere
 
 **CODEOWNERS.** `/contracts/`, `/apps/api/migrations/`, `/apps/api/app/schemas/` → `@kirtan-S111`; `/apps/api/app/ai/` → `@Nidhi9864`. Kirtan only on the first three: see PD-G.
 
-**contributing.md.** Branch naming, Conventional Commits with the task ID, owner identity with the `-c` pair, one author, the hook and its rules, the two before-push checks of CLAUDE.md §12, pull-request title, assignee and reviewer, the template, API part before screen part, one migration per pull request, the six required checks, Rebase and merge only (IMD-63), the part record per pull request (IMD-62), when a part counts as done.
+**contributing.md.** Branch naming, Conventional Commits with the task ID, owner identity with the `-c` pair, one author, the hook and its rules, the two before-push checks of the project rules (docs/guides/project-rules.md) §12, pull-request title, assignee and reviewer, the template, API part before screen part, one migration per pull request, the six required checks, Rebase and merge only (IMD-63), the part record per pull request (IMD-62), when a part counts as done.
 
 **board-issues.md.** One row per task part of every card: 183 rows, 108 cards, 427 points (Sprint 1: 21 parts, 47 points; per-member totals 43/42 as in §14.3). Title `IMP-NNN · <part text as written on the card>` or `IMP-NNN · whole task`, GitHub assignee, labels `sprint-N` and `points-X`, status. The two IMP-101 parts are marked `merged`.
 
@@ -80,11 +80,11 @@ Message files in a scratch directory outside the repository, passed to `.githook
 | Message | Exit | Printed rule |
 | --- | --- | --- |
 | Subject plus a `Co-authored-by: Someone <...>` trailer | 1 | `commit-msg: rule co-authored-by failed: a line starts with 'Co-authored-by:' (one author per commit, IMD-61).` |
-| Subject naming the tool word, capitalised | 1 | `commit-msg: rule tool-word failed: the message names an AI tool or its vendor (IMD-61); only the paths CLAUDE.md and .claude/ may appear.` |
+| Subject naming the tool word, capitalised | 1 | `commit-msg: rule tool-word failed: the message names an AI tool or its vendor (IMD-61); only the paths the project rules (docs/guides/project-rules.md) and the local tool settings folder may appear.` |
 | Body naming the tool word followed by "code", lower case | 1 | `commit-msg: rule tool-word failed: ...` |
 | Vendor word in upper case | 1 | `commit-msg: rule tool-word failed: ...` |
 | Indented trailer in mixed case (`  co-AUTHORED-by: ...`) | 1 | `commit-msg: rule co-authored-by failed: ...` |
-| Only `CLAUDE.md` and `.claude/settings.json` | 0 | none |
+| Only the project rules (docs/guides/project-rules.md) and the local tool settings file | 0 | none |
 | `claude.md` and `.CLAUDE/` in other cases | 0 | none |
 | The word `claudette` | 0 | none |
 | An identifier `claude_code` (underscore joins the word, as perl `\b`) | 0 | none |
@@ -99,7 +99,7 @@ A scratch repository in the scratchpad (outside the repository, no remote, never
 | Message with a `Co-authored-by:` trailer | 1 | `attribution: FAIL commit a4d22f6 rule co-authored-by failed: a line starts with 'Co-authored-by:' (one author per commit, IMD-61).` |
 | Author and committer `outsider@example.com` | 1 | `attribution: FAIL commit ea6bb88 rule team-email failed: the author email is not in TEAM_EMAILS` |
 | Author Kirtan, committer `GitHub <noreply@github.com>` | 1 | `attribution: FAIL commit edb6488 rule committer failed: the committer differs from the author (author and commit as the part owner)` |
-| Clean commit, body (CRLF lines) naming the tool | 1 | `attribution: FAIL pull request body rule tool-word failed: the message names an AI tool or its vendor (IMD-61); only the paths CLAUDE.md and .claude/ may appear.` |
+| Clean commit, body (CRLF lines) naming the tool | 1 | `attribution: FAIL pull request body rule tool-word failed: the message names an AI tool or its vendor (IMD-61); only the paths the project rules (docs/guides/project-rules.md) and the local tool settings folder may appear.` |
 | Clean commit, empty `TEAM_EMAILS` | 2 | `attribution: ERROR TEAM_EMAILS is empty; set the repository variable TEAM_EMAILS (comma-separated)` |
 | Clean commit, `null` body | 0 | `attribution: PASS ...` |
 | Clean commit, `TEAM_EMAILS` upper case with ` ; ` separators | 0 | `attribution: PASS ...` |
@@ -278,7 +278,7 @@ None.
 
 - PD-G (CODEOWNERS second owner): §14.4 and card step 5 ask for "Kirtan plus one other owner" on `contracts/`, `apps/api/migrations/` and `apps/api/app/schemas/`. CODEOWNERS cannot require two approvals from listed owners (any one listed owner satisfies it) and the specification names no second owner, so only Kirtan is listed. Options for the team: name a second owner and require two approvals in branch protection for those paths by agreement, or accept one code-owner approval plus the named reviewer. "Require review from Code Owners" stays off until the team decides, so that Kirtan never has to approve his own contract parts.
 - PD-H (pip-audit scope): the blocking audit covers every installed API dependency (runtime and dev) at its installed version, taken from `pip freeze --exclude-editable`; it leaves out the venv's own `pip`, which `python -m venv` copies from the interpreter and which is not a project dependency. The venv's `pip` is audited in a report-only step so the finding stays visible. Making it blocking needs `make setup` to upgrade pip in the venv (for example `python -m venv --upgrade-deps`), a Makefile change outside this part.
-- PD-I (attribution rule wording): the hook and CI script apply card step 4 exactly (a line starting with `co-authored-by:`; the two tool words as whole words). The before-push perl check of CLAUDE.md §12 is broader (it also flags `co-authored-by` anywhere in a line, and the vendor word inside longer words). Anything that passes the perl check passes the hook, so there is no conflict in practice; the team may align the wording in a decision run.
+- PD-I (attribution rule wording): the hook and CI script apply card step 4 exactly (a line starting with `co-authored-by:`; the two tool words as whole words). The before-push perl check of the project rules (docs/guides/project-rules.md) §12 is broader (it also flags `co-authored-by` anywhere in a line, and the vendor word inside longer words). Anything that passes the perl check passes the hook, so there is no conflict in practice; the team may align the wording in a decision run.
 - PD-J (`api` job database URL): `make db-migrate` reads `DATABASE_URL` (§4.7), so the job sets both `DATABASE_URL` and `TEST_DATABASE_URL` to the §4.7 test default. No variable name is new.
 - PD-K (branch protection on this plan): the classic rule is saved but not enforced on a private repository of a personal account. Options: keep the working agreement above (card step 8) with the IMP-199 audit, move the repository to a GitHub Team organization, or make it public. Until then TC-343's "cannot be merged" half stays not verified.
 

@@ -6,7 +6,7 @@ One record per task part (IMD-62), added in the same pull request as the part's 
 
 **Base commit, not head commit.** The record names the commit of `origin/main` the part was built on. It never names its own head commit: Rebase and merge rewrites commit IDs, so the head commit of the branch does not exist on `main` after merging.
 
-## Fields (CLAUDE.md §11 item 5)
+## Fields (the project rules (docs/guides/project-rules.md) §11 item 5)
 
 ```markdown
 # IMP-NNN · <part-slug> part

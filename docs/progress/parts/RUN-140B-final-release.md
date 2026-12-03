@@ -95,7 +95,7 @@ Not run: `make check` and `make e2e` (operator fast mode; CI covers).
 ## Open issues and proposed decisions
 
 - The marks split and the S9/S10 ratings still need a team decision.
-- Both requested reviewers, as the run named them, are also part owners in this PR: Het (IMD-232 note) and Kirtan (production record). CLAUDE.md §12 says the reviewer is never the part owner. Each should therefore review the other's part, or the team names a third reviewer.
+- Both requested reviewers, as the run named them, are also part owners in this PR: Het (IMD-232 note) and Kirtan (production record). the project rules (docs/guides/project-rules.md) §12 says the reviewer is never the part owner. Each should therefore review the other's part, or the team names a third reviewer.
 - `scripts/render_course_pdf.mjs` forces a page break before every `h2` in `15-contribution.md` and prints no page numbers. This run printed through the script's HTML input path instead. A script change would remove the need for that step.
 
 ## RUN-140B.1b fix (3 December 2026)

@@ -28,7 +28,7 @@ Audit date: 3 December 2026. Scope: the generation pipeline (`app/generation/`, 
 
 - Only the current trip's fields, the user's preferences and curated places go into a prompt. No other user's data can, because the request builder reads by trip id and owner.
 - The RAG corpus is one global, curated set (repository guides and curated places). There are no per-user vectors, so retrieval cannot leak one user's data to another.
-- Prompts and responses are not logged (CLAUDE.md §6; the redaction filter in `core/logging.py` covers keys and tokens as a second line).
+- Prompts and responses are not logged (the project rules §6; the redaction filter in `core/logging.py` covers keys and tokens as a second line).
 - Provider keys live in SSM and reach only the API container; the browser never calls a model (`apps/demo-web` and `apps/web` have no provider SDK).
 
 ## Cost and abuse

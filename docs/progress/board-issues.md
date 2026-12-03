@@ -26,7 +26,7 @@ Imported in IMP-102 (RUN-003b) into the board https://github.com/users/het-lathi
 
 | # | Issue title | Assignee | Owner | Labels | Status | Issue |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | IMP-101 · Repo tree, Makefile, toolchain pins, CLAUDE.md, progress folders | kirtan-S111 | Kirtan | sprint-1, points-2 | done | #7 |
+| 1 | IMP-101 · Repo tree, Makefile, toolchain pins, the project rules (docs/guides/project-rules.md), progress folders | kirtan-S111 | Kirtan | sprint-1, points-2 | done | #7 |
 | 2 | IMP-101 · API pyproject (ruff, mypy, pytest) and test socket guard | het-lathiya | Het | sprint-1, points-1 | done | #8 |
 | 3 | IMP-102 · whole task | kirtan-S111 | Kirtan | sprint-1, points-2 | done | #9 |
 | 4 | IMP-103 · whole task | manalPatel2557 | Manal | sprint-1, points-2 | done | #10 |

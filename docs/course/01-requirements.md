@@ -443,7 +443,7 @@ Story IDs and their cards come from the "Traces to" line of each card in [TASK_R
 
 | Story | Card | Scope (card title) | Status |
 | --- | --- | --- | --- |
-| US-001 | IMP-101 | Repository skeleton, toolchain, Makefile, CLAUDE.md and docs/progress folders | implemented |
+| US-001 | IMP-101 | Repository skeleton, toolchain, Makefile, the project rules and docs/progress folders | implemented |
 | US-001 | IMP-102 | CI workflow (lint, types, imports, unit, guards, audit), branch protection, PR template, CODEOWNERS | implemented |
 | US-002 | IMP-112 | Hello-world deployment to Vercel, Render and Supabase staging with deploy workflows | implemented |
 | US-003 | IMP-103 | Backend skeleton: app factory, typed settings with start-up checks, error envelope, basic GET /health | implemented |

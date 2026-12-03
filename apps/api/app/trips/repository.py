@@ -2,7 +2,7 @@
 writer (§3, §5.2).
 
 Every trip query takes the caller's user_id and filters by it and by deleted_at IS NULL, so a
-foreign, missing or soft-deleted trip looks the same: absent (CLAUDE.md §4 rule 4, FR-005). The
+foreign, missing or soft-deleted trip looks the same: absent (docs/guides/project-rules.md §4 rule 4, FR-005). The
 preference and must-visit functions take a trip_id that the service has just read with
 ``get_owned`` in the same transaction. destinations and itinerary_days are only read here.
 """

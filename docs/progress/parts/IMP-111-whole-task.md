@@ -102,7 +102,7 @@ None.
   - the card (step 1) and the run prompt list `{template_id, version, output_schema_version, created, change_note}`;
   - §8.5 lists `template_id`, `version`, `created_on`, `input_schema_version`, `output_schema_version`, `description`, `change_note` and `approved_by`.
 
-  Following CLAUDE.md (the specification wins), `meta.json` uses the §8.5 set. It contains every field of the card except that `created` is named `created_on`. Proposal: align the card with §8.5.
+  Following the project rules (docs/guides/project-rules.md) (the specification wins), `meta.json` uses the §8.5 set. It contains every field of the card except that `created` is named `created_on`. Proposal: align the card with §8.5.
 - **PD-IMP-111-2:** §8.5 says `render(template_id, version, request) -> (system_text, user_text)`, while the card has `PromptTemplate.render(request) -> str`. Both are provided; the module function calls the method. Proposal: record both in §8.5.
 
 ## Open issues

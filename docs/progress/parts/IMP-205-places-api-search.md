@@ -98,7 +98,7 @@ none
 
 - PD-IMP-205-7 (API-16 for an inactive or unknown destination): §6.2 says inactive destinations are invisible, and §6.6.3 says an empty page is valid. API-16 returns an empty page (200) for an inactive or unknown `destination_id` rather than 404, so a list request never reveals whether a destination exists.
 - PD-IMP-205-8 (`stay` in API-16): the `category` filter accepts only the offered categories (no `stay`, 422 otherwise), while `PlaceSummary.category` uses the full vocabulary so any stored row can be returned. No `stay` places exist yet.
-- PD-IMP-205-9 (no service layer): **withdrawn.** Resolved in RUN-019c (follow-up pull request): the router now calls only `places/service.py`, which calls `places/repository.py` (CLAUDE.md §4 rule 1, §4.3).
+- PD-IMP-205-9 (no service layer): **withdrawn.** Resolved in RUN-019c (follow-up pull request): the router now calls only `places/service.py`, which calls `places/repository.py` (the project rules (docs/guides/project-rules.md) §4 rule 1, §4.3).
 
 ## Open issues
 

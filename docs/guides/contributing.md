@@ -1,6 +1,6 @@
 # Contributing
 
-How the ten members turn task parts into merged code, following the Team Contribution Plan (specification §14.3 and §14.4) and decisions IMD-61, IMD-62, IMD-63, IMD-66 (one run per card) and IMD-68 (working agreement). Where CLAUDE.md §12 still says one branch per part, IMD-66 applies. The working rules for code are in [CLAUDE.md](../../CLAUDE.md); the cards are in [docs/spec/TASK_REGISTER.md](../spec/TASK_REGISTER.md).
+How the ten members turn task parts into merged code, following the Team Contribution Plan (specification §14.3 and §14.4) and decisions IMD-61, IMD-62, IMD-63, IMD-66 (one run per card) and IMD-68 (working agreement). Where the project rules §12 still say one branch per part, IMD-66 applies. The working rules for code are in [the project rules](project-rules.md); the cards are in [docs/spec/TASK_REGISTER.md](../spec/TASK_REGISTER.md).
 
 ## 1. One card, one run, one branch, one pull request (IMD-66)
 
