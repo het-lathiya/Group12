@@ -1,0 +1,10 @@
+alter table public.budget_settings
+  drop constraint budget_settings_intercity_complete_check,
+  drop constraint budget_settings_intercity_fare_check,
+  drop constraint budget_settings_intercity_amount_check,
+  drop constraint budget_settings_intercity_origin_check,
+  drop column intercity_read_at,
+  drop column intercity_summary,
+  drop column intercity_fare,
+  drop column intercity_amount,
+  drop column intercity_origin;

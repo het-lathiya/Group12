@@ -772,6 +772,10 @@ async def validation_cost_inputs(session: AsyncSession, trip: TripOut) -> engine
         transport_per_day=minor(settings.transport_allowance_per_day) if settings else None,
         stay_per_night=minor(settings.stay_budget_per_night) if settings else None,
         contingency_pct=pct if is_enabled(get_settings(), "contingency") else 0,
+        # Fares are in INR; with a budget in another currency the fare is not added (no conversion).
+        intercity=minor(settings.intercity_amount)
+        if settings and trip_currency(trip) == "INR"
+        else None,
     )
 
 
