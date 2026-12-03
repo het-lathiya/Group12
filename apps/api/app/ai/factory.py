@@ -21,6 +21,7 @@ Key rotation: GEMINI_API_KEY and GROQ_API_KEY may each hold several comma-separa
 key gets its own provider and breaker; ``get_provider`` gives the first key's provider (start-up,
 health, RAG indexing), and ``next_provider`` and ``get_groq_provider`` hand each generation the
 next key in turn, skipping keys whose breaker is open (a key out of quota rests 15 min).
+``other_keys`` lists the keys a generation may switch to after a rate-limit, quota or auth error.
 
 ``startup_provider`` is the start-up step of ``app.main``: it checks that PROMPT_TEMPLATE_VERSION
 names an existing ``itinerary_generate`` template, builds the provider, calls ``health_check`` once
@@ -123,6 +124,18 @@ def next_provider(provider: ModelProvider, settings: Settings | None = None) -> 
     if name not in ("GEMINI", "GROQ") or provider is not get_provider(settings):
         return provider
     return _pick(_pool(settings, name), name)
+
+
+def other_keys(failed: ModelProvider, settings: Settings | None = None) -> list[ModelProvider]:
+    """The configured keys after ``failed``, in turn, leaving out those whose breaker is open."""
+    settings = settings or get_settings()
+    if settings.ai_provider not in ("GEMINI", "GROQ"):
+        return []
+    pool = _pool(settings, settings.ai_provider)
+    if failed not in pool:
+        return []
+    i = pool.index(failed)
+    return [p for p in pool[i + 1 :] + pool[:i] if breaker_for(p).state != "open"]
 
 
 def _gemini(settings: Settings) -> ModelProvider:
