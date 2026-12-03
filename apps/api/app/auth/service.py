@@ -1,7 +1,7 @@
 """Profile service (MOD-B02): ensures, reads and updates the caller's profile (§3.4 rule 4, IMD-14;
 the AI notice flag, IMD-24; the editable fields of FR-004, IMP-601)."""
 
-import re
+import unicodedata
 from typing import Any, Final
 from uuid import UUID
 
@@ -9,13 +9,16 @@ from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth import repository
+from app.auth.iso_codes import COUNTRY_CODES, CURRENCY_CODES
 from app.auth.schemas import Profile, ProfilePatch
 from app.core.errors import NotFound, Unauthenticated, ValidationFailed
 from app.schemas.common import ErrorDetail
 from app.trips.schemas import PreferencesIn
 
-CURRENCY: Final = re.compile(r"^[A-Z]{3}$")  # ISO 4217, as profiles.preferred_currency
-COUNTRY: Final = re.compile(r"^[A-Z]{2}$")  # ISO 3166-1 alpha-2, as profiles.home_country
+# RUN-147: codes must be real ISO codes (app/auth/iso_codes.py), not only the right shape.
+CURRENCY_MESSAGE: Final = "Enter a three-letter ISO 4217 code, such as INR."
+COUNTRY_MESSAGE: Final = "Enter a valid two-letter country code, such as IN."
+DISPLAY_NAME_MESSAGE: Final = "Display name must contain letters (1 to 60 characters)."
 NOT_DEFAULTS: Final = ("notes", "must_visit_place_ids")  # IMD-16: trip-only PreferencesIn keys
 
 
@@ -62,14 +65,17 @@ async def update_profile(
     if "ai_notice_acknowledged" in sent and patch.ai_notice_acknowledged is not True:
         details.append(ErrorDetail(field="ai_notice_acknowledged", message="It must be true."))
     if "display_name" in sent:
-        values["display_name"] = patch.display_name  # 1 to 60 is checked by ProfilePatch
-    for name, pattern, message in (
-        ("preferred_currency", CURRENCY, "Enter a three-letter ISO 4217 code, such as INR."),
-        ("home_country", COUNTRY, "Enter a two-letter ISO 3166-1 country code, such as IN."),
+        # 1 to 60 characters after trimming is checked by ProfilePatch.
+        if patch.display_name is not None and not valid_display_name(patch.display_name):
+            details.append(ErrorDetail(field="display_name", message=DISPLAY_NAME_MESSAGE))
+        values["display_name"] = patch.display_name
+    for name, codes, message in (
+        ("preferred_currency", CURRENCY_CODES, CURRENCY_MESSAGE),
+        ("home_country", COUNTRY_CODES, COUNTRY_MESSAGE),
     ):
         if name in sent:
             value = getattr(patch, name)
-            if value is not None and not pattern.fullmatch(value):
+            if value is not None and value not in codes:
                 details.append(ErrorDetail(field=name, message=message))
             values[name] = value
     if "default_preferences" in sent:
@@ -82,6 +88,19 @@ async def update_profile(
         session, user_id, values, acknowledge=patch.ai_notice_acknowledged is True
     )
     return await get_profile(session, user_id, email)
+
+
+def valid_display_name(name: str) -> bool:
+    """RUN-147: 1 to 60 characters once trimmed, at least one letter, no control characters and
+    no angle brackets."""
+    clean = name.strip()
+    return (
+        1 <= len(clean) <= 60
+        and any(ch.isalpha() for ch in clean)
+        and not any(unicodedata.category(ch) == "Cc" for ch in clean)
+        and "<" not in clean
+        and ">" not in clean
+    )
 
 
 def _default_preferences(raw: dict[str, Any]) -> tuple[dict[str, Any], list[ErrorDetail]]:
