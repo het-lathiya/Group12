@@ -168,24 +168,24 @@
       "kind": "ratings",
       "target_seconds": 25,
       "lines": [
-        "Requirements · to be filled by the team",
-        "Design · to be filled by the team",
-        "Code · to be filled by the team",
-        "Testing · to be filled by the team",
-        "Deployment · to be filled by the team",
-        "Documentation · to be filled by the team"
+        "Requirements · 4 / 5",
+        "Design · 4 / 5",
+        "Code · 4 / 5",
+        "Testing · 4 / 5",
+        "Deployment · 4 / 5",
+        "Documentation · 5 / 5"
       ],
-      "notes": "Target: 25 seconds, planned only. Course scale 0–5 per artefact (RUN-102). The team has not supplied ratings; each value stays 'to be filled by the team' until agreed together. Coverage, commit counts and thresholds do not set these ratings."
+      "notes": "Target: 25 seconds, planned only. Course scale 0–5 per artefact (RUN-102). Ratings agreed by the team on 3 December 2026. Testing is 4 because coverage is below the 100% target (API 93.64% lines, demo-web 79.62%, docs/course/05-unit-testing.md); deployment is 4 because production is live at bda83b7 but sends no security response headers (docs/course/09-non-functional-testing.md)."
     },
     {
       "title": "Overall project rating (out of 10)",
       "kind": "rating",
       "target_seconds": 20,
       "lines": [
-        "to be filled by the team",
-        "One overall rating out of 10, agreed by all ten members"
+        "8/10",
+        "Overall project rating, agreed by all ten members"
       ],
-      "notes": "Target: 20 seconds, planned only. Course scale out of 10 (RUN-102). No value supplied by the team. docs/course/15-contribution.md carries the unsigned contribution sheet. Stage 2 (trained model) is conditional and not done; no trained-model result is claimed."
+      "notes": "Target: 20 seconds, planned only. Course scale out of 10 (RUN-102). Rating agreed by the team on 3 December 2026. docs/course/15-contribution.md carries the contribution sheet with the equal marks split. Stage 2 (trained model) is conditional and not done; no trained-model result is claimed."
     }
   ],
   "testing_evidence": {
