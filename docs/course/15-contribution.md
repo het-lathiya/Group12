@@ -38,7 +38,7 @@ The team worked in eight one-week sprints. Each task in the task register was as
 
 ## 3. Individual contributions
 
-The commit counts below are taken from `git shortlog -sne` on the main branch at commit `bda83b7` (3 December 2026). The pull request counts give the number of merged pull requests that contain at least one commit authored by the member. Most pull requests were opened from the repository owner's or the group leader's account, so the account that opened a pull request does not show who wrote its commits.
+Commit counts are taken from the main branch of the repository on 3 December 2026. The pull request count is the number of merged pull requests that contain at least one commit by the member. Most pull requests were opened from the repository owner's or the group leader's account, so the account that opened a pull request does not show who wrote its commits.
 
 ### 3.1 Nidhi Chauhan (group leader)
 
@@ -67,11 +67,11 @@ GitHub evidence: Commits on main: 91 · Merged pull requests with their commits:
 **Role:** Backend Engineer (Core API and Budget).
 
 - **Features and modules:** the backend application skeleton with typed settings; the trips API (create, list and read with validation); the preferences and must-visit places API; budget calculation and the cost API, with money stored in minor units; the daily and category cost breakdown; transport allowance, stay budget and price source labels; budget conflict checks, budget alerts and a contingency buffer.
-- **More features:** rename, duplicate, archive and delete for trips; editing trip settings with a stale-plan flag; reopening unfinished trips and the latest saved itinerary; validator rules for overlapping stops and travel gaps; ingestion and indexing of place and guide documents for retrieval.
-- **Documents:** architecture and API documentation; object design document and design diagrams for the course.
+- **More features:** rename, duplicate, archive and delete for trips; editing trip settings with a stale-plan flag; reopening unfinished trips and the latest saved itinerary; validator rules for overlapping stops and travel gaps; ingestion and indexing of place and guide documents for retrieval; final fixes to the sign-in return path, the per-user rate limit, the generation clean-up job and the daily import cap.
+- **Documents:** architecture and API documentation; object design document and design diagrams for the course; the final test results of the release in the course testing documents.
 - **Tests:** unit tests for the budget and validation rules; API tests for the trip and cost routes.
 
-GitHub evidence: Commits on main: 47 · Merged pull requests with their commits: 21
+GitHub evidence: Commits on main: 62 · Merged pull requests with their commits: 23
 
 ### 3.4 Het Lathiya
 
@@ -150,7 +150,7 @@ GitHub evidence: Commits on main: 77 · Merged pull requests with their commits:
 | --- | --- | --- | --- |
 | Nidhi Chauhan | Model provider layer, Gemini adapter and generation pipeline | 90 | 47 |
 | Chaudhari Kirtan Sandipbhai | CI, AWS deployment, rate limits and integration | 91 | 39 |
-| Manal Patel | Core trip API, budget calculation and cost API | 47 | 21 |
+| Manal Patel | Core trip API, budget calculation and cost API | 62 | 23 |
 | Het Lathiya | Sign-in verification, generation jobs and itinerary editing API | 72 | 39 |
 | Mohammad Junaid Kureshi | Routing, validation rules and security testing | 44 | 30 |
 | Malhar Mer | Migrations, place import and the rule-based fallback method | 56 | 26 |
@@ -158,24 +158,11 @@ GitHub evidence: Commits on main: 77 · Merged pull requests with their commits:
 | Manya Rana | Model instruction templates, output validation and evaluation | 52 | 35 |
 | Manasvi Rathore | Web application screens, itinerary view and map | 68 | 35 |
 | Krrish Kamani | Sign-in screens, accessibility and end-to-end tests | 77 | 38 |
-| **Total** | | **654** | **143 (unique)** |
+| **Total** | | **669** | **145 (unique)** |
 
 ## 5. Distribution of marks
 
-The group will agree the distribution of marks and fill in the table below before submission.
-
-| Name | Share of marks (%) |
-| --- | --- |
-| Nidhi Chauhan | |
-| Chaudhari Kirtan Sandipbhai | |
-| Manal Patel | |
-| Het Lathiya | |
-| Mohammad Junaid Kureshi | |
-| Malhar Mer | |
-| Jeel Fefar | |
-| Manya Rana | |
-| Manasvi Rathore | |
-| Krrish Kamani | |
+The group agrees that the marks should be distributed equally among all ten members. The equal split was agreed by the team on 3 December 2026.
 
 ## 6. Declaration
 

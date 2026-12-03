@@ -1,6 +1,6 @@
 {
-  "source_main": "bda83b7034b1341eb07655313d78871b7b66013a",
-  "captured_at": "2026-12-03T12:38:15.934821+05:30",
+  "source_main": "cfff672ee365e8160e17ece1395c722f7ad9fbe2",
+  "captured_at": "2026-12-03T14:04:43.556883+05:30",
   "roles": {
     "Manal": "Backend Engineer (Core API and Budget)",
     "Het": "Backend Engineer (Auth, Generation Jobs and Itinerary Editing)",
@@ -3153,6 +3153,11 @@
       "name": "Manasvi Rathore",
       "email": "202301108@dau.ac.in"
     },
+    "Manal": {
+      "count": 62,
+      "name": "Manal Patel",
+      "email": "manalvg2557@gmail.com"
+    },
     "Jeel": {
       "count": 57,
       "name": "Jeel Fefar",
@@ -3168,19 +3173,26 @@
       "name": "Manya Rana",
       "email": "manyarana06@gmail.com"
     },
-    "Manal": {
-      "count": 47,
-      "name": "Manal Patel",
-      "email": "manalvg2557@gmail.com"
-    },
     "Junaid": {
       "count": 44,
       "name": "Mohammad Junaid Kureshi",
       "email": "junaid29707@gmail.com"
     }
   },
-  "shortlog": "    91\tchaudhari kirtan sandipbhai <chaudharikirtan03@gmail.com>\n    90\tNidhi Chauhan <202401128@dau.ac.in>\n    77\tKrrish Kamani <krrishkamani51@gmail.com>\n    72\tHet Lathiya <lathiyahet3942@gmail.com>\n    68\tManasvi Rathore <202301108@dau.ac.in>\n    57\tJeel Fefar <jeelfefar487@gmail.com>\n    56\tMalhar Mer <mermalhar32@gmail.com>\n    52\tManya Rana <manyarana06@gmail.com>\n    47\tManal Patel <manalvg2557@gmail.com>\n    44\tMohammad Junaid Kureshi <junaid29707@gmail.com>\n",
+  "shortlog": "    91\tchaudhari kirtan sandipbhai <chaudharikirtan03@gmail.com>\n    90\tNidhi Chauhan <202401128@dau.ac.in>\n    77\tKrrish Kamani <krrishkamani51@gmail.com>\n    72\tHet Lathiya <lathiyahet3942@gmail.com>\n    68\tManasvi Rathore <202301108@dau.ac.in>\n    62\tManal Patel <manalvg2557@gmail.com>\n    57\tJeel Fefar <jeelfefar487@gmail.com>\n    56\tMalhar Mer <mermalhar32@gmail.com>\n    52\tManya Rana <manyarana06@gmail.com>\n    44\tMohammad Junaid Kureshi <junaid29707@gmail.com>\n",
   "merged_pr_query": [
+    {
+      "number": 355,
+      "url": "https://github.com/het-lathiya/Group12/pull/355",
+      "author": "manalPatel2557",
+      "reviews": []
+    },
+    {
+      "number": 353,
+      "url": "https://github.com/het-lathiya/Group12/pull/353",
+      "author": "manalPatel2557",
+      "reviews": []
+    },
     {
       "number": 352,
       "url": "https://github.com/het-lathiya/Group12/pull/352",
@@ -4058,11 +4070,11 @@
     "Krrish": "07-gui-testing.md; 09-non-functional-testing.md (main, PR #302); 07-gui-testing.md and 09-non-functional-testing.md final-state sections (RUN-138)"
   },
   "refresh": {
-    "run": "RUN-140B.1",
+    "run": "RUN-140B.1b",
     "as_of": "2026-12-03",
     "status": "final document for submission",
     "unverified": "not verified",
-    "marks": "MARKS_SPLIT not supplied; left blank for the team",
+    "marks": "equal split agreed by the team on 3 December 2026",
     "signatures": "blank, signed by hand",
     "previous": {
       "run": "RUN-140A",
@@ -8195,6 +8207,84 @@
           "owner": "Nidhi"
         }
       ]
+    },
+    {
+      "number": 353,
+      "url": "https://github.com/het-lathiya/Group12/pull/353",
+      "owners": [
+        "Manal"
+      ],
+      "commits": [
+        {
+          "sha": "708603d0393002b29e64f4be3c6e19e0dc941339",
+          "owner": "Manal"
+        },
+        {
+          "sha": "b617fdb8356cfd3ee8b9cb6ecad3e3bd6899d3bd",
+          "owner": "Manal"
+        },
+        {
+          "sha": "becd96d7d2c9cab61ed7c0f6c80888bac40a7a4f",
+          "owner": "Manal"
+        },
+        {
+          "sha": "03e1607fe0d6a6429e7c2287a356e588e166c038",
+          "owner": "Manal"
+        },
+        {
+          "sha": "3ef57f4b276ff2a927396db67a4f6d570e3350cb",
+          "owner": "Manal"
+        }
+      ]
+    },
+    {
+      "number": 355,
+      "url": "https://github.com/het-lathiya/Group12/pull/355",
+      "owners": [
+        "Manal"
+      ],
+      "commits": [
+        {
+          "sha": "4290c82e5ee4555ac3ef3a1f417583c8a64c78bc",
+          "owner": "Manal"
+        },
+        {
+          "sha": "f99b61f78b0ed684df52e5237d8dd5124e623429",
+          "owner": "Manal"
+        },
+        {
+          "sha": "29bc47b28cecff6988fa6bf1735ecd7d7ac9c63b",
+          "owner": "Manal"
+        },
+        {
+          "sha": "a1dab4be7140e4a965d00341f0b85f65b751800d",
+          "owner": "Manal"
+        },
+        {
+          "sha": "6f5faa3743683d2f270076065653934624173db8",
+          "owner": "Manal"
+        },
+        {
+          "sha": "abbbf7bb00dad038e7e1ecc09eea40eef11f0de8",
+          "owner": "Manal"
+        },
+        {
+          "sha": "8351b8b7391e5b266eede1c20af96b1d45bfbcea",
+          "owner": "Manal"
+        },
+        {
+          "sha": "ff340e73cb2385bbd59566c205602d85482589fa",
+          "owner": "Manal"
+        },
+        {
+          "sha": "39d87f1469e06960f791f18722d91e998f82fc2b",
+          "owner": "Manal"
+        },
+        {
+          "sha": "cfff672ee365e8160e17ece1395c722f7ad9fbe2",
+          "owner": "Manal"
+        }
+      ]
     }
   ],
   "member_pr_counts": {
@@ -8297,7 +8387,7 @@
       "merged_prs_opened": 0
     },
     "Manal": {
-      "merged_prs_with_authored_commits": 21,
+      "merged_prs_with_authored_commits": 23,
       "merged_pr_numbers": [
         190,
         204,
@@ -8319,9 +8409,11 @@
         332,
         341,
         346,
-        350
+        350,
+        353,
+        355
       ],
-      "merged_prs_opened": 1
+      "merged_prs_opened": 3
     },
     "Het": {
       "merged_prs_with_authored_commits": 39,
