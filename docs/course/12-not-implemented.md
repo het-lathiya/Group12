@@ -6,7 +6,7 @@
 | Owner | Malhar Mer (RUN-138 final refresh); earlier refresh Nidhi Chauhan (RUN-114B); original document Jeel Fefar |
 | Built from | `docs/spec/IMPLEMENTATION_SPEC.md` §2.5 and §2.6, [Amendment A2 §1.2 and §1.3](../spec/AMENDMENT_A2_ANY_CITY.md), [DECISION_REGISTER](../spec/DECISION_REGISTER.md), [deferred.md](../progress/deferred.md), the card status table in [sprint-7.md](../progress/sprint-7.md), and `main` at `7f43f4c` (29 November 2026) |
 
-**Final refresh (RUN-138, 2 December 2026, `main` at `7b3658d`).** §3 now reflects IMD-226 (Overpass backup endpoint, built), IMD-227 (OpenStreetMap prices, built), IMD-229 and IMD-230. The new §8 lists the known limitations of the final product. §4 to §6 are unchanged because the repository records no new result for them: SG-7 is still pre-close and SG-8 has not run. **3 December 2026:** the new §9 lists the testing targets not met and the findings on production at `bda83b7`.
+**Final refresh (RUN-138, 2 December 2026, `main` at `7b3658d`).** §3 now reflects IMD-226 (Overpass backup endpoint, built), IMD-227 (OpenStreetMap prices, built), IMD-229 and IMD-230. The new §8 lists the known limitations of the final product. §4 to §6 are unchanged because the repository records no new result for them: SG-7 is still pre-close and SG-8 has not run. **3 December 2026:** the new §9 lists the testing targets not met and the findings on production (tag `v1.0.0-rc3` = `46b0757`; measurements against `main` at `bda83b7`), and §10 lists the final release limits.
 
 As of **29 November 2026**, this document lists cut work, inactive candidates and uncompleted acceptance/HUMAN work. RUN-114B adds **0 points until gate closure**. Unknown outcomes are **pending staging window**; a merged implementation or draft does not close a human or deployed check.
 
@@ -154,11 +154,11 @@ These are true of `main` at `7b3658d`. Each row names the record that shows it.
 | Missing-day repair not seen with a real model output | The rule and its tests pass, but no live model returned a plan with a missing day in RUN-132 | RUN-132 D-F1 row |
 | Notability fix not re-checked live | The Udaipur case that led to IMD-229 (no City Palace, Monsoon Palace or lakes) has no recorded live re-run after the fix | IMD-229 |
 | Live prices, booking and payments | Never built: no in-app flight or hotel booking, no payment flow, no live price lookup | IMD-46 |
-| Deployed state | The production URL and the release tag are not in the repository. Production runs `bda83b7` ([Deploy production 46978361621](https://github.com/het-lathiya/Group12/actions/runs/46978361621)) with `PRODUCTION_FEATURES_DISABLED=!any_city_mode` (any-city ON); the production smoke result is in §9 | [gates.md](../progress/gates.md) SG-8 "not run" |
+| Deployed state | Production runs tag `v1.0.0-rc3` = `46b0757`, deployed by [Deploy production 46978361621](https://github.com/het-lathiya/Group12/actions/runs/46978361621) (log: `deploying 46b07576cea3c84cc4ccbd711a8d073aeb8754a8`). The run's `headSha` `bda83b7` is the `main` revision the workflow was started from; `46b0757..bda83b7` changes only `docs/`. `PRODUCTION_FEATURES_DISABLED=!any_city_mode` (any-city ON). URL, tag and smoke result: §10 and the [production record](../progress/parts/IMP-801-production.md) | [gates.md](../progress/gates.md) SG-8 "not run" |
 
 ## 9. Testing targets not met and production findings (3 December 2026, `bda83b7`)
 
-Measured on `main` at `bda83b7`, the commit deployed to production. Evidence is in [05](05-unit-testing.md), [07](07-gui-testing.md), [08](08-mutation-testing.md) and [09](09-non-functional-testing.md).
+Measured on `main` at `bda83b7`. Production runs tag `v1.0.0-rc3` = `46b0757`; `46b0757..bda83b7` changes only `docs/`, so the deployed application code is the same. Evidence is in [05](05-unit-testing.md), [07](07-gui-testing.md), [08](08-mutation-testing.md) and [09](09-non-functional-testing.md).
 
 | Item | Target | What was measured | Status |
 | --- | --- | --- | --- |
@@ -172,7 +172,7 @@ Measured on `main` at `bda83b7`, the commit deployed to production. Evidence is 
 | Landing page content | Shows what a user can pick | The landing hero and prompt chips name Jaipur, Mumbai, Manali, Udaipur and Kochi, which come from the SAMPLE data in `apps/demo-web/lib/data.ts`. The curated destination list holds Ahmedabad only; other cities need the any-city search and a live import | **Gap** |
 
 
-## 9. Final release limits and items not verified (3 December 2026)
+## 10. Final release limits and items not verified (3 December 2026)
 
 Production runs `v1.0.0-rc3` on `46b0757` ([production record](../progress/parts/IMP-801-production.md)). This replaces the "Deployed state" row of §8: the production URL, switch state, smoke result and release tag are now recorded there. The items below are still limits or have no recorded result.
 
@@ -186,7 +186,6 @@ Production runs `v1.0.0-rc3` on `46b0757` ([production record](../progress/parts
 | Final tag `v1.0.0` | Not on the remote at the time of this record (`contract-v1`, `v1.0.0-rc2`, `v1.0.0-rc3` only) | SG-8 row 11 |
 | Demo-city re-import on rc3 | Not verified: no record of the re-import results on production | [production record](../progress/parts/IMP-801-production.md) |
 | Google sign-in on production | Reported working by the team on 3 December; no test output or screenshot is in the repository | production record |
-| Staging acceptance ACC-01 to ACC-23 | Not verified on staging | SG-7 rows 3 and 16 |
 | Deployed security checks | TC-352 headers, TC-433, TC-434, TC-436, the ECR scan and the bundle and log secret checks are not verified on the deployed release | SG-7 row 4 |
 | D-01 staging Gemini `config_error` | Still open; no staging or production GEMINI generation is recorded | SG-7 row 14 |
 | Demo rehearsal, backup video, final checklist | Not verified: no rehearsal recorded, no video link, `docs/acceptance/final-checklist.md` does not exist | SG-8 rows 4, 5, 6 and 12 |
