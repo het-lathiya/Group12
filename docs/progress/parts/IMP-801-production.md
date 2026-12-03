@@ -35,7 +35,7 @@ The run had no operator evidence file (`RC3_EVIDENCE_FILE: none`). Every value b
 
 `evaluation 20261203T070407Z-mock: 45 attempts, written to <scratch>/eval-mock`
 
-From `scores.json`: schema valid 45/45, place IDs valid 45/45, no duplicate places 45/45, usable 45/45, errors 0. The MOCK adapter checks the pipeline only, not model quality. The live numbers keep their original dates: [final-baseline.md](../../eval/reports/final-baseline.md) (19 and 20 November) and [live-final-2026-12-01.md](../test-reports/live-final-2026-12-01.md) (1 December). No live provider was called.
+From `scores.json`: schema valid 45/45, place IDs valid 45/45, no duplicate places 45/45, usable 45/45, errors 0. The MOCK adapter checks the pipeline only, not model quality. The live numbers keep their original dates: [final-baseline.md](../../../eval/reports/final-baseline.md) (19 and 20 November) and [live-final-2026-12-01.md](../../test-reports/live-final-2026-12-01.md) (1 December). No live provider was called.
 
 ## Not done in this record
 
