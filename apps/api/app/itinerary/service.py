@@ -400,20 +400,21 @@ async def _summary(
         return None if amount is None else engine.to_minor(amount)
 
     numbers = {day.id: day.day_number for day in days}
-    summary = engine.compute_costs(
-        [
-            engine.CostedItem(
-                item_id=item.id,
-                day_number=numbers[item.day_id],
-                place_category=place.category,
-                lo=minor(item.cost_min),
-                hi=minor(item.cost_max),
-                label=item.cost_label or engine.UNAVAILABLE,
-            )
-            for item, place, _ in rows
-        ],
-        inputs,
-    )
+
+    def costed(item: ItineraryItem, place: Place) -> engine.CostedItem:
+        # A cost stored in another currency (the trip's currency changed since it was priced) is
+        # never added to this one: the item counts as unpriced until the plan is regenerated.
+        same = item.cost_currency is None or item.cost_currency == inputs.currency
+        return engine.CostedItem(
+            item_id=item.id,
+            day_number=numbers[item.day_id],
+            place_category=place.category,
+            lo=minor(item.cost_min) if same else None,
+            hi=minor(item.cost_max) if same else None,
+            label=(item.cost_label or engine.UNAVAILABLE) if same else engine.UNAVAILABLE,
+        )
+
+    summary = engine.compute_costs([costed(item, place) for item, place, _ in rows], inputs)
     return summary, inputs.contingency_pct
 
 

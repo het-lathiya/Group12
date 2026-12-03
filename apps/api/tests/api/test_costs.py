@@ -510,3 +510,26 @@ async def test_budget_settings_of_another_users_trip_are_not_found(
     assert response.json()["error"]["code"] == "NOT_FOUND"
     mine = await costs(api_client, auth_user, trip_id)
     assert mine["settings"]["transport_allowance_per_day"] is None
+
+
+@pytest.mark.asyncio
+async def test_a_cost_stored_in_another_currency_is_never_added(
+    api_client: httpx.AsyncClient,
+    db_session: AsyncSession,
+    auth_user: AuthUser,
+    sampleton: Destination,
+    queue: list[Job],
+) -> None:
+    """A plan priced before the trip moved to a destination with another currency."""
+    trip_id = await create_trip(api_client, auth_user, sampleton, budget="500.00")
+    await generate(api_client, db_session, queue, auth_user, trip_id)
+    before = await costs(api_client, auth_user, trip_id)
+    item = next(item for item, _ in await items_with_places(db_session, trip_id) if item.cost_max)
+    item.cost_currency = "EUR"
+    await db_session.flush()
+
+    body = await costs(api_client, auth_user, trip_id)
+
+    assert body["complete"] is False
+    assert str(item.id) in body["incomplete_items"]
+    assert dec(body["estimate"]["max"]) == dec(before["estimate"]["max"]) - item.cost_max

@@ -78,7 +78,7 @@ export default function Costs() {
           <p className="label text-slate-600">Budget</p><p className="mt-2 text-3xl font-extrabold">{d.budget.amount ? money(d.budget.amount, cur) : "Not set"}</p>
           {d.budget.amount && <>
             <div className="mt-2 h-2 overflow-hidden rounded-full bg-sky"><motion.div className={`h-full rounded-full ${d.budget.status === "exceeded" ? "bg-coral-deep" : d.budget.status === "near" ? "bg-amber-500" : "bg-mint"}`} initial={{ width: 0 }} animate={{ width: `${Math.min(100, ratio)}%` }} transition={{ type: "spring", stiffness: 120, damping: 20 }} /></div>
-            <p className="mt-1 text-xs text-slate-600">{ratio}% used</p></>}
+            <p className="mt-1 text-xs text-slate-600">{d.complete ? `${ratio}% used` : `At least ${ratio}% used · some prices unknown`}</p></>}
         </motion.div>
         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.12 }} className="card p-5">
           <p className="label text-slate-600">Per traveller</p><p className="mt-2 text-3xl font-extrabold">{money(d.per_traveller.largest_share, cur)}</p>

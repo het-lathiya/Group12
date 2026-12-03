@@ -259,6 +259,12 @@ describe("costs", () => {
     apiMock.costs.mockResolvedValue({ ...fixture.costs, budget: { amount: "100", excess: "120", ratio_pct: 220, status } });
     renderTrip(<Costs />, "costs"); expect(await screen.findByText(status === "near" ? "Close to budget" : /Over by/)).toBeVisible();
   });
+  it("calls the budget use a lower bound while prices are missing", async () => {
+    apiMock.costs.mockResolvedValue({ ...fixture.costs, complete: true, budget: { amount: "100", excess: null, ratio_pct: 40, status: "none" } });
+    const { unmount } = renderTrip(<Costs />, "costs"); expect(await screen.findByText("40% used")).toBeVisible(); unmount();
+    apiMock.costs.mockResolvedValue({ ...fixture.costs, complete: false, incomplete_items: ["i1"], budget: { amount: "100", excess: null, ratio_pct: 40, status: "none" } });
+    renderTrip(<Costs />, "costs"); expect(await screen.findByText("At least 40% used · some prices unknown")).toBeVisible();
+  });
 });
 
 describe("summary", () => {
