@@ -516,7 +516,11 @@ def _points(condition: ColumnElement[bool], points: int) -> ColumnElement[int]:
 
 
 async def unlinked_places(
-    session: AsyncSession, destination_id: UUID, *, limit: int
+    session: AsyncSession,
+    destination_id: UUID,
+    *,
+    limit: int,
+    place_ids: Sequence[UUID] | None = None,
 ) -> list[Place]:
     """Active places of the destination with neither an OSM wikidata nor a wikipedia link and
     no photo, stays left out (they are never shown with a photo)."""
@@ -533,6 +537,8 @@ async def unlinked_places(
         .order_by(Place.name, Place.id)
         .limit(limit)
     )
+    if place_ids is not None:
+        query = query.where(Place.id.in_(place_ids))
     return list((await session.scalars(query)).all())
 
 
@@ -550,7 +556,12 @@ async def set_place_links(
 
 
 async def photo_candidates(
-    session: AsyncSession, destination_id: UUID, *, limit: int, missing_only: bool
+    session: AsyncSession,
+    destination_id: UUID,
+    *,
+    limit: int,
+    missing_only: bool,
+    place_ids: Sequence[UUID] | None = None,
 ) -> list[Place]:
     """The destination's active places with an OSM wikidata or wikipedia link, most notable first
     (the IMD-229 stored score: wikidata 3, wikipedia 2, website 1, address 1, guide mention 3)."""
@@ -568,6 +579,8 @@ async def photo_candidates(
     )
     if missing_only:
         query = query.where(Place.image_url.is_(None))
+    if place_ids is not None:
+        query = query.where(Place.id.in_(place_ids))
     query = query.order_by(notability.desc(), Place.name, Place.id).limit(limit)
     return list((await session.scalars(query)).all())
 

@@ -50,6 +50,12 @@ Sessions = Callable[[], AbstractAsyncContextManager[AsyncSession]]
 
 PHOTO_LIMIT: Final = 60
 LINK_LIMIT: Final = 300  # places looked up per run: two Geoapify credits each of 3,000 a day
+GENERATION_STEP_BUDGET_S: Final = 90.0
+
+# shortcut: remembered per process, so a place with no match is looked up again after a restart
+# (two Geoapify credits); store a "looked up" date on the place if the daily credits run short.
+_looked_up: set[UUID] = set()
+_tasks: "set[asyncio.Task[PhotoCounts | None]]" = set()  # strong references while running
 PHOTO_BUDGET_S: Final = 30.0
 
 
@@ -69,11 +75,13 @@ async def attach_photos(
     sessions: Sessions = transaction,
     force: bool = False,
     budget_s: float | None = None,
+    place_ids: Sequence[UUID] | None = None,
 ) -> PhotoCounts:
-    """Look up and store photos for the destination's most notable linked places."""
+    """Look up and store photos for the destination's most notable linked places (only those in
+    ``place_ids`` when it is given)."""
     async with sessions() as session:
         places = await repository.photo_candidates(
-            session, destination_id, limit=PHOTO_LIMIT, missing_only=not force
+            session, destination_id, limit=PHOTO_LIMIT, missing_only=not force, place_ids=place_ids
         )
         refs = [(p.id, p.osm_wikipedia, p.osm_wikidata) for p in places]
     if not refs:
@@ -107,11 +115,17 @@ async def attach_photos(
 
 
 async def link_places(
-    destination_id: UUID, finder: "GeoapifyLinks", *, sessions: Sessions = transaction
+    destination_id: UUID,
+    finder: "GeoapifyLinks",
+    *,
+    sessions: Sessions = transaction,
+    place_ids: Sequence[UUID] | None = None,
 ) -> int:
     """Find and store Wikidata/Wikipedia links for the destination's unlinked places."""
     async with sessions() as session:
-        places = await repository.unlinked_places(session, destination_id, limit=LINK_LIMIT)
+        places = await repository.unlinked_places(
+            session, destination_id, limit=LINK_LIMIT, place_ids=place_ids
+        )
         refs = [(p.id, p.name, float(p.lat), float(p.lon)) for p in places]
     if not refs:
         return 0
@@ -122,6 +136,53 @@ async def link_places(
         )
     logger.info("place links %s looked_up=%d linked=%d", destination_id, len(refs), stored)
     return stored
+
+
+async def photos_for_places(
+    destination_id: UUID,
+    place_ids: Sequence[UUID],
+    provider: PhotoProvider,
+    finder: "GeoapifyLinks | None",
+    *,
+    sessions: Sessions = transaction,
+) -> PhotoCounts | None:
+    """The generation's photo step: link, then photograph, the given places that have no photo.
+
+    Each place is looked up once per process; a Geoapify error or the step's time budget ends the
+    step with a log line and never touches the generation. Returns None when nothing was new.
+    """
+    todo = [place_id for place_id in place_ids if place_id not in _looked_up]
+    if not todo:
+        return None
+    _looked_up.update(todo)
+    try:
+        async with asyncio.timeout(GENERATION_STEP_BUDGET_S):
+            if finder is not None:
+                await link_places(destination_id, finder, sessions=sessions, place_ids=todo)
+            return await attach_photos(destination_id, provider, sessions=sessions, place_ids=todo)
+    except (TimeoutError, LiveDataError) as exc:
+        reason = "timeout" if isinstance(exc, TimeoutError) else str(exc)
+        logger.warning("generation photos %s skipped: %s", destination_id, reason)
+        return None
+
+
+def start_photos_for_places(destination_id: UUID, place_ids: Sequence[UUID]) -> None:
+    """Run ``photos_for_places`` in the background when the real photo provider is configured.
+
+    Only with LIVE_DATA_PROVIDER=LIVE (staging, production): the fakes' SAMPLE photos must never be
+    stored on real places. The generation does not wait for it.
+    """
+    settings = get_settings()
+    if settings.live_data_provider != "LIVE":
+        return
+    provider = get_providers().photos
+    if provider is None:
+        return
+    task = asyncio.create_task(
+        photos_for_places(destination_id, place_ids, provider, get_link_finder(settings))
+    )
+    _tasks.add(task)
+    task.add_done_callback(_tasks.discard)
 
 
 async def _destination_id(target: str) -> UUID | None:
