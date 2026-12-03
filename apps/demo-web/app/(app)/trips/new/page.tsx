@@ -10,6 +10,7 @@ import { anyCityOn } from "@/lib/flags";
 import { Icon } from "@/components/ui";
 import { addLocalDays, api, destinationPhoto, formatApiError, localIsoDate, money, type LiveDestination, type Preferences, type Trip } from "@/lib/api";
 import { useLoad } from "@/lib/session";
+import { BUDGET_MAX, BUDGET_MESSAGE } from "@/lib/validation";
 import { MAX_MUST_VISIT, MustVisitPicker, type MustVisit } from "./must-visit";
 
 const interests = [["photo_camera", "Sights", "sight"], ["museum", "Museums", "museum"], ["forest", "Nature", "nature"], ["restaurant", "Food", "food"], ["shopping_bag", "Shopping", "shopping"], ["theater_comedy", "Entertainment", "entertainment"], ["temple_hindu", "Religious", "religious"], ["hiking", "Activities", "activity"]];
@@ -165,6 +166,9 @@ function NewTrip({ draft }: { draft?: Draft }) {
   const next = async () => {
     if (step === 0) return go(1);
     if (!dest) return;
+    // The API is the authority; these catch what it would reject before a round trip (RUN-147).
+    if (dateError) { setErr(dateError); return; }
+    if (useBudget && budget > BUDGET_MAX) { setErr(BUDGET_MESSAGE); return; }
     setBusy(true); setErr(null);
     try {
       if (step === 2) budgetSeen.current = true;

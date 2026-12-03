@@ -9,6 +9,7 @@ import { Icon } from "@/components/ui";
 import { api, formatApiError, supabase } from "@/lib/api";
 import { displayName, initials as initialsOf } from "@/lib/initials";
 import { useLoad, useSession } from "@/lib/session";
+import { PROFILE_CURRENCIES, validateCountry as countryProblem, validateDisplayName } from "@/lib/validation";
 
 type ProfileDraft = { name: string; country: string; currency: string };
 
@@ -38,28 +39,26 @@ export default function Profile() {
   const initials = initialsOf(savedName, me.data.email ?? user?.email);
 
   const validateCountry = (val: string): boolean => {
-    const clean = val.trim().toUpperCase();
-    if (clean && !/^[A-Z]{2}$/.test(clean)) {
-      setCountryError("Home country must be a 2-letter ISO code (e.g. IN, US).");
-      return false;
-    }
-    setCountryError(null);
-    return true;
+    const problem = countryProblem(val);
+    setCountryError(problem);
+    return problem === null;
   };
 
   const save = async () => {
     setSaveError(null);
     const cleanName = name.trim();
     const cleanCountry = country.trim().toUpperCase();
-    if (cleanName.length > 60) {
-      const msg = "Display name must be at most 60 characters.";
+    const nameProblem = validateDisplayName(cleanName);
+    if (nameProblem) {
+      const msg = nameProblem;
       setSaveError(msg);
+      document.getElementById("display_name")?.focus();
       toast({ text: msg, icon: "error" });
       return;
     }
     if (!validateCountry(cleanCountry)) {
       document.getElementById("home_country")?.focus();
-      toast({ text: "Home country must be a 2-letter ISO code (e.g. IN, US).", icon: "error" });
+      toast({ text: countryProblem(cleanCountry) ?? "", icon: "error" });
       return;
     }
     setSaving(true);
@@ -138,7 +137,7 @@ export default function Profile() {
           </div>
           <div>
             <label htmlFor="preferred_currency" className="label text-muted">Preferred currency</label>
-            <select id="preferred_currency" name="currency" autoComplete="transaction-currency" value={currency} onChange={(e) => { update({ currency: e.target.value }); if (saveError) setSaveError(null); }} className="input mt-1.5"><option value="INR">INR ₹</option><option value="USD">USD $</option><option value="EUR">EUR €</option><option value="GBP">GBP £</option></select>
+            <select id="preferred_currency" name="currency" autoComplete="transaction-currency" value={currency} onChange={(e) => { update({ currency: e.target.value }); if (saveError) setSaveError(null); }} className="input mt-1.5">{PROFILE_CURRENCIES.map(([code, label]) => <option key={code} value={code}>{label}</option>)}</select>
           </div>
         </div>
         <div className="flex justify-end gap-2 border-t border-hair pt-5">

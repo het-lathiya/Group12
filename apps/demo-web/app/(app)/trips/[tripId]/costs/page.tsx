@@ -8,6 +8,7 @@ import { Empty, ErrorBox, LoadingCards } from "@/components/states";
 import { Icon } from "@/components/ui";
 import { api, ApiError, categoryIcon, formatApiError, money, range } from "@/lib/api";
 import { useLoad } from "@/lib/session";
+import { SETTING_MAX, validateSetting } from "@/lib/validation";
 
 const catColor: Record<string, string> = { accommodation: "#d9431f", food: "#047857", transport: "#0f172a", activities: "#4338ca", other: "#b45309", contingency: "#475569" };
 
@@ -48,9 +49,9 @@ export default function Costs() {
 
   const save = async () => {
     for (const [label, value] of [["Stay budget per night", stay], ["Transport allowance per day", transport]]) {
-      const n = Number(value);
-      if (!Number.isFinite(n) || n < 0) {
-        toast({ text: `${label} must be 0 or greater.`, icon: "error" });
+      const problem = validateSetting(label, value);
+      if (problem) {
+        toast({ text: problem, icon: "error" });
         return;
       }
     }
@@ -167,9 +168,9 @@ export default function Costs() {
           <label><span className="flex justify-between text-sm font-semibold">Contingency <b className="text-coral-deep">{pct}%</b></span>
             <input type="range" min={0} max={50} value={pct} onChange={(e) => updateDraft({ pct: +e.target.value })} className="mt-2 min-h-[44px] w-full accent-coral-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral-deep sm:min-h-0" /></label>
           <label><span className="text-sm font-semibold">Stay budget per night ({cur})</span>
-            <input type="number" min={0} step="any" value={stay} onChange={(e) => updateDraft({ stay: e.target.value })} placeholder="Optional" className="input mt-1.5 !min-h-[44px] sm:!h-10 sm:!min-h-0" /></label>
+            <input type="number" min={0} max={SETTING_MAX} step="any" value={stay} onChange={(e) => updateDraft({ stay: e.target.value })} placeholder="Optional" className="input mt-1.5 !min-h-[44px] sm:!h-10 sm:!min-h-0" /></label>
           <label><span className="text-sm font-semibold">Transport allowance per day ({cur})</span>
-            <input type="number" min={0} step="any" value={transport} onChange={(e) => updateDraft({ transport: e.target.value })} placeholder="Optional" className="input mt-1.5 !min-h-[44px] sm:!h-10 sm:!min-h-0" /></label>
+            <input type="number" min={0} max={SETTING_MAX} step="any" value={transport} onChange={(e) => updateDraft({ transport: e.target.value })} placeholder="Optional" className="input mt-1.5 !min-h-[44px] sm:!h-10 sm:!min-h-0" /></label>
         </div>
       </form>
     </div>
