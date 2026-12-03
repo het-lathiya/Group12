@@ -34,4 +34,5 @@ EXPOSE 8000
 ARG BUILD_VERSION=dev
 ENV BUILD_VERSION=$BUILD_VERSION
 # The service template sets PORT. exec makes uvicorn PID 1, so it receives SIGTERM.
-CMD ["sh", "-c", "exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]
+# --no-server-header: responses do not name the server software (OWASP ASVS 14.3.3).
+CMD ["sh", "-c", "exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --no-server-header"]
