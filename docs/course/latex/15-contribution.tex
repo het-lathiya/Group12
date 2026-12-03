@@ -1,0 +1,165 @@
+% Contribution document, IT314 Group 12. Text source: docs/course/15-contribution.md (keep in sync).
+% Build: tectonic docs/course/latex/15-contribution.tex
+\documentclass[11pt,a4paper]{article}
+\usepackage{tripbook-course}
+
+% One member per block: a member's subsection is never split across pages.
+\newenvironment{member}[1]
+  {\par\addvspace{0.6em}\noindent\begin{minipage}{\textwidth}
+   \setlength{\parskip}{0.45em}\subsection{#1}}
+  {\end{minipage}\par\addvspace{0.4em}}
+
+\coursetitleextra{Demo video & Submitted in the form\\}
+
+\begin{document}
+
+\coursetitlepage[Contribution Document]{Contribution Document}
+
+\section{Team members}
+
+{\small
+\begin{tabularx}{\textwidth}{@{}r >{\RaggedRight\arraybackslash}p{3.7cm} l l L@{}}
+\toprule
+\textbf{S.No.} & \textbf{Name} & \textbf{Student ID} & \textbf{GitHub username} & \textbf{Role}\\
+\midrule
+1  & Nidhi Chauhan (group leader) & 202401128 & Nidhi9864      & AI Engineer (Provider Layer and Generation Pipeline)\\
+2  & Chaudhari Kirtan Sandipbhai  & 202401095 & kirtan-S111    & DevOps Engineer and Integration Lead\\
+3  & Manal Patel                  & 202401112 & manalPatel2557 & Backend Engineer (Core API and Budget)\\
+4  & Het Lathiya                  & 202401104 & het-lathiya    & Backend Engineer (Auth, Generation Jobs and Itinerary Editing)\\
+5  & Mohammad Junaid Kureshi      & 202401102 & Junaid-Kureshi & Backend and QA Engineer (Routing, Validation and Security Testing)\\
+6  & Malhar Mer                   & 202401118 & Malhar1112-v   & Database Engineer (Migrations, Places Data and Fallback Planner)\\
+7  & Jeel Fefar                   & 202401075 & jeelfefar2141  & Database and Data Engineer (ORM, Places API and Ranking)\\
+8  & Manya Rana                   & 202401115 & manyarana      & AI/ML Engineer (Prompt Engineering, Validation and Evaluation)\\
+9  & Manasvi Rathore              & 202301108 & Manasvi1704    & Frontend Engineer (Web App Lead)\\
+10 & Krrish Kamani                & 202401101 & Assassin-byte  & Frontend and QA Engineer (Accessibility and End-to-End Testing)\\
+\bottomrule
+\end{tabularx}
+}
+
+\section{Project overview}
+
+TripBook is a web application for planning trips. A signed-in traveller enters a destination, dates, budget, pace and interests, and receives a day-wise itinerary with times, travel gaps and costs. The Gemini model chooses places from a shortlist prepared by the backend. The backend then checks every place, recalculates every time and price in code, and labels each estimate. Place facts and destination guides are searched with pgvector and shown as sources. When the model fails, a rule-based method builds a labelled plan. The traveller can reorder, retime, remove, add and lock stops, view a cost breakdown and a map, and plan for any city using OpenStreetMap data.
+
+The team worked in eight one-week sprints. Each task in the task register was assigned to a named member. Work was done on task branches and reached the main branch only through pull requests. Each pull request named a reviewer from the team and had to pass the automated checks before it was merged. Every pull request ran automated checks in GitHub Actions: linting, type checks, unit tests, API tests with a real PostgreSQL database, authorization tests, end-to-end browser tests and a secret scan. A sprint review at the end of each week recorded the results. The application is deployed on Amazon Web Services (ECS, RDS PostgreSQL and ECR in the Mumbai region), first to a staging environment and then to production.
+
+\section{Individual contributions}
+
+\begin{member}{Nidhi Chauhan (group leader)}
+\textbf{Role:} AI Engineer (Provider Layer and Generation Pipeline); group leader.
+\begin{itemize}
+\item \textbf{Features and modules:} the model provider interface and the shared AI data schemas; the provider factory that selects a provider from configuration; the Gemini adapter with structured output, error mapping, retries with backoff and a circuit breaker; the embedding operation used by retrieval; the full itinerary generation pipeline; failure, timeout and quota handling from end to end; repair of invalid model output with at most one extra model call; regeneration of one day around locked items.
+\item \textbf{Documents:} requirements document, first Gemini baseline report, final evaluation and cost report, demo script, README and this contribution document.
+\item \textbf{Tests:} unit and contract tests for the provider layer and the generation pipeline; recorded-response tests for the Gemini adapter.
+\item \textbf{Coordination:} planned the weekly work, opened pull requests for the group and followed the sprint reviews.
+\end{itemize}
+\end{member}
+
+\begin{member}{Chaudhari Kirtan Sandipbhai}
+\textbf{Role:} DevOps Engineer and Integration Lead.
+\begin{itemize}
+\item \textbf{Features and modules:} repository structure, toolchain versions and the Makefile; the continuous integration workflow (lint, types, import rules, tests, secret scan and dependency audit); the readiness route and structured request logging; export of the OpenAPI contract and the typed web client; rate limits and daily generation caps; provider health in the readiness check.
+\item \textbf{Deployment:} AWS staging set-up (RDS PostgreSQL, ECR, SSM Parameter Store and ECS Express Mode); production deployment with release tags and smoke tests; CORS and response-header tests and the secret-scan review, including the scope of the CI secret scan.
+\item \textbf{Documents and tests:} deployment guide; walking-skeleton end-to-end test; the code coverage workflow and the submission package script.
+\item \textbf{Coordination:} kept the main branch green and led the sprint reviews of sprints 1, 2, 4, 5, 6 and 7.
+\end{itemize}
+\end{member}
+
+\begin{member}{Manal Patel}
+\textbf{Role:} Backend Engineer (Core API and Budget).
+\begin{itemize}
+\item \textbf{Features and modules:} the backend application skeleton with typed settings; the trips API (create, list and read with validation); the preferences and must-visit places API; budget calculation and the cost API, with money stored in minor units; the daily and category cost breakdown; transport allowance, stay budget and price source labels; budget conflict checks, budget alerts and a contingency buffer.
+\item \textbf{More features:} rename, duplicate, archive and delete for trips; editing trip settings with a stale-plan flag; reopening unfinished trips and the latest saved itinerary; validator rules for overlapping stops and travel gaps; ingestion and indexing of place and guide documents for retrieval; final fixes to the sign-in return path, the per-user rate limit, the generation clean-up job and the daily import cap.
+\item \textbf{Security:} a security audit of the whole system, with reports on architecture, authentication, the API, data, the AI features, dependencies, infrastructure, CI/CD, accessibility and performance; security response headers and a Content-Security-Policy for the API and both web applications, with tests.
+\item \textbf{Documents:} architecture and API documentation; object design document and design diagrams for the course; the final re-measured test results of the release (coverage, system, GUI, mutation and non-functional tests) in the course testing documents.
+\item \textbf{Tests:} unit tests for the budget and validation rules; API tests for the trip and cost routes.
+\end{itemize}
+\end{member}
+
+\begin{member}{Het Lathiya}
+\textbf{Role:} Backend Engineer (Auth, Generation Jobs and Itinerary Editing).
+\begin{itemize}
+\item \textbf{Features and modules:} verification of sign-in tokens and the current-user dependency; Supabase Auth with the AWS database; the generation job API with progress states; the itinerary read API; recalculation of times and durations after each change; saving validated sources on itinerary items.
+\item \textbf{Itinerary editing:} one transaction per edit that recalculates and revalidates the plan; remove, retime, move and reorder stops; add a chosen place and reject stale edits; replace a stop with a ranked alternative; lock and unlock stops; whole-itinerary regeneration; the profile API and the trip summary API.
+\item \textbf{Documents:} course document index and the system design document; API test configuration.
+\item \textbf{Tests:} API and authorization tests for every editing route; fixes found during the security pass. As repository owner, Het Lathiya also opened most of the group's pull requests.
+\end{itemize}
+\end{member}
+
+\begin{member}{Mohammad Junaid Kureshi}
+\textbf{Role:} Backend and QA Engineer (Routing, Validation and Security Testing).
+\begin{itemize}
+\item \textbf{Features and modules:} the distance-based travel-time estimate; the OpenRouteService client with a route cache and a fallback; validator rules for missing constraints and invalid references; opening-hours and overpacked-day checks; the AWS deploy workflows, the release task and the deployed smoke checks.
+\item \textbf{Testing:} the two-user authorization suite for every owned route; injection test cases for model input; the provider contract test suite; the evaluation dataset of 15 trips; retrieval evaluation (recall, hit rate and citation validity); journey test fixtures.
+\item \textbf{Documents:} test plan; unit testing and system testing documents for the course; sprint review records for sprints 7 and 8.
+\end{itemize}
+\end{member}
+
+\begin{member}{Malhar Mer}
+\textbf{Role:} Database Engineer (Migrations, Places Data and Fallback Planner).
+\begin{itemize}
+\item \textbf{Features and modules:} local environments (Supabase stack and test database); SQL migrations with constraints and indexes; the pgvector store with corpus, chunk and citation tables; the place import pipeline with provenance and a quality gate; opening hours and prices with sources for the first destination; candidate retrieval with hard-constraint filters.
+\item \textbf{More features:} the rule-based fallback itinerary method; search and filter queries and the place detail API; food places and meal slots; restoring a saved itinerary version; the place picker used when adding a stop; the seed-data plan and the choice of demo destinations.
+\item \textbf{Documents:} data model section of the software requirements specification; final report chapters on data and architecture; sprint 1 to 4 course documents; the list of features not implemented; the pre-demo checklist.
+\end{itemize}
+\end{member}
+
+\begin{member}{Jeel Fefar}
+\textbf{Role:} Database and Data Engineer (ORM, Places API and Ranking).
+\begin{itemize}
+\item \textbf{Features and modules:} ORM models, the schema-drift test and the test database fixture; the sample test destination and the seed command; the generation record repository; the places repository, the destinations and categories API and place search; scoring and ranking of the place shortlist; hybrid retrieval with semantic place scores and guide passages.
+\item \textbf{More features:} browsing places with source labels; the place detail panel; saved places (wishlist); itinerary version snapshots and the versions page; saving warnings and suggested fixes with the plan; saved sample itineraries; curation of the first destination.
+\item \textbf{Documents:} user guide; sprint 5 to 8 course documents; rendered design diagrams; the slide builder and the presentation slides; the pre-demo checklist.
+\end{itemize}
+\end{member}
+
+\begin{member}{Manya Rana}
+\textbf{Role:} AI/ML Engineer (Prompt Engineering, Validation and Evaluation).
+\begin{itemize}
+\item \textbf{Features and modules:} the versioned registry of model instruction templates; the mock provider with scenario-based failure injection; the normalized generation request with content and size control; validation of model output against the schema and the place shortlist; grounded generation with passages in the request and a citation check; keeping must-visit places and explicit constraints in the plan; pace presets and grouping of nearby places into days; meal slots in the request and the fallback method.
+\item \textbf{Evaluation:} the command-line evaluation harness and evaluation run records; recorded-response tests for the Gemini adapter.
+\item \textbf{Documents:} Stage 2 readiness package; final report chapter on the AI design; mutation testing document; content of the presentation slides.
+\end{itemize}
+\end{member}
+
+\begin{member}{Manasvi Rathore}
+\textbf{Role:} Frontend Engineer (Web App Lead).
+\begin{itemize}
+\item \textbf{Features and modules:} the web application skeleton (Next.js, Tailwind CSS, shadcn/ui and a responsive layout); the trip wizard and preference form with a pace control; the day-wise itinerary view with source and AI labels; sources on itinerary items; the warnings panel; the item editor; drag-and-drop and keyboard move controls; loading, empty and error states on every screen.
+\item \textbf{More features:} the costs page and cost breakdown; the map with numbered markers and a list fallback; the dashboard and trip cards; the place filter bar; the production web container image; screens of the final TripBook web application.
+\item \textbf{Documents and tests:} UI and UX design document for the course; component tests for the screens listed above.
+\end{itemize}
+\end{member}
+
+\begin{member}{Krrish Kamani}
+\textbf{Role:} Frontend and QA Engineer (Accessibility and End-to-End Testing).
+\begin{itemize}
+\item \textbf{Features and modules:} sign-up, sign-in and sign-out with Supabase Auth and the route guard; the generate page with live progress, the privacy notice and the fallback notice; labels on AI-written notes; resuming unfinished trips; the budget settings form and source badges; the alternatives dialog; the lock toggle; the trip edit page with the stale-plan banner; regenerate controls; the budget alert; the summary page and print layout.
+\item \textbf{Testing:} keyboard and screen-reader support; the end-to-end journey test on staging; the end-to-end regression suite for the primary scenarios; automated accessibility checks.
+\item \textbf{Documents:} destination guide documents with sources for the first destination; GUI testing and non-functional testing documents for the course.
+\end{itemize}
+\end{member}
+
+\section{Summary}
+
+\begin{tabularx}{\textwidth}{@{}>{\RaggedRight\arraybackslash}p{5.2cm} L@{}}
+\toprule
+\textbf{Name} & \textbf{Main contribution}\\
+\midrule
+Nidhi Chauhan               & Model provider layer, Gemini adapter and generation pipeline\\
+Chaudhari Kirtan Sandipbhai & CI, AWS deployment, rate limits and integration\\
+Manal Patel                 & Core trip API, budget and cost API, security audit and security headers\\
+Het Lathiya                 & Sign-in verification, generation jobs and itinerary editing API\\
+Mohammad Junaid Kureshi     & Routing, validation rules and security testing\\
+Malhar Mer                  & Migrations, place import and the rule-based fallback method\\
+Jeel Fefar                  & ORM, places API, ranking and hybrid retrieval\\
+Manya Rana                  & Model instruction templates, output validation and evaluation\\
+Manasvi Rathore             & Web application screens, itinerary view and map\\
+Krrish Kamani               & Sign-in screens, accessibility and end-to-end tests\\
+\bottomrule
+\end{tabularx}
+
+\section{Distribution of marks}
+
+The group agrees that the marks should be distributed equally among all ten members.
+
+\end{document}
