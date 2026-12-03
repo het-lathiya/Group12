@@ -88,6 +88,7 @@ from app.generation import (
 from app.generation.records import CompletedOutcome, FailureReason, TokenUsage
 from app.itinerary import service as itinerary_service
 from app.itinerary.schemas import PlannedDay, PlannedItem
+from app.places import photos as place_photos
 from app.places import repository as places_repository
 from app.places import service as places_service
 from app.routing.cache import RouteCacheRepository
@@ -816,6 +817,10 @@ async def run(generation_id: UUID, provider: ModelProvider, sessions: Sessions) 
             retrieved=retrieved,
             scope=job.scope,
         )
+    # Photos for the places this plan can use, in the background: never waited for, never fatal.
+    place_photos.start_photos_for_places(
+        request.trip.destination_id, [place.place_id for place in request.shortlist]
+    )
     if rule_based:
         await run_fallback(job, request, None)
         return
