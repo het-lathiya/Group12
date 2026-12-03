@@ -171,3 +171,24 @@ Measured on `main` at `bda83b7`, the commit deployed to production. Evidence is 
 | Security response headers | None specified (PD-RUN-081-1) | Neither service sends HSTS, CSP, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy` or `Permissions-Policy`; plain `http://` returns 502 instead of redirecting to HTTPS | **Gap** |
 | Landing page content | Shows what a user can pick | The landing hero and prompt chips name Jaipur, Mumbai, Manali, Udaipur and Kochi, which come from the SAMPLE data in `apps/demo-web/lib/data.ts`. The curated destination list holds Ahmedabad only; other cities need the any-city search and a live import | **Gap** |
 
+
+## 9. Final release limits and items not verified (3 December 2026)
+
+Production runs `v1.0.0-rc3` on `46b0757` ([production record](../progress/parts/IMP-801-production.md)). This replaces the "Deployed state" row of §8: the production URL, switch state, smoke result and release tag are now recorded there. The items below are still limits or have no recorded result.
+
+| Item | What happens or what is missing | Source |
+| --- | --- | --- |
+| Google consent screen shows the Supabase domain | Google sign-in works through the Supabase callback, so the consent screen names the Supabase project domain, not TripBook's own domain, until Google completes brand verification | IMD-232; [deployment.md §11](../guides/deployment.md#11-google-sign-in-provider-imd-232) |
+| Consent-screen pages hosted outside AWS | The OAuth consent screen's home, privacy and terms links point to `nidhi9864.github.io`, because a `*.on.aws` host is not a top private domain and cannot be an authorized domain. The app also serves `/privacy/`, `/terms/` and `/support/` itself | IMD-232 |
+| Place photos only where a free photo exists | A place shows a photo only when it has a Wikidata or Wikipedia link and that item has a free Wikimedia Commons photo. Every other place shows a neutral category picture | IMD-230, IMD-229 |
+| Prices and opening hours unknown | Where OpenStreetMap has no `fee`, `charge` or `opening_hours` tag, a live place shows "Price unknown" or no hours. Nothing is estimated in their place | IMD-227 |
+| Usability sessions not done | No usability notes were supplied. Usability session 1 and 2 (IMP-611, IMP-704) and the device and screen-reader checks (IMP-703) have no recorded result; [usability-1/findings.md](../acceptance/usability-1/findings.md) is an empty template | [gates.md](../progress/gates.md) SG-7 row 5 |
+| Final tag `v1.0.0` | Not on the remote at the time of this record (`contract-v1`, `v1.0.0-rc2`, `v1.0.0-rc3` only) | SG-8 row 11 |
+| Demo-city re-import on rc3 | Not verified: no record of the re-import results on production | [production record](../progress/parts/IMP-801-production.md) |
+| Google sign-in on production | Reported working by the team on 3 December; no test output or screenshot is in the repository | production record |
+| Staging acceptance ACC-01 to ACC-23 | Not verified on staging | SG-7 rows 3 and 16 |
+| Deployed security checks | TC-352 headers, TC-433, TC-434, TC-436, the ECR scan and the bundle and log secret checks are not verified on the deployed release | SG-7 row 4 |
+| D-01 staging Gemini `config_error` | Still open; no staging or production GEMINI generation is recorded | SG-7 row 14 |
+| Demo rehearsal, backup video, final checklist | Not verified: no rehearsal recorded, no video link, `docs/acceptance/final-checklist.md` does not exist | SG-8 rows 4, 5, 6 and 12 |
+| Live evaluation and cost on the release commit | Not verified: the live numbers are from 19–20 November and 1 December; only an offline MOCK evaluation ran on the final commit (45/45 usable) | SG-7 row 6 |
+| Clean-account and new-member document trials | Not recorded | SG-7 row 7 |
