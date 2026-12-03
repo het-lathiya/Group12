@@ -342,3 +342,20 @@ Steps for the Supabase project owner (Kirtan):
 5. **Check (operator).** Open `<WEB_ORIGIN>/sign-in/?next=/profile/` in a private window and choose **Continue with Google**. Pick an account and accept the consent screen. You should land on `/profile/`, signed in, with the Google name and its initials in the header and on the profile card. Then sign out and repeat from `/sign-up/`: the dashboard opens. Record the result in the RUN-141 part record. Until then it is **not verified**.
 
 **Rollback.** Turn the Google provider off in Supabase (step 3). The button then shows the "not available" message, and email and password sign-in keep working. The local Supabase stack (`supabase/config.toml`) keeps Google off.
+
+## 12. Supabase auth settings (RUN-147)
+
+The production Supabase project uses these Authentication settings. demo-web checks the same rules in the browser (`apps/demo-web/lib/validation.ts`), so a traveller is not surprised by a server rejection. Change them only together with that file.
+
+Settings in the Supabase dashboard (Kirtan):
+
+1. **Confirm email: ON** (Authentication → Sign In / Providers → Email). A new account must confirm its address before it can sign in. demo-web keeps the screen "Account created. Check your email (and Spam) to confirm it, then sign in." with a **Resend confirmation email** button, which waits 60 s after each send. A sign-in before confirmation shows "Confirm your email first — check your inbox and Spam." with the same button.
+2. **Custom SMTP: required** (Authentication → Emails → SMTP Settings). The built-in sender only delivers to members of the Supabase organisation, so real travellers would never get the confirmation email. The project uses a Gmail account with an app password. The app password is entered only in the dashboard. It never goes in the repository, a workflow, SSM, an image or `.env.example`. If sending fails, demo-web shows "We couldn't send the confirmation email right now. Try again in a minute."
+3. **Passwords** (Authentication → Sign In / Providers → Email): minimum length **8**, requirements **"Lowercase, uppercase letters, digits and symbols"**. demo-web also caps passwords at 72 characters (the bcrypt limit), rejects leading or trailing spaces and a password that contains the email or its local part, and shows a live checklist under the field. If Supabase still rejects a password as weak, demo-web shows Supabase's own message.
+4. **Email rate limit: 60 per hour** (Authentication → Rate Limits → "Rate limit for sending emails"). This needs custom SMTP; the built-in sender's limit is much lower.
+5. **Test accounts.** Delete the accounts made while testing the confirmation flow (Authentication → Users), so that only real accounts remain.
+6. **After the course evaluation**, delete the Gmail app password in the Google account (Security → App passwords) and turn custom SMTP off, or replace it with a team-owned sender.
+
+**Local stack.** `supabase/config.toml` sets `minimum_password_length = 8` and `password_requirements = "lower_upper_letters_digits_symbols"`, the same as production. Local email confirmation stays off (`enable_confirmations = false`), so local E2E runs are not blocked by an email. The E2E helpers create passwords that meet the rules (`Pw-<uuid>`).
+
+**Rollback.** Turning Confirm email off lets new accounts sign in at once; demo-web then gets a session on sign-up and does not show the confirmation screen. Lowering the password rules in the dashboard does not need a code change, because the browser rules are stricter, not looser.

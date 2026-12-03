@@ -40,7 +40,8 @@ export function uniqueEmail(tag: string): string {
 
 /** A random throwaway password for a local test user (at least 8 characters, §7.3). */
 export function randomPassword(): string {
-  return `pw-${randomUUID()}`;
+  // Upper and lower case, a digit (the UUID version "4") and a symbol, as Supabase Auth requires.
+  return `Pw-${randomUUID()}`;
 }
 
 /**
