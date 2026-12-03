@@ -708,6 +708,7 @@ async def recalculate(
 
 async def run(generation_id: UUID, provider: ModelProvider, sessions: Sessions) -> None:
     started = time.perf_counter()
+    provider = factory.next_provider(provider)  # one key per generation, in turn
     async with sessions() as session:
         row = await repository.mark_running(session, generation_id)
         job = Job(
