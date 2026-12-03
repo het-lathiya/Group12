@@ -162,6 +162,7 @@ forbidden_modules =
 ignore_imports =
     app.livedata.providers.osm -> httpx
     app.livedata.providers.wiki -> httpx
+    app.livedata.providers.geoapify -> httpx
     app.places.** -> app.db.**
     app.places.** -> app.trips.**
     app.places.** -> app.generation.**
