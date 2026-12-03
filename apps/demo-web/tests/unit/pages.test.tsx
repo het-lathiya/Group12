@@ -235,6 +235,43 @@ describe.each([
   });
 });
 
+describe("costs: getting there", () => {
+  const compare = () => { fireEvent.change(screen.getByLabelText("From"), { target: { value: "Ahmedabad" } }); click("Compare fares"); };
+  it("shows fares with their labels, source and freshness, and adds one to the budget", async () => {
+    const intercity = { origin: "ahmedabad", amount: "740", currency: "INR" as const, fare: "listed" as const, summary: "Train · Ala Hazrat Express (14311) · Ahmedabad · one way, 2 travellers · from ConfirmTkt via Yaanmitra", read_at: "2026-12-02T19:07:55Z" };
+    apiMock.chooseTransport.mockResolvedValue({ ...fixture.costs, settings: { ...fixture.costs.settings, intercity } });
+    renderTrip(<Costs />, "costs"); await screen.findByText("Planning total");
+    compare();
+    expect(screen.getByRole("status")).toHaveTextContent("Looking up fares");
+    await screen.findByText("Ala Hazrat Express (14311)");
+    expect(apiMock.transport).toHaveBeenCalledWith("trip-1", "Ahmedabad", undefined);
+    expect(screen.getByText("Listed fare")).toBeVisible(); expect(screen.getByText("Estimate")).toBeVisible();
+    expect(screen.getByText(/Stored result \(at most 48 h old\)/)).toBeVisible();
+    expect(screen.getByText(/Data via Yaanmitra/)).toBeVisible();
+    expect(screen.getByRole("link", { name: /Check on ConfirmTkt/ })).toHaveAttribute("rel", "noopener noreferrer nofollow");
+    expect(screen.queryByRole("link", { name: /Check on Cleartrip/ })).toBeNull(); // no link given, none shown
+    fireEvent.click(screen.getAllByRole("button", { name: "Use this fare" })[0]);
+    await screen.findByText("Fare added to day 1. Totals recalculated.");
+    expect(apiMock.chooseTransport).toHaveBeenCalledWith("trip-1", { origin: "Ahmedabad", date: "2027-01-01", option_id: "train:0" });
+    expect(screen.getByText(/In your budget:/)).toBeVisible();
+    click("Remove"); await screen.findByText("Fare removed from the budget."); expect(apiMock.clearTransport).toHaveBeenCalledWith("trip-1");
+  });
+  it("shows an error with retry when fares are unavailable, then the empty state", async () => {
+    apiMock.transport.mockRejectedValueOnce(new ApiError(503, "SERVICE_UNAVAILABLE", "Intercity fares are unavailable right now. Please try again later."));
+    apiMock.transport.mockResolvedValueOnce({ ...fixture.transport, data: "none", modes: [], notes: ["Yaanmitra has no route between these two places."] });
+    renderTrip(<Costs />, "costs"); await screen.findByText("Planning total");
+    compare();
+    expect(await screen.findByText(/Intercity fares are unavailable right now/)).toBeVisible();
+    click(/Try again/);
+    expect(await screen.findByText(/No fares found from Ahmedabad to Jaipur/)).toBeVisible();
+  });
+  it("asks for a starting city before searching", async () => {
+    renderTrip(<Costs />, "costs"); await screen.findByText("Planning total");
+    click("Compare fares");
+    expect(await screen.findByText("Enter the city you start from.")).toBeVisible(); expect(apiMock.transport).not.toHaveBeenCalled();
+  });
+});
+
 describe("costs", () => {
   it("displays unknown prices and saves recalculated budget settings", async () => {
     apiMock.updateBudget.mockResolvedValue({ ...fixture.costs, planning_total: "450", settings: { ...fixture.costs.settings, contingency_pct: 20, stay_budget_per_night: "125.50" } });

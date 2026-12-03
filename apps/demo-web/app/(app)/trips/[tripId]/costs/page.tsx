@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useToast } from "@/components/fx";
 import { useTrip } from "@/components/shell";
 import { Empty, ErrorBox, LoadingCards } from "@/components/states";
+import { TransportCard } from "@/components/transport";
 import { Icon } from "@/components/ui";
 import { api, ApiError, categoryIcon, formatApiError, money, range } from "@/lib/api";
 import { useLoad } from "@/lib/session";
@@ -173,6 +174,8 @@ export default function Costs() {
             <input type="number" min={0} max={SETTING_MAX} step="any" value={transport} onChange={(e) => updateDraft({ transport: e.target.value })} placeholder="Optional" className="input mt-1.5 !min-h-[44px] sm:!h-10 sm:!min-h-0" /></label>
         </div>
       </form>
+
+      <TransportCard tripId={tripId} chosen={d.settings.intercity ?? null} currency={cur} onCosts={c.setData} />
     </div>
   );
 }
