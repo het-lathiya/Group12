@@ -25,7 +25,7 @@
 - `apps/web/lib/api/queries.ts`: `useMoveItem` on the shared edit helper of the item-editor part (the response replaces days, totals, findings and revision; `itinerary` and `costs` are invalidated together).
 - `apps/web/app/(app)/trips/[tripId]/itinerary/page.tsx` (not in the part's list): wraps both day layouts in `MoveDndContext` and passes the trip's day numbers. The drag area has to span every day, and only the page holds them all.
 - `apps/web/tests/unit/itinerary/ItemEditor.test.tsx` (not in the part's list): the card's `edit` prop now needs `itemCount` and `dayNumbers`.
-- `apps/web/package.json`, `apps/web/package-lock.json`: `@dnd-kit/core` ^6.3.1, `@dnd-kit/sortable` ^10.0.0, `@dnd-kit/utilities` ^3.2.2 (dnd-kit is in the stack, CLAUDE.md §2; card step 2). `npm audit --omit=dev`: `found 0 vulnerabilities`.
+- `apps/web/package.json`, `apps/web/package-lock.json`: `@dnd-kit/core` ^6.3.1, `@dnd-kit/sortable` ^10.0.0, `@dnd-kit/utilities` ^3.2.2 (dnd-kit is in the stack, the project rules (docs/guides/project-rules.md) §2; card step 2). `npm audit --omit=dev`: `found 0 vulnerabilities`.
 - `apps/web/tests/unit/itinerary/MoveControls.test.tsx` (created): 8 cases on the real itinerary page with a fake API-26 that applies the move as the server does.
 
 ## Commands and results
@@ -64,4 +64,4 @@ none
 ## Open issues
 
 - Below 768 px the days are tabs. A move to another day puts the item in a closed tab, so focus cannot follow it there. The announcement still says where it went. Cross-day drag needs both days visible (768 px and up); "Move to day" covers smaller screens.
-- Under full-suite load on this machine, `tests/unit/trips/TripWizard.test.tsx` TC-068 sometimes hits its 5000 ms timeout, and once a PrivacyNotice case failed. Neither file is touched by this run, TC-068 also failed with this part's changes stashed, and both pass alone. They were not changed (CLAUDE.md §9).
+- Under full-suite load on this machine, `tests/unit/trips/TripWizard.test.tsx` TC-068 sometimes hits its 5000 ms timeout, and once a PrivacyNotice case failed. Neither file is touched by this run, TC-068 also failed with this part's changes stashed, and both pass alone. They were not changed (the project rules (docs/guides/project-rules.md) §9).

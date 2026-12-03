@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 /**
  * Supabase Auth from the browser (§7.2). The only values used are the two public ones of §4.5;
- * no service-role, database or provider key exists in the web app (CLAUDE.md §4 item 5).
+ * no service-role, database or provider key exists in the web app (docs/guides/project-rules.md §4 item 5).
  * The session lives in cookies (@supabase/ssr) so that the /auth/callback route can finish an
  * email confirmation on the server and the browser client then reads the same session.
  */

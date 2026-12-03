@@ -1,6 +1,6 @@
 # Infrastructure audit
 
-Audit date: 3 December 2026. Method: review of `infra/aws/` (set-up scripts and ECS service templates), the Dockerfiles and signed-out probes of the two production origins. **The AWS account itself was not inspected** (no credentials; CLAUDE.md §6 says the `infra/aws/` scripts are run only by the account owner). Every "as scripted" row must be confirmed in the AWS console.
+Audit date: 3 December 2026. Method: review of `infra/aws/` (set-up scripts and ECS service templates), the Dockerfiles and signed-out probes of the two production origins. **The AWS account itself was not inspected** (no credentials; the project rules §6 says the `infra/aws/` scripts are run only by the account owner). Every "as scripted" row must be confirmed in the AWS console.
 
 ## Hosting
 

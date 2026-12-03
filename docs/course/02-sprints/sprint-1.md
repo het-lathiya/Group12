@@ -16,8 +16,8 @@ One row per task part, as recorded in the sprint index. Points are the part's po
 
 | Card | Title | Part | Owner | Points | Status | Part record |
 | --- | --- | --- | --- | --- | --- | --- |
-| IMP-101 | Repository skeleton, toolchain, Makefile, CLAUDE.md and docs/progress folders | Repo tree, Makefile, toolchain pins, CLAUDE.md, progress folders (repo-tree-makefile) | Kirtan (lead) | 2 | merged (PR #1, RUN-001) | [IMP-101-repo-tree-makefile.md](../../progress/parts/IMP-101-repo-tree-makefile.md) |
-| IMP-101 | Repository skeleton, toolchain, Makefile, CLAUDE.md and docs/progress folders | API pyproject (ruff, mypy, pytest) and test socket guard (api-pyproject-guard) | Het | 1 | merged (PR #2, RUN-002) | [IMP-101-api-pyproject-guard.md](../../progress/parts/IMP-101-api-pyproject-guard.md) |
+| IMP-101 | Repository skeleton, toolchain, Makefile, the project rules and docs/progress folders | Repo tree, Makefile, toolchain pins, the project rules, progress folders (repo-tree-makefile) | Kirtan (lead) | 2 | merged (PR #1, RUN-001) | [IMP-101-repo-tree-makefile.md](../../progress/parts/IMP-101-repo-tree-makefile.md) |
+| IMP-101 | Repository skeleton, toolchain, Makefile, the project rules and docs/progress folders | API pyproject (ruff, mypy, pytest) and test socket guard (api-pyproject-guard) | Het | 1 | merged (PR #2, RUN-002) | [IMP-101-api-pyproject-guard.md](../../progress/parts/IMP-101-api-pyproject-guard.md) |
 | IMP-102 | CI workflow (lint, types, imports, unit, guards, audit), branch protection, PR template, CODEOWNERS | Whole task | Kirtan | 2 | merged (PR #3, RUN-003 and RUN-003b) | [IMP-102-whole-task.md](../../progress/parts/IMP-102-whole-task.md) |
 | IMP-103 | Backend skeleton: app factory, typed settings with start-up checks, error envelope, basic GET /health | Whole task | Manal | 2 | merged (PR #190, RUN-004) | [IMP-103-whole-task.md](../../progress/parts/IMP-103-whole-task.md) |
 | IMP-104 | Web skeleton: Next.js app, Tailwind and shadcn/ui, responsive AppShell, query provider, state components | Whole task | Manasvi | 5 | merged (PR #192, RUN-006) | [IMP-104-whole-task.md](../../progress/parts/IMP-104-whole-task.md) |

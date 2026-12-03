@@ -44,7 +44,7 @@ Note on `make db-migrate`: the Supabase CLI keeps its database volume across `ma
 | Error envelope | `apps/api/app/schemas/common.py` (`ErrorCode`, `ErrorDetail`, `ErrorBody`, `ErrorEnvelope`) | yes |
 | Migrations 0001-0006, one Alembic head | `apps/api/migrations/sql/0001_helpers.sql` to `0006_updated_at_triggers.sql`; `apps/api/migrations/versions/0001_helpers.py` to `0006_updated_at_triggers.py`; `alembic heads`: `0006 (head)` | yes |
 | Environment template | `.env.example` | yes |
-| Project instructions | `CLAUDE.md` | yes |
+| Project instructions | `docs/guides/project-rules.md` | yes |
 
 ### Working-agreement audit (IMD-68)
 

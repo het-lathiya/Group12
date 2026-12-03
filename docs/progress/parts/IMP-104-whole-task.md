@@ -28,13 +28,13 @@ All paths under `apps/web/` unless stated.
 - `vitest.config.ts`, `tests/setup.ts` (created, step 6): jsdom, Testing Library matchers, `@` alias.
 - `playwright.config.ts` (created, step 6): webServer `npm run dev` (skipped when `BASE_URL` is set), projects `chromium-360`, `chromium-768`, `chromium-1280`, `chromium-1920`.
 - `tests/unit/shell/AppShell.test.tsx` (created, step 7): landmarks, navigation links and `aria-current`, trip-dependent links, skip link (first Tab stop; Enter moves focus to `main`; the next Tab reaches the page), public variant.
-- `tests/unit/lib/flags.test.ts`, `tests/unit/states/EmptyState.test.tsx`, `ErrorState.test.tsx`, `LoadingSkeleton.test.tsx` (created; CLAUDE.md §9: tests for the new helpers and interactive components).
+- `tests/unit/lib/flags.test.ts`, `tests/unit/states/EmptyState.test.tsx`, `ErrorState.test.tsx`, `LoadingSkeleton.test.tsx` (created; the project rules (docs/guides/project-rules.md) §9: tests for the new helpers and interactive components).
 - `e2e/smoke.spec.ts` (created, step 7): on `/` and `/dashboard` at each project width, `document.documentElement.scrollWidth <= innerWidth` and no visible control outside the viewport or overflowing its own box.
 - `package.json`, `package-lock.json` (modified): dependencies below.
 - `.prettierignore` (created): Playwright's `test-results/`, `playwright-report/`, `blob-report/`. They are ignored by git in the root `.gitignore` but Prettier reads only `apps/web/.gitignore`, so `make lint` failed on `test-results/.last-run.json` after an e2e run.
 - `app/page.tsx` (deleted, IMP-101 generator file): Next.js cannot have it next to `app/(public)/page.tsx`, which serves the same path `/`.
 - `.gitignore` (one line added, IMP-101 generator file): `!.env.local.example`, because `.env.*` ignored the IMP-105 template (RUN-005 follow-up).
-- `docs/progress/parts/IMP-104-whole-task.md` (this record), `IMP-104-whole-task-360.png`, `IMP-104-whole-task-1280.png` (created). The card asks for the screenshots in `docs/progress/sprint-1.md`; they are kept with this record (CLAUDE.md §11 item 5).
+- `docs/progress/parts/IMP-104-whole-task.md` (this record), `IMP-104-whole-task-360.png`, `IMP-104-whole-task-1280.png` (created). The card asks for the screenshots in `docs/progress/sprint-1.md`; they are kept with this record (the project rules (docs/guides/project-rules.md) §11 item 5).
 
 ### Dependencies added
 

@@ -6,7 +6,7 @@ The suite checks that no signed-in traveller can read or change another travelle
 
 `apps/api/tests/authz/test_ownership.py` builds user A's data through the API with the MOCK provider: a trip, its preferences with one must-visit place, a completed generation and the saved itinerary. Then user B calls every route in the matrix with A's identifiers:
 
-- A **foreign** route (its path names A's trip or a resource under it) must answer `404 NOT_FOUND`, the same answer as for an ID that does not exist (§6.2, CLAUDE.md §4 rule 4).
+- A **foreign** route (its path names A's trip or a resource under it) must answer `404 NOT_FOUND`, the same answer as for an ID that does not exist (§6.2, the project rules §4 rule 4).
 - A **scoped** route (no resource in the path, such as `GET /api/v1/trips`) must answer B with B's own data only.
 - No response to B may contain A's user ID, email, trip ID, trip title or generation ID.
 - After every call, A's trip, preferences and generation (read by A through the API) and every database row of A's trip (`trip_preferences`, `trip_places`, `budget_settings`, `ai_generations` and the `itinerary_*` tables) must be unchanged.

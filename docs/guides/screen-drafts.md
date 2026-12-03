@@ -41,7 +41,7 @@ Drafts are built in Lovable. The Lovable project:
   - react-hook-form with zod schemas from `apps/web/lib/validation/` for forms.
 - Take field names, values and enums from `apps/web/lib/api/schema.d.ts`, not from the draft.
 - Throw away the draft's router, mock data, Supabase client, `package.json` and config files.
-- The browser shows prices, totals, times and travel gaps exactly as the API returns them and never calculates them (CLAUDE.md §4 rule 5).
+- The browser shows prices, totals, times and travel gaps exactly as the API returns them and never calculates them (the project rules §4 rule 5).
 - Add no new dependency unless the pull request gives a reason for it.
 
 ## What never enters git

@@ -6,7 +6,7 @@
 | Decision | [IMD-221](../spec/DECISION_REGISTER.md) (course deliverables under `docs/course/`, 0 points) |
 | Final state | 2 December 2026, `main` at `7b3658d` (RUN-138); testing documents 05 to 09 and 12 updated 3 December 2026 at `bda83b7`, the commit deployed to production |
 | Built from | first written at `77e52ba`, the specification v1.3 with [Amendment A1](../spec/AMENDMENT_A1_AWS_RAG.md) and [Amendment A2](../spec/AMENDMENT_A2_ANY_CITY.md), the registers in `docs/spec/` and the records in `docs/progress/` |
-| Precedence | Where a course document and the specification disagree, the specification wins (CLAUDE.md §13) |
+| Precedence | Where a course document and the specification disagree, the specification wins (the project rules §13) |
 
 ## Course rules (IMD-221)
 

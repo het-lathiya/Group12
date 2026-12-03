@@ -128,7 +128,7 @@ Evidence abbreviations: *Prod* = single read-only request to production, signed 
 
 | Control | Result | Evidence |
 | --- | --- | --- |
-| Every change through a reviewed pull request; Rebase and merge only | Pass | Repository settings described in CLAUDE.md §12; PR history |
+| Every change through a reviewed pull request; Rebase and merge only | Pass | Repository settings described in the project rules §12; PR history |
 | CI gates: lint, types, import boundaries, tests, contract, audit, secrets, attribution | Pass | `.github/workflows/ci.yml` |
 | Secrets in a managed store, never in images or workflows | Pass | SSM `secrets` references in `infra/aws/services/*.tmpl` |
 | Deploy credentials short-lived | Pass | OIDC role; `id-token: write` only in deploy jobs |

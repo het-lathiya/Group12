@@ -19,7 +19,7 @@ Arrows: `..>` means "calls or uses", `--|>` means "implements or inherits", and 
 
 ### 2.1 ModelProvider and its adapters (MOD-B05)
 
-`ModelProvider` (`app/ai/providers/base.py`) is the only way the system talks to a model (CLAUDE.md §8). `app/ai/factory.py` is the only module that imports a concrete adapter.
+`ModelProvider` (`app/ai/providers/base.py`) is the only way the system talks to a model (the project rules §8). `app/ai/factory.py` is the only module that imports a concrete adapter.
 
 ```mermaid
 classDiagram
@@ -1066,7 +1066,7 @@ All models inherit `Base` (`app/db/models/base.py`). The full column list, const
 | Decorator or proxy | `GuardedGeocoder`, `GuardedPlaces`, `GuardedGuides` wrap an `inner` provider with `Throttle` and `CircuitBreaker` | Spacing and breakers without changing the adapters (A2 §7.3) |
 | Circuit breaker | `app/ai/breaker.py` `CircuitBreaker` | Stops calls after consecutive failures (IMD-146, A2 §7.1) |
 | Repository | every `repository.py`; `RouteCacheRepository` | SQL stays out of services and routers; every owned query takes `user_id` |
-| Unit of work | `app/db/session.py` `transaction()` | One transaction per edit and per generation save (CLAUDE.md §7) |
+| Unit of work | `app/db/session.py` `transaction()` | One transaction per edit and per generation save (the project rules §7) |
 | State machine | `app/generation/records.py` `TRANSITIONS`, `check_transition` | Only allowed generation status changes, see [11 Design diagrams](11-design-diagrams.md) |
 | Command | `app/itinerary/edits.py` `Move`, `Retime`, `Remove`, `Add`, `Lock`, `Replace`, `LockAndEdit`, `Restore` passed to `apply_edit` | One edit path that recalculates and revalidates |
 | Dependency injection | FastAPI `Depends`: `current_user`, `db_session`, `get_model_provider`, `get_submit`, `get_providers` | Tests override providers and job runners |

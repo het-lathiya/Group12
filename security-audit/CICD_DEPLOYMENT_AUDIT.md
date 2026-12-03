@@ -18,7 +18,7 @@ Audit date: 3 December 2026. Method: review of `.github/workflows/` (`ci.yml`, `
 | Third-party actions pinned to SHAs | Tags only (`actions/*@v7`, `aws-actions/configure-aws-credentials@v6`, `supabase/setup-cli@v3`) | **Fail: SEC-12 (Low)** |
 | Live provider keys in PR CI | Tests use MOCK; live checks only through `make live-smoke` with an explicit key | Pass |
 | Commit attribution and identity | `.githooks/commit-msg` and the CI `attribution` job | Pass |
-| Branch protection | Rebase and merge only; one approval (CLAUDE.md §12) | Pass (repository settings not read by the audit; stated by the team) |
+| Branch protection | Rebase and merge only; one approval (the project rules §12) | Pass (repository settings not read by the audit; stated by the team) |
 
 ## This branch in CI
 

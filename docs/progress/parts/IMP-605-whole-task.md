@@ -63,7 +63,7 @@ None.
 
 ## Proposed decisions
 
-- PD-RUN-075-P4: API-19 to API-21 live in `trips/router.py` and `trips/service.py` instead of the card's `places/router.py` and `places/service.py`. trips already imports places, so places importing trips would create a module cycle (CLAUDE.md §4 rule 6). trips also owns `trip_places` (one writer). Add trips/router.py, trips/service.py, trips/repository.py and generation/retrieval.py to the file list.
+- PD-RUN-075-P4: API-19 to API-21 live in `trips/router.py` and `trips/service.py` instead of the card's `places/router.py` and `places/service.py`. trips already imports places, so places importing trips would create a module cycle (the project rules (docs/guides/project-rules.md) §4 rule 6). trips also owns `trip_places` (one writer). Add trips/router.py, trips/service.py, trips/repository.py and generation/retrieval.py to the file list.
 - PD-RUN-075-P5: Repeated PUT. The card says "repeated PUT returns 200 with the same row"; §6.6.3 and the declared contract say 204. Built: 204 every time (no body).
 - PD-RUN-075-P6: DELETE of a place that is not saved. The card says idempotent; §6.6.3 says 404. Built: 204 (idempotent).
 - PD-RUN-075-P7: PUT on a must-visit place. The card says 409 CONFLICT; §6.6.3 says 204 and the place stays must-visit. Built: 409, and the place stays must-visit.

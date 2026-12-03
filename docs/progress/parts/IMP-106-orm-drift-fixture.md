@@ -88,7 +88,7 @@ None.
 
 ## Proposed decisions
 
-None. The `sqlalchemy[asyncio]` extra puts in place the async engine that §1.4 and §5.5 already require, so no decision is needed. The pull request states the reason, as CLAUDE.md §2 asks for any added dependency.
+None. The `sqlalchemy[asyncio]` extra puts in place the async engine that §1.4 and §5.5 already require, so no decision is needed. The pull request states the reason, as the project rules (docs/guides/project-rules.md) §2 asks for any added dependency.
 
 ## Open issues
 

@@ -20,7 +20,7 @@ All sit in development tooling that never ships in the production image (`output
 
 `@stryker-mutator/core`, `@stryker-mutator/vitest-runner`, `@ts-morph/common`, `ts-morph`, `@typescript-eslint/*` (6 packages), `typescript-eslint`, `minimatch`, `qs`, `shadcn`, `typed-rest-client`.
 
-They come from transitive `minimatch` and `qs` versions. `npm audit fix` without `--force` would change the lock file; that is a dependency change, which the audit rules say needs the owner's approval, so it was not run. **Recommendation:** a separate pull request runs `npm audit fix` in `apps/web`, then the unit, lint and mutation commands, and records the reason (CLAUDE.md §2).
+They come from transitive `minimatch` and `qs` versions. `npm audit fix` without `--force` would change the lock file; that is a dependency change, which the audit rules say needs the owner's approval, so it was not run. **Recommendation:** a separate pull request runs `npm audit fix` in `apps/web`, then the unit, lint and mutation commands, and records the reason (the project rules §2).
 
 ## Supply-chain controls
 

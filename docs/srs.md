@@ -72,7 +72,7 @@ The primary journey is specification §1.6, steps 1 to 7: sign up or sign in; cr
 ### 2.4 Constraints
 
 - Stack fixed by §1.4 and A1 §2 (Next.js, FastAPI, SQLAlchemy 2 async with psycopg 3, Alembic running SQL files, PostgreSQL 16 with pgvector, Supabase Auth, Gemini through `google-genai` behind `ModelProvider`, OpenRouteService, AWS ECS Express Mode).
-- The model may only choose place IDs from the shortlist it was given, their order, times and short notes; prices, opening hours, travel times, totals and availability always come from data and code (§1.8, CLAUDE.md §8).
+- The model may only choose place IDs from the shortlist it was given, their order, times and short notes; prices, opening hours, travel times, totals and availability always come from data and code (§1.8, the project rules §8).
 - No LangChain or other RAG framework and no separate vector database (IMD-105).
 - One API container, one web container, one database (§1.3, A1 §1).
 - Feature freeze from Sprint 7: only defects, hardening, documents, data loading and planned Sprint 7 and 8 cards are merged; contracts, tables 0001 to 0007, finding and error codes and environment variable names are frozen (IMD-201, `docs/progress/gates.md` SG-6).
@@ -451,7 +451,7 @@ Source: A1 §3.
 ## 8. Privacy and security requirements (summary)
 
 - The user ID comes only from the verified token; a resource that exists but belongs to someone else answers 404 `NOT_FOUND` (§3.4, §6.2).
-- The browser holds no provider, routing or database secret; only `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_API_BASE_URL` and `NEXT_PUBLIC_FEATURES_DISABLED` reach it (CLAUDE.md §6).
+- The browser holds no provider, routing or database secret; only `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_API_BASE_URL` and `NEXT_PUBLIC_FEATURES_DISABLED` reach it (the project rules §6).
 - No account identifier, user ID, trip title, website or booking URL is sent to the AI provider; notes are sent only as quoted data (§8.6, A1 §6.8).
 - Generation records keep parameter names and values only, never prompt text; query text, passages and vectors are never logged or stored (§8.17, A1 §6.12).
 - The e-mail address is never stored in the application database (A1 §5.1).
@@ -669,7 +669,7 @@ erDiagram
 
 ### 9.3 Tables, writers and access
 
-One writer per table (CLAUDE.md §4 rule 3). "Writer in code" is the module whose repository writes the table at `f75aa94`.
+One writer per table (the project rules §4 rule 3). "Writer in code" is the module whose repository writes the table at `f75aa94`.
 
 | Table | Purpose | Writer (specification) | Writer in code | ORM model | Row owner and RLS |
 | --- | --- | --- | --- | --- | --- |

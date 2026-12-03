@@ -22,7 +22,7 @@
 | Synthetic data only | The Sampleton fixture, generated users and trips; no real personal data, keys or prompt bodies |
 | Evidence is recorded | Part records in `docs/progress/parts/`, gate results in `docs/progress/gates.md`, reports in `docs/test-reports/` |
 | Disabled features | A cut-list feature switched off with `FEATURES_DISABLED` has its tests skipped with the reason; the floor journey (TC-372) must still pass. A cut extension is skipped with its reason, except TC-432, which checks that its routes answer 404 |
-| RAG tests | MOCK embeddings only; tests never call the Gemini embedding API (CLAUDE.md §8) |
+| RAG tests | MOCK embeddings only; tests never call the Gemini embedding API (the project rules §8) |
 
 ## 2. Test levels and suites
 

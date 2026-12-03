@@ -141,7 +141,7 @@ Result: **114 cards**: 71 done, 27 done with an open item, 6 open (IMP-113, IMP-
 
 | Task | Sprint | Title | Type | Status | Evidence | Open item · owner · due |
 | --- | --- | --- | --- | --- | --- | --- |
-| IMP-101 | 1 | Repository skeleton, toolchain, Makefile, CLAUDE.md and docs/progress folders | CODE | done | [api-pyproject-guard](parts/IMP-101-api-pyproject-guard.md), [repo-tree-makefile](parts/IMP-101-repo-tree-makefile.md) | — |
+| IMP-101 | 1 | Repository skeleton, toolchain, Makefile, the project rules (docs/guides/project-rules.md) and docs/progress folders | CODE | done | [api-pyproject-guard](parts/IMP-101-api-pyproject-guard.md), [repo-tree-makefile](parts/IMP-101-repo-tree-makefile.md) | — |
 | IMP-102 | 1 | CI workflow (lint, types, imports, unit, guards, audit), branch protection, PR template, CODEOWNERS | CODE | done | [whole-task](parts/IMP-102-whole-task.md) | — |
 | IMP-103 | 1 | Backend skeleton: app factory, typed settings with start-up checks, error envelope, basic GET /health | CODE | done | [whole-task](parts/IMP-103-whole-task.md) | — |
 | IMP-104 | 1 | Web skeleton: Next.js app, Tailwind and shadcn/ui, responsive AppShell, query provider, state components | CODE | done | [whole-task](parts/IMP-104-whole-task.md) | — |

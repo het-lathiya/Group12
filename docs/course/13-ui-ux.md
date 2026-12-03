@@ -63,7 +63,7 @@ flowchart TD
 
 ## 3. Design system notes
 
-The binding guide is [docs/guides/ui-design.md](../guides/ui-design.md) (IMD-118). New or changed screens must follow it (CLAUDE.md §11).
+The binding guide is [docs/guides/ui-design.md](../guides/ui-design.md) (IMD-118). New or changed screens must follow it (the project rules §11).
 
 ### 3.1 Tailwind tokens
 
@@ -85,7 +85,7 @@ The binding guide is [docs/guides/ui-design.md](../guides/ui-design.md) (IMD-118
 
 ### 3.3 Content and data rules
 
-- The browser displays what the API returns. It never computes prices, totals, times or travel gaps (CLAUDE.md §4 rule 5).
+- The browser displays what the API returns. It never computes prices, totals, times or travel gaps (the project rules §4 rule 5).
 - Dates are written like "Sat 14 Nov", times in 24-hour form ("09:30") and durations like "1 h 30 min". There are no exclamation marks (ui-design.md §17).
 - Every estimate carries a label (FR-117). AI-written text carries the AI badge (FR-035).
 

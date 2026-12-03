@@ -137,6 +137,6 @@ None.
 ## Open issues
 
 - The card's step 5 says version comes "from env BUILD_VERSION or git sha"; this part reads only `BUILD_VERSION` (default `dev`), as the §4.5 table says ("Set by CI (commit SHA)"). Running `git` inside the app would add a process call to a route that must stay fast, and the Render container has no `.git`.
-- The card asks for the curl output in `docs/progress/sprint-1.md`; it is in this record instead (CLAUDE.md §11 item 5); the SG-1 gate card compiles `sprint-1.md`.
+- The card asks for the curl output in `docs/progress/sprint-1.md`; it is in this record instead (the project rules (docs/guides/project-rules.md) §11 item 5); the SG-1 gate card compiles `sprint-1.md`.
 - `ruff`'s N818 rule (exception names end in `Error`) is switched off for `app/core/errors.py` only, with a reason, because the card names the exceptions (`NotFound`, `Conflict`, …) and later cards import them by those names.
 - §8.4 also lists start-up checks for `PROMPT_TEMPLATE_VERSION` in the registry, positive caps in staging and production and `supports_structured_output`; the card's step 2 does not include them and their registries and adapters arrive with later cards (IMP-110, IMP-208, IMP-511).

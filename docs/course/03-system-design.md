@@ -12,7 +12,7 @@
 
 The system is a modular monolith with two deployable containers:
 
-- **Web**: a Next.js App Router application. The final deployed frontend is `apps/demo-web` (IMD-225, the team's design); `apps/web` is kept as the tested reference. The deploy workflows build the directory named by `<ENV>_WEB_APP_DIR` (default `apps/web`). Either app serves pages, holds no secret and never computes prices, totals, times or travel gaps (CLAUDE.md §4 rule 5). §9 describes the `apps/demo-web` tier.
+- **Web**: a Next.js App Router application. The final deployed frontend is `apps/demo-web` (IMD-225, the team's design); `apps/web` is kept as the tested reference. The deploy workflows build the directory named by `<ENV>_WEB_APP_DIR` (default `apps/web`). Either app serves pages, holds no secret and never computes prices, totals, times or travel gaps (the project rules §4 rule 5). §9 describes the `apps/demo-web` tier.
 - **API**: a FastAPI application in `apps/api`. It is the only component that reaches the database, the AI provider, routing and the live-data providers.
 
 Supabase Auth is used for sign-in only (IMD-100, IMD-101). Data lives in PostgreSQL 16 with pgvector: Amazon RDS in staging and production, and the Supabase CLI stack locally (IMD-115).
@@ -102,7 +102,7 @@ The detailed AWS resource table, environment table and deploy sequence are in [a
 
 ## 3. Layers and rules
 
-Every backend module follows routers → services → domain and repositories → clients and adapters (CLAUDE.md §4). `make imports` enforces it with the contracts in `apps/api/.importlinter`.
+Every backend module follows routers → services → domain and repositories → clients and adapters (the project rules §4). `make imports` enforces it with the contracts in `apps/api/.importlinter`.
 
 | Layer | Example files | Rule |
 | --- | --- | --- |

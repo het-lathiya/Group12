@@ -17,7 +17,7 @@ const nextConfig: NextConfig = {
     );
     return [{ source: "/:path*", headers }];
   },
-  // The root CLAUDE.md is the only instruction file; stop `next dev` from writing AGENTS.md.
+  // Keep `next dev` from writing an AGENTS.md file.
   agentRules: false,
   cacheComponents: true,
   partialPrefetching: true,

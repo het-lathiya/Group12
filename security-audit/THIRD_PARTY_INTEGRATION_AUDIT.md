@@ -32,7 +32,7 @@ With the new CSP (`apps/demo-web/lib/security-headers.ts`), the deployed web app
 | `https://fonts.googleapis.com`, `https://fonts.gstatic.com` (styles and fonts only) | Icon font |
 | Images: any `https:` origin, `data:`, `blob:` | Wikimedia photos and map sprites |
 
-The browser holds only the public Supabase URL and anon key (CLAUDE.md §6); it never calls a model, ORS or OSM directly.
+The browser holds only the public Supabase URL and anon key (the project rules §6); it never calls a model, ORS or OSM directly.
 
 ## Findings
 

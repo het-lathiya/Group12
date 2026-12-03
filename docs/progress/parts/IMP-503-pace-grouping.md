@@ -53,7 +53,7 @@ none
 
 ## Proposed decisions
 
-- **PD-IMP-503-1: where the pace numbers live.** IMD-29 puts the presets in `app/generation/presets.py`, but pm-2's `PACE_LIMITS` in `app/trips/preference_mapping.py` (IMP-315) already holds them and ranking and `itinerary/service.py` read it. Moving the literals into `presets.py` would make `app.trips` import `app.generation`, a cycle (CLAUDE.md §4 rule 6). `PACE_PRESETS` is therefore derived from `PACE_LIMITS`, so the numbers are written once. The team may instead move the literals and have trips read presets if it accepts that dependency, or amend IMD-29 to name preference_mapping as the source.
+- **PD-IMP-503-1: where the pace numbers live.** IMD-29 puts the presets in `app/generation/presets.py`, but pm-2's `PACE_LIMITS` in `app/trips/preference_mapping.py` (IMP-315) already holds them and ranking and `itinerary/service.py` read it. Moving the literals into `presets.py` would make `app.trips` import `app.generation`, a cycle (the project rules (docs/guides/project-rules.md) §4 rule 6). `PACE_PRESETS` is therefore derived from `PACE_LIMITS`, so the numbers are written once. The team may instead move the literals and have trips read presets if it accepts that dependency, or amend IMD-29 to name preference_mapping as the source.
 - **PD-IMP-503-2: config.py.** The card lists `core/config.py` (modify), but IMD-29 says the presets are not environment settings and no setting is named in the specification; nothing was added.
 - **PD-IMP-503-3: metric definition file.** `avg_daily_travel_min` is added to metrics version v1, but `eval/metrics_v1.md` (hashed into each run record) is not in this part's files; it should get one line defining the metric, or the metric should start v2.
 

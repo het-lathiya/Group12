@@ -61,7 +61,7 @@ Installed versions (pip, 2026-10-31): fastapi 0.162.0, uvicorn 0.54.0, pydantic 
 
 | Command | Reason |
 | --- | --- |
-| `make live-smoke` | Needs a real provider key and is never run in a part or PR CI (CLAUDE.md §8); `tests/contract` holds no live test yet |
+| `make live-smoke` | Needs a real provider key and is never run in a part or PR CI (the project rules (docs/guides/project-rules.md) §8); `tests/contract` holds no live test yet |
 | `make stack-up`, `make stack-down`, `make db-up`, `make db-down` | `not yet implemented (IMP-105)` |
 | `make db-migrate`, `make db-reset` | `not yet implemented (IMP-106)` |
 | `make seed` | `not yet implemented (IMP-107)` |

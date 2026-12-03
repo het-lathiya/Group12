@@ -1,6 +1,6 @@
 # RUN-088 · amendment-a2 part (Amendment A2 and code impact survey)
 
-- Part: Amendment A2 any-city mode, code impact survey, source proposal copy, CLAUDE.md source line (0 points)
+- Part: Amendment A2 any-city mode, code impact survey, source proposal copy, the project rules (docs/guides/project-rules.md) source line (0 points)
 - Run id: RUN-088 (Batch E0, Sprint 7, inserted)
 - Owner: Het (Het Lathiya)
 - Status: PR_OPEN candidate on `chore/S7-E0-any-city-a2`
@@ -11,7 +11,7 @@
 
 - `docs/spec/AMENDMENT_A2_ANY_CITY.md` (create)
 - `docs/proposals/any-city-plan-option-c.md` (create: verbatim copy of the Option C plan, with the first line "Source proposal; superseded where Amendment A2 differs")
-- `CLAUDE.md` (one line: A2 added to the sources of truth, ranked like A1)
+- the project rules (docs/guides/project-rules.md) (one line: A2 added to the sources of truth, ranked like A1)
 - `docs/progress/parts/RUN-088-amendment-a2.md` (this record)
 
 ## What A2 fixes
@@ -67,7 +67,7 @@ By batch: C1 56, C2 28, C3 9.
 - **Gemini quota:** live imports use embedding quota on the free key.
 - **Single process:** the outbound limit holds only per process (IMD-12, one ECS task).
 - **Usage policies:** the Nominatim, Overpass and OSM policies are Unverified until IMP-723 records them (A2 §16).
-- **CLAUDE.md wording:** §4 rule 2 (the MediaWiki client path) and §8 (members write guides) are superseded by A2 for any-city mode. Rewording them is left to IMP-733.
+- **the project rules (docs/guides/project-rules.md) wording:** §4 rule 2 (the MediaWiki client path) and §8 (members write guides) are superseded by A2 for any-city mode. Rewording them is left to IMP-733.
 
 ## Proposed decisions
 

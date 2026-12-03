@@ -221,7 +221,7 @@ export function useItinerary(tripId: string) {
   });
 }
 
-/** API-33: the trip's costs, computed by the API (the browser never totals, CLAUDE.md §4). */
+/** API-33: the trip's costs, computed by the API (the browser never totals, docs/guides/project-rules.md §4). */
 export function useCosts(tripId: string) {
   return useQuery({
     queryKey: queryKeys.costs(tripId),

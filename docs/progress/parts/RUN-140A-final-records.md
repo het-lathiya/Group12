@@ -44,7 +44,7 @@ No IMD-231 row was created. IMD-231 is cited in these existing files, which this
 | `docs/progress/parts/RUN-138-course-final.md` | 122 | "**IMD-228 and IMD-231 are not in the register.** The run prompt names IMD-01 to IMD-231, …" |
 | `docs/progress/parts/RUN-141-demo-web-final.md` | 196 | "**IMD-231 has no register row**, as RUN-138 already noted. …" |
 
-`grep -rn "IMD-231" docs apps README.md CLAUDE.md` finds no other citation. With this run, the RUN-138 note about IMD-228 is resolved; the note about IMD-231 still holds.
+`grep -rn "IMD-231" docs apps README.md the project rules (docs/guides/project-rules.md)` finds no other citation. With this run, the RUN-138 note about IMD-228 is resolved; the note about IMD-231 still holds.
 
 ## 2. SG-7 result (Junaid)
 
@@ -150,7 +150,7 @@ Not run:
 | Every Mermaid block in `docs/course/**` rendered to PNG next to its Markdown, with a link under the block and the source kept | verified | 48 of 48; link check finds 0 broken image links |
 | S7 numbers updated and deck rebuilt: 10 slides, overflow 0 | verified | build output and python-pptx reload |
 | Contribution draft refreshed with the repo method, labelled as a draft, marks "to be confirmed by the team", no invented split or signatures | verified | md, JSON and PDF read-back |
-| Attribution checks | verified | the two `git log origin/main..HEAD` checks of CLAUDE.md §12, run before the push |
+| Attribution checks | verified | the two `git log origin/main..HEAD` checks of the project rules (docs/guides/project-rules.md) §12, run before the push |
 
 ## Open issues
 
