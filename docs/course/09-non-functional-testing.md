@@ -6,6 +6,44 @@ RUN-122B · IMD-225 · owner: Krrish; final refresh RUN-138 (2 December 2026, `7
 not measured outcomes. The historical reference baseline is `77e52ba`; its raw execution summaries
 are in [baseline-ci-summary.txt](../test-reports/course/baseline-ci-summary.txt). The final frontend
 is `apps/demo-web`; its current evidence and limits are recorded separately below.
+Latest: production measurements and CI results of 3 December 2026 at `bda83b7` (first section below).
+
+## Production checks and CI at `bda83b7` (3 December 2026)
+
+`bda83b7` is the commit deployed to production ([Deploy production 46978361621](https://github.com/het-lathiya/Group12/actions/runs/46978361621)). The checks below were run from one client machine in India against the production web and API services (AWS ap-south-1), with `curl`, the repository's deployed smoke suite and a browser. They are single-client samples, not a load test.
+
+### Performance: response time of the deployed services
+
+20 sequential requests per endpoint, `curl` `time_total`:
+
+| Endpoint | Status | p50 | p95 | Max |
+| --- | --- | --- | --- | --- |
+| Web `/` (landing) | 20 × 200 | 0.216 s | 0.257 s | 0.263 s |
+| Web `/sign-in` | 20 × 200 | 0.213 s | 0.244 s | 0.254 s |
+| API `/health` | 20 × 200 | 0.116 s | 0.236 s | 0.241 s |
+| API `/health/ready` (checks the database) | 20 × 200 | 0.192 s | 0.273 s | 0.275 s |
+| API `/api/v1/destinations` without a token | 20 × 401 | 0.112 s | 0.200 s | 0.201 s |
+
+Not measured here: generation latency on production (needs a signed-in test account), and behaviour under concurrent load. The generation timings in the RUN-138 section below remain the latest.
+
+### Security
+
+| Check | Result |
+| --- | --- |
+| Deployed smoke suite (`apps/api/tests/smoke`: health, readiness, CORS for a foreign origin and for the web origin) | `5 passed in 0.79s` |
+| Protected endpoint without a token | `401` with the error envelope `UNAUTHENTICATED` |
+| Secret scan of the history (CI `guards`, gitleaks) | `653 commits scanned.`, `no leaks found` |
+| API dependencies (CI `audit`, pip-audit) | `No known vulnerabilities found` (the venv's own installer pip: `Found 12 known vulnerabilities in 1 package`, reported separately as before) |
+| Web dependencies (CI `audit`, npm audit) | demo-web `found 0 vulnerabilities`; reference web `14 moderate severity vulnerabilities`, no high or critical |
+| HTTPS | Both services answer on `https://`. Plain `http://` to the web host answers `502`; it does not redirect to HTTPS |
+| Security response headers | **Not sent.** Neither the web nor the API response carries `Strict-Transport-Security`, `Content-Security-Policy`, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy` or `Permissions-Policy`; the API sends `server: uvicorn`. The specification names no header list (PD-RUN-081-1, TC-352), so this is a recorded gap, not a failed requirement. See [12-not-implemented.md](12-not-implemented.md) |
+
+### Accessibility, responsiveness and reliability
+
+- CI at `bda83b7`: demo-web E2E with axe `9 passed (47.5s)`; reference web journeys and keyboard group passed ([07](07-gui-testing.md)).
+- Production, public pages: no console errors; at 375 px no horizontal scroll; every image has `alt`; every button and link has an accessible name; one `h1`; `lang="en"` ([07](07-gui-testing.md)).
+- Fallbacks: the provider timeout and quota E2E steps passed at `bda83b7` (`1 passed (8.2s)`, `1 passed (8.7s)`).
+- Still not recorded: screen-reader and real-device sessions, a concurrent-load run and an uptime measurement.
 
 ## Final state (RUN-138, 2 December 2026, `7b3658d`)
 
